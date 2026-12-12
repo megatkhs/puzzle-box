@@ -16,6 +16,7 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 /* 盤面だけ左右を広めに空け、Android のジェスチャー（端からのスワイプで戻る）になぞりが拾われないようにする */
 :root[data-edge=normal] .stage { padding: 0; }
 .stage { padding: 0 16px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#bang .stage { padding: 0; } /* 雀牌BANG はパイを大きく見せたいので、設定に関係なく横の余白を取らない */
 .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-top: 10px; }
 button { font: inherit; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ink);
   box-shadow: 0 2px 0 #d8cfbf; }

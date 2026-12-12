@@ -18,14 +18,14 @@ const assert = require('assert');
   await p.click('#settingsClose'); assert(!(await open()));
   console.log('メニューから開閉 OK（初期値 広め・オン）');
 
-  // ゲームから開き、余白を切り替えると盤面がその場で動く
+  // ゲームから開ける。雀牌BANG は余白の設定に関係なく横いっぱいに使う
   await p.click('[data-go=bang]'); await p.waitForTimeout(300);
   const wide = await left('#bangBoard');
   await p.click('#bang [data-settings]'); assert(await open());
   await p.click('#settings [data-key=edge] [data-v=normal]'); await p.waitForTimeout(200);
   const normal = await left('#bangBoard');
   console.log(`雀牌BANGの盤面の左端: 広め ${wide}px → 標準 ${normal}px`);
-  assert(normal < wide);
+  assert.strictEqual(normal, wide);
 
   // 振動をオフ → 切り替え時も操作時も鳴らない。オンに戻すと確認で1回鳴る
   await vib();
@@ -43,6 +43,14 @@ const assert = require('assert');
   await p.click('#settings [data-key=edge] [data-v=wide]'); await p.waitForTimeout(200);
   assert.strictEqual(await left('#bangBoard'), wide);
   console.log('再読み込み後も残る・戻すと元どおり OK');
+
+  // ソーシャルディスタンスでは、余白を切り替えると盤面がその場で動く
+  await p.click('#settingsClose'); await p.goBack(); await p.click('[data-go=dist]'); await p.waitForTimeout(300);
+  const dWide = await left('#distBoard');
+  await p.click('#dist [data-settings]'); await p.click('#settings [data-key=edge] [data-v=normal]'); await p.waitForTimeout(200);
+  const dNormal = await left('#distBoard');
+  console.log(`ソーシャルディスタンスの盤面の左端: 広め ${dWide}px → 標準 ${dNormal}px`);
+  assert(dNormal < dWide);
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();
 })();
