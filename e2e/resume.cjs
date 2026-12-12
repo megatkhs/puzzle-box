@@ -36,7 +36,7 @@ const assert = require('assert');
 
   // ねこ探しをクリア → 保存が消え、バッジも消える
   await reopen(); await p.click('[data-go=dist]');
-  for (let i = 0; i < 12 && !(await p.evaluate(() => document.querySelector('#dlg').open)); i++) { await p.click('#distHint'); await p.waitForTimeout(250); }
+  for (let i = 0; i < 12 && (await p.evaluate(() => document.querySelector('#result').hidden)); i++) { await p.click('#distHint'); await p.waitForTimeout(400); }
   console.log('cat クリア後の保存:', await p.evaluate(() => localStorage.getItem('puzzle-box:v1:dist')));
   await reopen(); console.log('最終バッジ', await badges());
 

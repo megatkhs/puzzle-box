@@ -2,7 +2,7 @@ import smileUrl from '../assets/face-smile.png';
 import closeUrl from '../assets/face-close.png';
 import { rnd, range, distGenerate } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { goHome, confirmNew, $, div, popup, buzz, flash, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
+import { result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
 
 // ── ソーシャルディスタンス（各行・列・色に1人、斜めも隣接禁止） ──
 // やわらかめの10色。色の系統がかぶらないように並べてある
@@ -102,8 +102,8 @@ export const Dist: Game = (() => {
       buzz(CLEAR);
       const c = streak.won('dist');
       const got = items.claim();
-      const waveMs = wave(); // 盤面が波打つ。波が通り過ぎてからポップアップを出す
-      setTimeout(() => popup(`みんな距離を保てた！ ${c}連勝${got}`, [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), 200 + waveMs);
+      wave(); // 盤面が波打つ。結果は波が動き出してすぐ重ねる（波は裏で最後まで続く）
+      setTimeout(() => result(true, 'クリア！', ['みんな距離を保てた！', `${c}連勝`, got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), 250);
     }
     return won;
   }
@@ -126,7 +126,7 @@ export const Dist: Game = (() => {
     const s = streak.get('dist');
     streak.abandoned('dist'); items.drop(); store.clear('dist');
     busy = true; // 終わった盤面は触れない
-    popup(`ミスが${LIVES}回…失敗${s.cur ? `\n${s.cur}連勝でストップ` : ''}`, [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
+    result(false, '失敗…', [`ミスが${LIVES}回`, s.cur ? `${s.cur}連勝でストップ` : ''], [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
   }
 
   function hint() {

@@ -30,7 +30,7 @@ const assert = require('assert');
   const sol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol);
   for (let r = 0; r < 8; r++) { const s = `#distBoard .cell:nth-child(${r * 8 + sol[r] + 1})`; await p.tap(s); await p.tap(s); await p.waitForTimeout(350); }
   out['最後の1人でクリア'] = await last();
-  await p.click('#dlgBtns button.primary'); await p.goBack();
+  await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true'); await p.goBack();
   // 雀牌BANG
   await p.click('[data-go=bang]'); await take();
   const one = await p.locator('#bangBoard .tile:not(.gone):not(.blocked)').first().elementHandle();

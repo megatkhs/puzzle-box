@@ -21,6 +21,36 @@ export function popup(msg: string, btns: Btn[]) {
   }));
   if (!dlg.open) dlg.showModal();
 }
+// 上向きに反ったリボン（後ろに折り返した両端・影・帯）と、帯の反りに沿った見出しの文字
+const RIBBON = `<svg viewBox="0 0 320 124" aria-hidden="true">
+  <path class="rb-tail" d="M58 64 L6 74 L22 98 L8 122 L62 110 Z"/><path class="rb-tail" d="M262 64 L314 74 L298 98 L312 122 L258 110 Z"/>
+  <path class="rb-fold" d="M40 58 L58 64 L62 110 L40 102 Z"/><path class="rb-fold" d="M280 58 L262 64 L258 110 L280 102 Z"/>
+  <path class="rb-shade" d="M40 62 Q160 14 280 62 L280 106 Q160 58 40 106 Z"/>
+  <path class="rb-band" d="M40 56 Q160 8 280 56 L280 100 Q160 52 40 100 Z"/>
+  <path id="rb-arc" d="M30 97 Q160 49 290 97" fill="none"/>
+  <text text-anchor="middle"><textPath href="#rb-arc" startOffset="50%"></textPath></text>
+</svg>`;
+// 盤面が終わったとき（クリア・失敗）の表示。盤面は見せたまま、大きな見出しと結果を重ね、ボタンは画面の下に出す
+export function result(win: boolean, title: string, lines: string[], btns: Btn[]) {
+  const e = $('#result');
+  e.classList.toggle('lose', !win);
+  const h = document.createElement('h2');
+  h.setAttribute('aria-label', title);
+  h.innerHTML = RIBBON;
+  h.querySelector('textPath')!.textContent = title;
+  $('#resultBody').replaceChildren(
+    h,
+    ...lines.filter(Boolean).map((t, i) => { const l = div('line'); l.textContent = t; l.style.setProperty('--i', String(i)); return l; }),
+  );
+  $('#resultBtns').replaceChildren(...btns.map(([label, fn, cls]) => {
+    const b = document.createElement('button');
+    b.textContent = label; if (cls) b.className = cls;
+    b.onclick = () => { hideResult(); fn?.(); };
+    return b;
+  }));
+  e.hidden = false;
+}
+export const hideResult = () => { $('#result').hidden = true; };
 // 振動。Android は Vibration API、iPhone はスイッチ部品の裏技に web-haptics が振り分ける
 // タップ系は最大の強さで短く鳴らす（弱い強さは細切れ振動になり、Android では感じにくい）。長さは実機の感触で調整する
 export const TICK = 10, TAP = 20, THUD = 40; // ms：なぞり1マス / 選ぶ・置く / 消える・人を置く

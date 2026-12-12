@@ -1,6 +1,6 @@
 import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { goHome, confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+import { result, goHome, confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
@@ -98,7 +98,7 @@ export const Bang: Game = (() => {
       store.clear('bang'); buzz(CLEAR);
       const c = streak.won('bang'), up = lv < BANG_MAX_LV;
       setLv(lv + 1);
-      popup(`クリア！ ${c}連勝${up ? ` ・ Lv.${lv} へ` : ''}${items.claim()}`, [['タイトルへ', goHome], ['次の盤面', start, 'primary']]);
+      result(true, 'クリア！', [`${c}連勝`, up ? `Lv.${lv} へ` : '', items.claim()], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]);
     }
     else if (tray.length >= TRAY) {
       buzz('error');
@@ -110,8 +110,8 @@ export const Bang: Game = (() => {
   function defeat() {
     const s = streak.get('bang'), was = lv;
     lose(); store.clear('bang'); // 終わった盤面は残さない（タイトルに「続きから」を出さない）
-    const msg = !s.playing ? '' : `\n${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
-    popup(`敗退…${msg}`, [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
+    const msg = !s.playing ? '' : `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
+    result(false, '敗退…', ['トレイがいっぱい', msg], [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
   }
   function tap(t: BangTile) {
     if (busy || !t.alive) return;

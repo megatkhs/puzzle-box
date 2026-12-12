@@ -8,17 +8,17 @@ const assert = require('assert');
   const reopen = async () => { await p.goto('about:blank'); await p.goto(U); };
   const menu = id => p.textContent(`#menu [data-go=${id}] .streak`);
   const head = id => p.textContent(`#${id} .streak`);
-  const dlg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : null);
-  const winDist = async () => { for (let i = 0; i < 12 && !(await dlg()); i++) { await p.click('#distHint'); await p.waitForTimeout(220); } return dlg(); };
+  const dlg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : document.querySelector('#resultBody').innerText);
+  const winDist = async () => { for (let i = 0; i < 12 && !(await dlg()); i++) { await p.click('#distHint'); await p.waitForTimeout(400); } return dlg(); };
 
   await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')), localStorage.setItem('puzzle-box:items:dist', JSON.stringify({ n: { hint: 999 } })))); await reopen(); // ヒントで解くので多めに持たせる
   assert.strictEqual(await menu('dist'), ''); console.log('初期: 表示なし');
 
   await p.click('[data-go=dist]');
-  console.log('1勝目:', await winDist()); await p.click('#dlgBtns button.primary');
+  console.log('1勝目:', await winDist()); await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true');
   console.log('2勝目:', await winDist());
   // クリア後に「タイトルへ」→ メニューに「続きから」は出ない。開くと新しい盤面
-  await p.click('#dlgBtns button:not(.primary)'); assert(await p.isVisible('#menu')); assert(await p.isHidden('[data-go=dist] em'));
+  await p.click(':is(#dlgBtns, #resultBtns) button:not(.primary) >> visible=true'); assert(await p.isVisible('#menu')); assert(await p.isHidden('[data-go=dist] em'));
   await p.click('[data-go=dist]'); assert.strictEqual(await dlg(), null); assert.strictEqual(await p.locator('#distBoard img').count(), 0);
   console.log('クリア → タイトルへ → 開き直すと新しい盤面 OK');
   console.log('見出し:', await head('dist'));
@@ -29,14 +29,14 @@ const assert = require('assert');
   await p.click('#distBoard .cell:nth-child(1)');
   await reopen(); console.log('メニュー（途中）:', await menu('dist'));
   await p.click('[data-go=dist]'); await p.click('#distNew');
-  console.log('確認:', await dlg()); await p.click('#dlgBtns button.primary');
+  console.log('確認:', await dlg()); await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true');
   console.log('1手動かした盤面を捨てた後:', await head('dist'));
   assert.strictEqual(await head('dist'), '最高 2連勝');
 
   // 雀牌BANG：トレイ満杯→1手戻す でも途切れない
   await reopen(); await p.click('[data-go=bang]');
   await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.dataset.k === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.dataset.k) < 1); /* そろって消えない絵柄だけ入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
-  console.log('bang 満杯:', await dlg()); await p.click('#dlgBtns button.primary'); // 1手戻す
+  console.log('bang 満杯:', await dlg()); await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true'); // 1手戻す
   const bang = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:bang')));
   assert.strictEqual(bang.playing, true); console.log('bang 満杯→1手戻す: 記録', JSON.stringify(bang), '（途切れていない）');
 
@@ -46,7 +46,7 @@ const assert = require('assert');
   for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`);
   await p.waitForTimeout(400);
   const res = await dlg(); console.log('bang:', res);
-  assert.match(res, /クリア！ 1連勝/);
+  assert.match(res, /クリア！[\s\S]*1連勝/);
   // 盤面の保存形式を v2 に上げた想定：v1 の盤面だけ消しても連勝は残る
   await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('puzzle-box:v1:')).forEach(k => localStorage.removeItem(k)));
   await reopen();

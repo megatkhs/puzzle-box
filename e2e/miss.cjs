@@ -14,7 +14,7 @@ const assert = require('assert');
   const put = async i => { await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.waitForTimeout(600); };
   const lives = () => p.evaluate(() => [...document.querySelectorAll('#distLives i')].map(e => e.classList.contains('lost') ? '♡' : '♥').join(''));
   const cell = i => p.evaluate(i => { const e = document.querySelectorAll('#distBoard .cell')[i]; return (e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.'); }, i);
-  const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : null);
+  const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : document.querySelector('#resultBody').innerText);
 
   assert.strictEqual(await lives(), '♥♥♥');
   await put(0 * 8 + sol[0]); assert.strictEqual(await cell(sol[0]), 'P'); assert.strictEqual(await lives(), '♥♥♥');
@@ -29,7 +29,7 @@ const assert = require('assert');
   assert.match(m, /失敗[\s\S]*4連勝でストップ/);
   assert.strictEqual((await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:dist')))).cur, 0);
   assert.strictEqual(await p.evaluate(() => localStorage.getItem('puzzle-box:v1:dist')), null);
-  await p.click('#dlgBtns button.primary'); assert.strictEqual(await lives(), '♥♥♥'); // 新しい盤面ではハートが戻る
+  await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true'); assert.strictEqual(await lives(), '♥♥♥'); // 新しい盤面ではハートが戻る
 
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();

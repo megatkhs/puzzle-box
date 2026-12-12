@@ -45,7 +45,7 @@ export function makeItems(id: string, labels: Record<string, string>, choose: (t
       if (!p) return '';
       for (const k of p) bag.n[k]++;
       bag.turn++; bag.plan = null; save();
-      return `\n🎁 ${names2text(p)} ゲット！`;
+      return `🎁 ${names2text(p)} ゲット！`;
     },
     /** 連勝が途切れたら、この盤面のごほうびもなくなる */
     drop() { if (bag.plan) { bag.plan = null; save(); } },

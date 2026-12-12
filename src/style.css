@@ -164,3 +164,32 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 @keyframes last-life { 50% { scale: 1.06; } }
 .lives.hit { animation: hit .45s; } /* ミスした瞬間：揺れて赤く光る */
 @keyframes hit { 20% { translate: -4px; background: #ffd2cc; } 40% { translate: 4px; } 60% { translate: -3px; } 80% { translate: 2px; } }
+
+/* クリア・失敗の結果。盤面は奥にぼかして沈め、見出しはリボンに載せる。ボタンは画面の下 */
+.result { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center;
+  padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
+  background: #f3ede2d9; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: result-fade .3s both; }
+.result[hidden] { display: none; }
+.result-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+/* リボン（形は ui.ts の SVG）。色だけここで決める */
+.result h2 { margin: 0 0 6px; width: min(340px, 92vw); line-height: 0; animation: result-pop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.result h2 svg { width: 100%; height: auto; overflow: visible; }
+.rb-band { fill: var(--accent); }
+.rb-shade { fill: #b5563d; }
+.rb-tail { fill: #d0694a; }
+.rb-fold { fill: #8f3f2a; }
+.result h2 text { fill: #fff; font-size: 32px; font-weight: 900; letter-spacing: .06em; paint-order: stroke; stroke: #0000001f; stroke-width: 4px; }
+.result .line { padding: 6px 18px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0001; font-size: 17px; font-weight: 800;
+  animation: result-rise .4s calc(.35s + var(--i) * .15s) both; }
+.result-btns { display: flex; gap: 8px; width: 100%; max-width: 420px; animation: result-up .4s .55s both; }
+.result-btns button { flex: 1; padding: 14px; font-size: 16px; }
+.result.lose h2 { animation: result-fade .6s both; } /* 失敗は灰色のリボンで、弾ませず静かに */
+.result.lose .rb-band { fill: #7d7484; }
+.result.lose .rb-shade { fill: #5a5260; }
+.result.lose .rb-tail { fill: #8e8696; }
+.result.lose .rb-fold { fill: #4a4350; }
+@keyframes result-fade { from { opacity: 0; } }
+@keyframes result-pop { from { scale: .3; opacity: 0; } }
+@keyframes result-rise { from { translate: 0 10px; opacity: 0; } }
+@keyframes result-up { from { translate: 0 40px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .result, .result * { animation: none !important; } }

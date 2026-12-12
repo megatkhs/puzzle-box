@@ -1,6 +1,6 @@
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
-import { $, store, showStreaks, type Game } from './ui.ts';
+import { $, store, showStreaks, type Game, hideResult } from './ui.ts';
 import { Dist } from './games/dist.ts';
 import { Bang } from './games/bang.ts';
 import { Help } from './help.ts';
@@ -31,7 +31,7 @@ function show(id: string) {
   if (id === 'menu') {
     for (const b of document.querySelectorAll<HTMLElement>('[data-go]')) b.querySelector('em')!.hidden = !store.load(b.dataset.go!);
   }
-  Help.close();
+  Help.close(); hideResult();
   current = games[id] ?? null;
   // 初めて開いたとき、またはクリア・敗退で盤面の保存が消えていたら、続きを読むか新しい盤面を作る
   if (current && (!started.has(id) || !store.load(id))) { started.add(id); if (!current.resume()) current.start(); }
