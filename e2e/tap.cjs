@@ -5,7 +5,7 @@ const assert = require('assert');
   const ctx = await b.newContext({ ...devices['iPhone 13'] });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'sh', 'tr'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
+  await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
   await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8x8
   const cell = i => p.evaluate(i => { const e = document.querySelectorAll('#distBoard .cell')[i]; return e.querySelector('img') ? '😊' : e.classList.contains('x') ? '×' : '空'; }, i);
   const row = r => p.evaluate(r => [...document.querySelectorAll('#distBoard .cell')].slice(r * 8, r * 8 + 8).map(e => e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.').join(''), r);

@@ -7,7 +7,7 @@ const assert = require('assert');
   await p.goto('http://localhost:5173/'); await p.evaluate(() => localStorage.clear()); await p.reload();
   const open = () => p.evaluate(() => document.querySelector('#help').open);
   const state = () => p.evaluate(() => [document.querySelector('#helpPrev').textContent, document.querySelector('#helpNext').textContent, [...document.querySelectorAll('#helpDots i')].findIndex(d => d.classList.contains('on'))].join(' / '));
-  for (const id of ['dist', 'sh', 'tr']) {
+  for (const id of ['dist', 'bang']) {
     await p.click(`[data-go=${id}]`); await p.waitForTimeout(300);
     assert(await open(), id + ': 初回に出ない');
     const shots = [];

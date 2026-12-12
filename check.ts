@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { distGenerate, distSolve, isConnected, shLayout, shDeal, shuffle, range, trLayout, trDeal } from './src/gen.ts';
+import { distGenerate, distSolve, isConnected, bangLayout, bangDeal, MATCH } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -15,21 +15,13 @@ for (const n of [7, 8, 9, 10]) {
   console.log(`dist ${n}x${n}: ${(Date.now() - t0) / 20}ms/盤`);
 }
 
-// 上海：生成時の手順どおりに取れることを再生して確認
-for (let i = 0; i < 50; i++) {
-  const { tiles } = shLayout();
-  const pairs = shuffle([...range(34), ...range(34)]);
-  assert(shDeal(tiles, pairs.slice(0, tiles.length / 2)));
-  const cnt: Record<number, number> = {}; tiles.forEach(t => cnt[t.k] = (cnt[t.k] || 0) + 1);
-  assert(Object.values(cnt).every(v => v % 2 === 0 && v <= 4));
-}
-console.log('shanghai ok');
+// 雀牌BANG：生成時の手順どおりに取れて、各絵柄が MATCH 枚ずつの倍数
 
 for (let i = 0; i < 50; i++) {
-  const { tiles } = trLayout();
-  assert(tiles.length % 3 === 0 && tiles.length >= 45, 'tiles ' + tiles.length);
-  assert(trDeal(tiles));
+  const { tiles } = bangLayout();
+  assert(tiles.length % MATCH === 0 && tiles.length >= 45, 'tiles ' + tiles.length);
+  assert(bangDeal(tiles));
   const cnt: Record<number, number> = {}; tiles.forEach(t => cnt[t.k] = (cnt[t.k] || 0) + 1);
-  assert(Object.values(cnt).every(v => v % 3 === 0));
+  assert(Object.values(cnt).every(v => v % MATCH === 0));
 }
-console.log('triple ok');
+console.log('bang ok');

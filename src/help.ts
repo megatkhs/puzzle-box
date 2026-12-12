@@ -30,7 +30,7 @@ export const Help = (() => {
   // 4×4・4色。人は (0,1) (1,3) (2,0) (3,2) に置くと正解
   const REG4 = [0, 0, 0, 1, 2, 0, 1, 1, 2, 2, 3, 1, 2, 3, 3, 3];
   const tile = (k: number, ...cls: string[]) => { const e = tileEl(k); e.classList.add('flat', ...cls); return e; };
-  const tray = (ks: number[]) => h('traybox', ...range(7).map(i => { const s = div('slot'); if (ks[i] !== undefined) s.append(tile(ks[i])); return s; }));
+  const tray = (ks: number[]) => h('traybox', ...range(4).map(i => { const s = div('slot'); if (ks[i] !== undefined) s.append(tile(ks[i])); return s; }));
 
   interface Page { title: string; text: string; demo?: () => HTMLElement }
   const PAGES: Record<string, Page[]> = {
@@ -43,18 +43,11 @@ export const Help = (() => {
       { title: 'ルール違反', text: '同じ行・列・色に2人いたり、隣り合っていたりすると、困った顔と赤い枠になります。',
         demo: () => h('demo', item('✕ 斜めに隣', mini(4, REG4, { 1: 'bad', 6: 'bad' })), item('✕ 同じ行・同じ色', mini(4, REG4, { 0: 'bad', 2: 'bad' }))) },
     ],
-    sh: [
-      { title: 'ルール', text: '同じ絵柄のパイを2枚選ぶと消えます。全部消せたらクリアです。',
-        demo: () => h('demo', item('1枚目', tile(27, 'sel')), item('2枚目', tile(27, 'sel')), h('cap', '→ 消える')) },
-      { title: '取れるパイ', text: '上に何も乗っていなくて、左右のどちらかが空いているパイだけ取れます。両側をはさまれたパイや、上に乗られたパイは暗くなっていて、まだ取れません。',
-        demo: () => h('demo', h('tilerow', item('取れる', tile(2)), item('取れない', tile(13, 'blocked')), item('取れる', tile(28)))) },
-      { title: '困ったら', text: 'ヒントで取れる組が光ります。1手戻す・シャッフル（必ず解ける並びに配り直す）もいつでも使えます。' },
-    ],
-    tr: [
-      { title: 'ルール', text: 'パイをタップすると下のトレイに入ります。同じパイが3枚そろうと消えます。全部消せたらクリアです。',
-        demo: () => h('demo', item('3枚そろうと消える', tray([33, 33, 33, 4]))) },
-      { title: '気をつけること', text: 'トレイ（7マス）がいっぱいになると負けです。でも1手戻すで続けられます。暗いパイは上に重なっているので、まだ取れません。',
-        demo: () => h('demo', item('✕ 満杯', tray([0, 9, 18, 27, 5, 14, 30])), item('取れない', tile(22, 'blocked'))) },
+    bang: [
+      { title: 'ルール', text: 'パイをタップすると下のトレイに入ります。同じパイが2枚そろうと消えます。全部消せたらクリアです。',
+        demo: () => h('demo', item('2枚そろうと消える', tray([33, 33, 4]))) },
+      { title: '気をつけること', text: 'トレイ（4マス）がいっぱいになると負けです。でも1手戻すで続けられます。上に重なっているパイや、左右の両方をはさまれたパイは暗くなっていて、まだ取れません。',
+        demo: () => h('demo', item('✕ 満杯', tray([0, 9, 18, 27])), item('取れない', tile(22, 'blocked'))) },
     ],
   };
 

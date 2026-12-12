@@ -2,8 +2,7 @@ import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { $, store, showStreaks, type Game } from './ui.ts';
 import { Dist } from './games/dist.ts';
-import { Sh } from './games/sh.ts';
-import { Tr } from './games/tr.ts';
+import { Bang } from './games/bang.ts';
 import { Help } from './help.ts';
 import './settings.ts';
 
@@ -20,9 +19,12 @@ const updateSW = registerSW({
 $('#updateOk').onclick = () => void updateSW(true);
 $('#updateLater').onclick = () => { $('#update').hidden = true; };
 
+// 消したゲーム（上海・3枚揃え）の保存データと記録を消す。無ければ何もしない
+for (const id of ['sh', 'tr']) for (const p of ['v1:', 'streak:', 'seen:']) localStorage.removeItem('puzzle-box:' + p + id);
+
 // ── 画面切り替え ──
 // 今の画面は history.state に持つので、再読み込み（更新）しても同じ画面に戻る
-const games: Record<string, Game> = { dist: Dist, sh: Sh, tr: Tr }, started = new Set<string>();
+const games: Record<string, Game> = { dist: Dist, bang: Bang }, started = new Set<string>();
 let current: Game | null = null;
 function show(id: string) {
   document.querySelectorAll<HTMLElement>('.screen').forEach(s => s.hidden = s.id !== id);

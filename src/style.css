@@ -68,13 +68,10 @@ button:active { transform: translateY(2px); box-shadow: none; }
 .tile[data-s=z5] { color: #1f7a50; }
 .tile[data-s=z6] { color: #c63b2f; }
 .tile.blocked { filter: brightness(.68) saturate(.5); }
-.tile.sel { background: #ffe27a; transform: translateY(-4px); }
 .tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); }
-.tile.hint { animation: blink .4s 4; }
 .tile.no { animation: no .25s; }
 .tile.flat { position: static; }
 .tile.pop { animation: pop .25s forwards; }
-@keyframes blink { 50% { background: #ffe27a; transform: translateY(-4px); } }
 @keyframes no { 25% { translate: -3px; } 75% { translate: 3px; } }
 @keyframes pop { to { transform: scale(1.25); opacity: 0; } }
 
@@ -104,7 +101,6 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
   padding: 14px; background: var(--bg); border-radius: 14px; --tw: 40px; --th: 50px; }
 .demo-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .cap { font-size: 12px; font-weight: 700; }
-.tilerow { display: flex; } /* すき間なく並べて「左右がふさがる」を見せる */
 .mini { display: grid; gap: 3px; padding: 5px; background: #fff; border-radius: 12px; }
 .mini .cell { width: 30px; height: 30px; border-radius: 8px; }
 .demo .traybox { margin: 0; padding: 6px; --tw: 30px; --th: 38px; }

@@ -6,7 +6,7 @@ const assert = require('assert');
   await ctx.addInitScript(() => { window.__v = []; navigator.vibrate = p => (window.__v.push(JSON.stringify(p)), true); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'sh', 'tr'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
+  await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
   const take = () => p.evaluate(() => window.__v.splice(0).length);
   const last = () => p.evaluate(() => { const v = window.__v.splice(0); return v.length ? v.at(-1) : null; });
   const out = {};
@@ -29,28 +29,19 @@ const assert = require('assert');
   for (let r = 0; r < 8; r++) { const s = `#distBoard .cell:nth-child(${r * 8 + sol[r] + 1})`; await p.tap(s); await p.tap(s); await p.waitForTimeout(350); }
   out['最後の1人でクリア'] = await last();
   await p.click('#dlgBtns button'); await p.goBack();
-  // 上海
-  await p.click('[data-go=sh]'); await take();
-  const pair = await p.evaluate(() => { const ts = [...document.querySelectorAll('#shBoard .tile:not(.gone):not(.blocked)')]; for (const a of ts) for (const b of ts) if (a !== b && a.textContent === b.textContent) return [ts.indexOf(a), ts.indexOf(b)]; });
-  const free = i => p.locator('#shBoard .tile:not(.gone):not(.blocked)').nth(i);
-  const ea = await free(pair[0]).elementHandle(), eb = await free(pair[1]).elementHandle();
-  await ea.click(); out['上海: 1枚選ぶ'] = await last();
-  await eb.click(); out['上海: 2枚消える'] = await last();
-  await p.evaluate(() => document.querySelector('#shBoard .tile.blocked').click()); out['上海: 暗いパイ'] = await last();
-  await p.goBack();
-  // 3枚揃え
-  await p.click('[data-go=tr]'); await take();
-  const one = await p.locator('#trBoard .tile:not(.gone):not(.blocked)').first().elementHandle();
-  await one.click(); out['3枚: トレイへ'] = await last();
-  await p.evaluate(() => document.querySelector('#trBoard .tile.blocked').click()); out['3枚: 暗いパイ'] = await last();
-  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const inTray = new Set([...document.querySelectorAll('#tray .tile')].map(e => e.textContent)); const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => !inTray.has(e.textContent)); if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
-  out['3枚: 満杯'] = await last();
+  // 雀牌BANG
+  await p.click('[data-go=bang]'); await take();
+  const one = await p.locator('#bangBoard .tile:not(.gone):not(.blocked)').first().elementHandle();
+  await one.click(); out['BANG: トレイへ'] = await last();
+  await p.evaluate(() => document.querySelector('#bangBoard .tile.blocked').click()); out['BANG: 暗いパイ'] = await last();
+  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const inTray = new Set([...document.querySelectorAll('#tray .tile')].map(e => e.textContent)); const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => !inTray.has(e.textContent)); if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
+  out['BANG: 満杯'] = await last();
   for (const [k, v] of Object.entries(out)) console.log(k.padEnd(16, '　'), v);
   const ERR = '[18,2,18,42,18,2,18,42,18,2,18,2]', SUCCESS = '[80,70,350]';
   assert.deepStrictEqual(out, {
     '× を付ける': '[20]', '× を消す': '[20]', '2回タップで😊': '[40]', '隣に😊（違反）': ERR, 'なぞって8マス塗る（回数）': 7,
-    '最後の1人でクリア': SUCCESS, '上海: 1枚選ぶ': '[20]', '上海: 2枚消える': '[40]', '上海: 暗いパイ': ERR,
-    '3枚: トレイへ': '[20]', '3枚: 暗いパイ': ERR, '3枚: 満杯': ERR,
+    '最後の1人でクリア': SUCCESS,
+    'BANG: トレイへ': '[20]', 'BANG: 暗いパイ': ERR, 'BANG: 満杯': ERR,
   });
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();

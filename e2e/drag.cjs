@@ -5,7 +5,7 @@ const assert = require('assert');
   const ctx = await b.newContext({ ...devices['iPhone 13'] });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'sh', 'tr'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
+  await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
   await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8x8
   const grid = () => p.evaluate(() => { const c = [...document.querySelectorAll('#distBoard .cell')]; const n = Math.sqrt(c.length); return [...Array(n)].map((_, r) => c.slice(r * n, r * n + n).map(e => e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.').join('')).join('\n'); });
   const center = async i => { const r = await p.locator(`#distBoard .cell:nth-child(${i + 1})`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };

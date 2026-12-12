@@ -83,54 +83,15 @@ export function distGenerate(n: number): { reg: number[]; sol: number[] } {
 // k は絵柄 0..33（萬子 0-8 / 筒子 9-17 / 索子 18-26 / 字牌 27-33）。配るまでは -1
 export interface Tile { x: number; y: number; z: number; k: number }
 
-export const key = (x: number, y: number, z: number) => x + ',' + y + ',' + z;
-const tileKey = (t: Tile) => key(t.x, t.y, t.z);
+// 雀牌BANG：半マスずらしで重なる（x, y は半マス単位、同じ層のパイは2ずつ離れて並ぶ）
+// 上の層に重なるパイがなく、同じ層の左右の両方がふさがっていなければ取れる
+export const MATCH = 2; // 同じパイが何枚そろうと消えるか
+export const bangFree = (t: Tile, alive: Tile[]) => {
+  const at = (dx: number) => alive.some(u => u.z === t.z && u.y === t.y && u.x === t.x + dx);
+  return !alive.some(u => u.z > t.z && Math.abs(u.x - t.x) < 2 && Math.abs(u.y - t.y) < 2) && !(at(-2) && at(2));
+};
 
-// 上海：真上にパイがなく、左右どちらかが空いていれば取れる
-export const shFree = (t: Tile, alive: Map<string, unknown>) => !alive.has(key(t.x, t.y, t.z + 1)) &&
-  (!alive.has(key(t.x - 1, t.y, t.z)) || !alive.has(key(t.x + 1, t.y, t.z)));
-
-export function shLayout(): { tiles: Tile[]; W: number; H: number } {
-  for (;;) {
-    const H = 7 + rnd(2), tiles: Tile[] = [];
-    let hw = range(H).map(() => 2 + rnd(3)); // 各行の半幅（左右対称）
-    for (let z = 0; z < 5 && hw.some(h => h > 0); z++) {
-      hw.forEach((h, y) => { for (let x = 4 - h; x < 4 + h; x++) tiles.push({ x, y, z, k: -1 }); });
-      hw = hw.map(h => (z && Math.random() < .3) ? 0 : Math.max(0, h - 1 - rnd(2)));
-    }
-    if (tiles.length <= 136 && tiles.length >= 70) return { tiles, W: 8, H };
-  }
-}
-
-// 逆順に「同時に取れる2枚」を選んで同じ絵柄を割り当てる → 必ず解ける
-export function shDeal(tiles: Tile[], pairKinds: number[]): boolean {
-  for (let a = 0; a < 1000; a++) {
-    const alive = new Map(tiles.map(t => [tileKey(t), t]));
-    const kinds = shuffle([...pairKinds]);
-    let ok = true;
-    while (alive.size) {
-      const free = shuffle([...alive.values()].filter(t => shFree(t, alive)));
-      if (free.length < 2) { ok = false; break; }
-      const k = kinds.pop()!;
-      for (const t of free.slice(0, 2)) { t.k = k; alive.delete(tileKey(t)); }
-    }
-    if (ok) return true;
-  }
-  return false;
-}
-
-export function shGenerate() {
-  for (;;) {
-    const L = shLayout();
-    if (shDeal(L.tiles, shuffle([...range(34), ...range(34)]).slice(0, L.tiles.length / 2))) return L;
-  }
-}
-
-// 3枚揃え：半マスずらしで重なる（x, y は半マス単位）。上の層に重なるパイがなければ取れる
-export const trFree = (t: Tile, alive: Tile[]) =>
-  !alive.some(u => u.z > t.z && Math.abs(u.x - t.x) < 2 && Math.abs(u.y - t.y) < 2);
-
-export function trLayout(): { tiles: Tile[]; C: number; R: number } {
+export function bangLayout(): { tiles: Tile[]; C: number; R: number } {
   const C = 7, R = 8, tiles: Tile[] = [];
   for (let z = 0; z < 4; z++) {
     const o = z % 2, p = .6 - z * .08;
@@ -140,30 +101,30 @@ export function trLayout(): { tiles: Tile[]; C: number; R: number } {
       for (const ii of xs) tiles.push({ x: ii * 2 + o, y: j * 2 + o, z, k: -1 });
     }
   }
-  tiles.length -= tiles.length % 3;
+  tiles.length -= tiles.length % MATCH;
   return { tiles, C, R };
 }
 
-// 逆順に「同時に取れる3枚」を選んで同じ絵柄を割り当てる → 必ず解ける
-export function trDeal(tiles: Tile[]): boolean {
+// 逆順に「同時に取れる MATCH 枚」を選んで同じ絵柄を割り当てる → トレイが MATCH 枚以上あれば必ず解ける
+export function bangDeal(tiles: Tile[]): boolean {
   const kinds = shuffle(range(34)).slice(0, 10 + rnd(5));
   for (let a = 0; a < 1000; a++) {
     const alive = [...tiles];
     let ok = true;
     while (alive.length) {
-      const free = shuffle(alive.filter(t => trFree(t, alive)));
-      if (free.length < 3) { ok = false; break; }
+      const free = shuffle(alive.filter(t => bangFree(t, alive)));
+      if (free.length < MATCH) { ok = false; break; }
       const k = kinds[rnd(kinds.length)];
-      for (const t of free.slice(0, 3)) { t.k = k; alive.splice(alive.indexOf(t), 1); }
+      for (const t of free.slice(0, MATCH)) { t.k = k; alive.splice(alive.indexOf(t), 1); }
     }
     if (ok) return true;
   }
   return false;
 }
 
-export function trGenerate() {
+export function bangGenerate() {
   for (;;) {
-    const L = trLayout();
-    if (trDeal(L.tiles)) return L;
+    const L = bangLayout();
+    if (bangDeal(L.tiles)) return L;
   }
 }

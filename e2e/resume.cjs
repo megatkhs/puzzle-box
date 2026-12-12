@@ -8,7 +8,7 @@ const assert = require('assert');
   const U = 'http://localhost:5173/';
   const reopen = async () => { await p.goto('about:blank'); await p.goto(U); };
   const badges = () => p.evaluate(() => [...document.querySelectorAll('[data-go]')].map(b => b.dataset.go + ':' + !b.querySelector('em').hidden).join(' '));
-  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'sh', 'tr'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await reopen();
+  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await reopen();
   console.log('初回バッジ', await badges());
 
   // ねこ探し：9x9 にして2マス置く → 開き直して同じか
@@ -22,29 +22,17 @@ const assert = require('assert');
   assert.strictEqual(await p.textContent('#distSizes .on'), '9×9');
   console.log('cat: 9x9・ねこと×を含めて同じ盤面で再開 OK');
 
-  // 上海：2組消す → 開き直し → 同じ残り枚数、1手戻すが効く
-  await reopen(); await p.click('[data-go=sh]');
-  for (let r = 0; r < 2; r++) {
-    const [a, c] = await p.evaluate(() => { const els = [...document.querySelectorAll('#shBoard .tile')]; const f = els.map((e, i) => [e, i]).filter(([e]) => !e.classList.contains('gone') && !e.classList.contains('blocked')); for (let a = 0; a < f.length; a++) for (let b = a + 1; b < f.length; b++) if (f[a][0].textContent === f[b][0].textContent) return [f[a][1] + 1, f[b][1] + 1]; });
-    await p.click(`#shBoard .tile:nth-child(${a})`); await p.click(`#shBoard .tile:nth-child(${c})`);
-  }
-  const shSnap = () => p.evaluate(() => [...document.querySelectorAll('#shBoard .tile')].map(e => e.textContent + e.className + e.style.left).join('|'));
-  const s1 = await shSnap(), i1 = await p.textContent('#shInfo');
-  await reopen(); await p.click('[data-go=sh]');
-  assert.strictEqual(await p.textContent('#shInfo'), i1); assert.strictEqual(await shSnap(), s1);
-  await p.click('#shUndo'); console.log('sh:', i1, '→ 再開OK → 1手戻す後', await p.textContent('#shInfo'));
-
-  // 3枚揃え：2枚入れる → 開き直し → トレイ・残り同じ。満杯にして開き直すとダイアログ
-  await reopen(); await p.click('[data-go=tr]');
-  const trSnap = () => p.evaluate(() => [...document.querySelectorAll('#trBoard .tile')].map(e => e.textContent + e.className).join('|') + '#' + [...document.querySelectorAll('#tray .tile')].map(e => e.textContent).join(','));
-  await p.evaluate(() => { const used = new Set(); for (const e of document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')) { if (used.size === 2) break; if (used.has(e.textContent)) continue; used.add(e.textContent); e.click(); } });
-  const t1 = await trSnap(); await reopen(); await p.click('[data-go=tr]');
-  assert.strictEqual(await trSnap(), t1); console.log('tr: トレイ', t1.split('#')[1], 'で再開 OK');
-  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.textContent === k).length; const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.textContent) < 2); /* 3枚目にならない限り同じ絵柄も入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
-  await reopen(); await p.click('[data-go=tr]');
-  console.log('tr: 満杯で閉じて再開 →', await p.evaluate(() => document.querySelector('#dlg').open && document.querySelector('#dlgMsg').textContent));
+  // 雀牌BANG：2枚入れる → 開き直し → トレイ・残り同じ。満杯にして開き直すとダイアログ
+  await reopen(); await p.click('[data-go=bang]');
+  const bangSnap = () => p.evaluate(() => [...document.querySelectorAll('#bangBoard .tile')].map(e => e.textContent + e.className).join('|') + '#' + [...document.querySelectorAll('#tray .tile')].map(e => e.textContent).join(','));
+  await p.evaluate(() => { const used = new Set(); for (const e of document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')) { if (used.size === 2) break; if (used.has(e.textContent)) continue; used.add(e.textContent); e.click(); } });
+  const t1 = await bangSnap(); await reopen(); await p.click('[data-go=bang]');
+  assert.strictEqual(await bangSnap(), t1); console.log('bang: トレイ', t1.split('#')[1], 'で再開 OK');
+  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.textContent === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.textContent) < 1); /* そろって消えない絵柄だけ入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
+  await reopen(); await p.click('[data-go=bang]');
+  console.log('bang: 満杯で閉じて再開 →', await p.evaluate(() => document.querySelector('#dlg').open && document.querySelector('#dlgMsg').textContent));
   await p.click('#dlgBtns button:nth-child(1)');
-  console.log('tr: 1手戻す後トレイ', await p.locator('#tray .tile').count());
+  console.log('bang: 1手戻す後トレイ', await p.locator('#tray .tile').count());
 
   // ねこ探しをクリア → 保存が消え、バッジも消える
   await reopen(); await p.click('[data-go=dist]');
@@ -53,9 +41,10 @@ const assert = require('assert');
   await reopen(); console.log('最終バッジ', await badges());
 
   // 壊れた保存データ → 捨てて新しい盤面
-  await p.evaluate(() => localStorage.setItem('puzzle-box:v1:sh', '{"W":8,"H":7,"tiles":[[0,0,0,1]],"gone":[99],"hist":[]}'));
-  await reopen(); await p.click('[data-go=sh]');
-  console.log('壊れた上海データ →', await p.textContent('#shInfo'));
+  await p.evaluate(() => localStorage.setItem('puzzle-box:v1:bang', '{"C":7,"R":8,"tiles":[[0,0,0,1]],"initK":[1],"gone":[99],"tray":[],"stack":[]}'));
+  await reopen(); await p.click('[data-go=bang]');
+  const info = await p.textContent('#bangInfo'); console.log('壊れた雀牌BANGデータ →', info);
+  assert.notStrictEqual(info, '残り 1 枚');
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();
 })();

@@ -11,7 +11,7 @@ const assert = require('assert');
   const dlg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : null);
   const winDist = async () => { for (let i = 0; i < 12 && !(await dlg()); i++) { await p.click('#distHint'); await p.waitForTimeout(220); } return dlg(); };
 
-  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'sh', 'tr'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await reopen();
+  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await reopen();
   assert.strictEqual(await menu('dist'), ''); console.log('初期: 表示なし');
 
   await p.click('[data-go=dist]');
@@ -28,22 +28,26 @@ const assert = require('assert');
   console.log('1手動かした盤面を捨てた後:', await head('dist'));
   assert.strictEqual(await head('dist'), '最高 2連勝');
 
-  // 3枚揃え：トレイ満杯→1手戻す でも途切れない
-  await reopen(); await p.click('[data-go=tr]');
-  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.textContent === k).length; const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.textContent) < 2); /* 3枚目にならない限り同じ絵柄も入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
-  console.log('tr 満杯:', await dlg()); await p.click('#dlgBtns button:nth-child(1)');
-  const tr = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:tr')));
-  assert.strictEqual(tr.playing, true); console.log('tr 満杯→1手戻す: 記録', JSON.stringify(tr), '（途切れていない）');
+  // 雀牌BANG：トレイ満杯→1手戻す でも途切れない
+  await reopen(); await p.click('[data-go=bang]');
+  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.textContent === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.textContent) < 1); /* そろって消えない絵柄だけ入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
+  console.log('bang 満杯:', await dlg()); await p.click('#dlgBtns button:nth-child(1)');
+  const bang = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:bang')));
+  assert.strictEqual(bang.playing, true); console.log('bang 満杯→1手戻す: 記録', JSON.stringify(bang), '（途切れていない）');
 
-  // 上海を最後まで解いて 1連勝
-  await reopen(); await p.click('[data-go=sh]');
-  const res = await p.evaluate(async () => { const sleep = t => new Promise(r => setTimeout(r, t)); for (let s = 0; s < 300; s++) { const d = document.querySelector('#dlg'); if (d.open) { const m = document.querySelector('#dlgMsg').textContent; if (m.startsWith('クリア')) return m; document.querySelector('#dlgBtns button').click(); await sleep(20); continue; } const f = [...document.querySelectorAll('#shBoard .tile')].filter(e => !e.classList.contains('gone') && !e.classList.contains('blocked')); let done = false; for (let a = 0; a < f.length && !done; a++) for (let c = a + 1; c < f.length && !done; c++) if (f[a].textContent === f[c].textContent) { f[a].click(); f[c].click(); done = true; } await sleep(5); } return 'unfinished'; });
-  console.log('sh:', res);
+  // 雀牌BANG をクリアして 1連勝（同じ絵柄2枚だけの盤面を保存しておき、開いて2枚取る）
+  await p.evaluate(() => localStorage.setItem('puzzle-box:v1:bang', JSON.stringify({ C: 7, R: 8, tiles: [[0, 0, 0, 5], [4, 0, 0, 5]], initK: [5, 5], gone: [], tray: [], stack: [] })));
+  await reopen(); await p.click('[data-go=bang]');
+  for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`);
+  await p.waitForTimeout(400);
+  const res = await dlg(); console.log('bang:', res);
+  assert.match(res, /クリア！ 1連勝/);
   // 盤面の保存形式を v2 に上げた想定：v1 の盤面だけ消しても連勝は残る
   await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('puzzle-box:v1:')).forEach(k => localStorage.removeItem(k)));
   await reopen();
-  console.log('盤面保存を消した後のメニュー:', await menu('dist'), '/', await menu('sh'), '/', await menu('tr'));
-  await p.click('[data-go=sh]');
+  console.log('盤面保存を消した後のメニュー:', await menu('dist'), '/', await menu('bang'));
+  assert.match(await menu('bang'), /1連勝/);
+  await p.click('[data-go=bang]');
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();
 })();
