@@ -7,12 +7,13 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
   padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px); }
 .screen[hidden] { display: none; }
 header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
-.title { flex: 1; min-width: 0; }
+.title { flex: 1 1 auto; min-width: 4em; } /* 狭い画面では情報欄（.info）のほうを先に縮める */
 .streak { display: block; font-size: 12px; font-weight: 700; color: var(--accent); }
 #menu small.streak { opacity: 1; }
 header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.info { font-size: 13px; opacity: .7; }
+.info { font-size: 13px; opacity: .7; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 4; }
 /* 盤面だけ左右を広めに空け、Android のジェスチャー（端からのスワイプで戻る）になぞりが拾われないようにする */
+:root[data-edge=normal] .stage { padding: 0; }
 .stage { padding: 0 16px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-top: 10px; }
 button { font: inherit; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ink);
@@ -85,7 +86,13 @@ dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
 #dlgBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
 /* 遊び方（下からせり上がるシート。ページは横スワイプ） */
-button.help { width: 40px; padding: 10px 0; font-weight: 800; flex: none; }
+button.help, button.icon { width: 40px; padding: 10px 0; font-weight: 800; flex: none; }
+button.icon { display: flex; justify-content: center; }
+.gear { width: 20px; height: 20px; fill: currentColor; }
+.gear .teeth { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 3.53 3.54; }
+.gear .hole { fill: #fff; }
+#menu { position: relative; }
+#menu button.corner { padding: 10px 0; position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; }
 dialog.sheet { margin: auto auto 0; width: 100%; max-width: 520px; min-width: 0; padding: 20px 0 calc(env(safe-area-inset-bottom) + 14px);
   border-radius: 22px 22px 0 0; text-align: left; animation: up .25s ease-out; }
 @keyframes up { from { transform: translateY(100%); } }
@@ -115,3 +122,11 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
   background: var(--ink); color: #fff; box-shadow: 0 6px 20px #0004; z-index: 10; }
 .toast[hidden] { display: none; }
 .toast span { flex: 1; font-size: 14px; font-weight: 700; }
+
+/* 設定シート */
+.setting { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #0001; font-weight: 700; }
+.setting > div:first-child { flex: 1; }
+.setting small { display: block; font-size: 12px; font-weight: 400; opacity: .65; margin-top: 2px; line-height: 1.5; }
+.seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px; }
+.seg button { padding: 8px 14px; background: none; box-shadow: none; font-size: 14px; opacity: .55; }
+.seg button.on { background: var(--accent); color: #fff; opacity: 1; box-shadow: 0 2px 0 #b5563d; } /* 選ばれている側をはっきり塗る */

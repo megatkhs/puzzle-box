@@ -5,6 +5,7 @@ import { Dist } from './games/dist.ts';
 import { Sh } from './games/sh.ts';
 import { Tr } from './games/tr.ts';
 import { Help } from './help.ts';
+import './settings.ts';
 
 // 新しい版は待機させておき、「更新する」を押したときだけ切り替える（勝手に再読み込みしない）
 const updateSW = registerSW({

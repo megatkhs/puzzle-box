@@ -26,7 +26,7 @@ export function popup(msg: string, btns: Btn[]) {
 export const TICK = 10, TAP = 20, THUD = 40; // ms：なぞり1マス / 選ぶ・置く / 消える・人を置く
 export const CLEAR = [80, 70, 350]; // クリア：ブ・ブー（振動・休み・振動 ms）
 export const haptics = new WebHaptics();
-export const buzz = (p: number | number[] | 'error') => void haptics.trigger(p, { intensity: 1 });
+export const buzz = (p: number | number[] | 'error') => { if (settings.haptics === 'on') void haptics.trigger(p, { intensity: 1 }); };
 // 盤面の置き場所の、余白を除いた大きさ
 export function innerSize(e: HTMLElement) {
   const cs = getComputedStyle(e);
@@ -55,6 +55,16 @@ export function kv(prefix: string) {
     clear: (id: string) => localStorage.removeItem(prefix + id),
   };
 }
+// 設定（端末に保存。決まった値以外が入っていたら初期値を使う）
+export interface Settings { edge: 'normal' | 'wide'; haptics: 'on' | 'off' }
+const prefs = kv('puzzle-box:');
+const saved = prefs.load<Partial<Settings>>('settings') ?? {};
+export const settings: Settings = {
+  edge: saved.edge === 'normal' ? 'normal' : 'wide',
+  haptics: saved.haptics === 'off' ? 'off' : 'on',
+};
+export const saveSettings = () => prefs.save('settings', settings);
+
 // 盤面の途中保存。保存形式を変えたら v1 を上げる（連勝記録は別の名前なので消えない）
 export const store = kv('puzzle-box:v1:');
 

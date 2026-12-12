@@ -1,0 +1,48 @@
+const { chromium, devices } = require('playwright');
+const assert = require('assert');
+(async () => {
+  const b = await chromium.launch({ channel: 'chrome' });
+  const ctx = await b.newContext({ ...devices['Pixel 7'] });
+  await ctx.addInitScript(() => { window.__v = []; navigator.vibrate = p => (window.__v.push(JSON.stringify(p)), true); });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'sh', 'tr'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
+  const open = () => p.evaluate(() => document.querySelector('#settings').open);
+  const on = key => p.evaluate(k => document.querySelector(`#settings .seg[data-key=${k}] .on`).dataset.v, key);
+  const left = sel => p.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().left), sel);
+  const vib = () => p.evaluate(() => window.__v.splice(0).length);
+
+  // メニューから開く。初期値は 広め・オン
+  await p.click('#menu [data-settings]'); assert(await open());
+  assert.strictEqual(await on('edge'), 'wide'); assert.strictEqual(await on('haptics'), 'on');
+  await p.click('#settingsClose'); assert(!(await open()));
+  console.log('メニューから開閉 OK（初期値 広め・オン）');
+
+  // ゲームから開き、余白を切り替えると盤面がその場で動く
+  await p.click('[data-go=sh]'); await p.waitForTimeout(300);
+  const wide = await left('#shBoard');
+  await p.click('#sh [data-settings]'); assert(await open());
+  await p.click('#settings [data-key=edge] [data-v=normal]'); await p.waitForTimeout(200);
+  const normal = await left('#shBoard');
+  console.log(`上海の盤面の左端: 広め ${wide}px → 標準 ${normal}px`);
+  assert(normal < wide);
+
+  // 振動をオフ → 切り替え時も操作時も鳴らない。オンに戻すと確認で1回鳴る
+  await vib();
+  await p.click('#settings [data-key=haptics] [data-v=off]'); assert.strictEqual(await vib(), 0);
+  await p.click('#settingsClose');
+  await p.evaluate(() => document.querySelector('#shBoard .tile:not(.gone):not(.blocked)').click());
+  assert.strictEqual(await vib(), 0); console.log('振動オフ: パイを選んでも振動しない OK');
+
+  // 再読み込みしても設定が残る（同じゲーム画面に戻る）
+  await p.reload(); await p.waitForTimeout(300);
+  await p.click('#sh [data-settings]');
+  assert.strictEqual(await on('edge'), 'normal'); assert.strictEqual(await on('haptics'), 'off');
+  assert.strictEqual(await left('#shBoard'), normal);
+  await p.click('#settings [data-key=haptics] [data-v=on]'); assert.strictEqual(await vib(), 1);
+  await p.click('#settings [data-key=edge] [data-v=wide]'); await p.waitForTimeout(200);
+  assert.strictEqual(await left('#shBoard'), wide);
+  console.log('再読み込み後も残る・戻すと元どおり OK');
+  console.log('errors:', errs); assert.deepStrictEqual(errs, []);
+  await b.close();
+})();
