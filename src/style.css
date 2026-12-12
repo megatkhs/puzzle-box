@@ -54,7 +54,10 @@ button:active { transform: translateY(2px); box-shadow: none; }
 /* クリア：左上から右下へ、マスが順に跳ねて色が明るくなる波（ずらし 45ms・1マス 550ms は dist.ts と合わせる） */
 #distBoard.wave .cell { animation: wave 550ms calc(var(--d) * 45ms) cubic-bezier(.3, .7, .4, 1) both; }
 @keyframes wave { 0%, 100% { transform: none; filter: none; } 35% { transform: translateY(-22%) scale(1.12); filter: brightness(1.15); } 65% { transform: translateY(4%) scale(.97); } }
-@media (prefers-reduced-motion: reduce) { #distBoard.wave .cell { animation: none; } }
+/* 新しい盤面：マスが小さい状態から、波の順にポンと現れる */
+#distBoard.enter .cell { animation: enter 550ms calc(var(--d) * 45ms) cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes enter { from { transform: scale(.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #distBoard.wave .cell, #distBoard.enter .cell { animation: none; } }
 .info img.inline { width: 1.4em; vertical-align: -.35em; }
 
 /* 麻雀パイ */

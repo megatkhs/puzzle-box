@@ -32,7 +32,7 @@ export const Dist: Game = (() => {
     miss = d.miss ?? 0;
     build(d.st);
   });
-  const reset = () => { miss = 0; build(Array(n * n).fill(EMPTY)); };
+  const reset = () => { miss = 0; build(Array(n * n).fill(EMPTY)); enter(); };
   // ── クリアの波。毎回どれかひとつ。各マスの「波の出どころからの距離」の順に跳ねる ──
   const WAVE_STEP = 45, WAVE_MS = 550; // style.css の .wave と合わせる（距離1あたりの遅れ・1マスの動き）
   const dist2 = (r: number, c: number, [r2, c2]: number[]) => Math.hypot(r - r2, c - c2);
@@ -43,19 +43,23 @@ export const Dist: Game = (() => {
     (r, c) => (n - 1 - r) + c, // 左下から斜めに
     r => r * 1.5, // 上から順に（行ごと）
   ];
-  function wave() {
+  // 波を1つ選んで各マスの遅れ（--d）を決め、cls のアニメーションを始める。全部終わるまでの ms を返す
+  function wave(cls = 'wave', from = 0) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
     const faces = range(n * n).filter(i => st[i] === PERSON).map(rc);
-    const f = WAVES[rnd(WAVES.length)];
+    const f = WAVES[from + rnd(WAVES.length - from)];
     let max = 0;
     [...el.children].forEach((d, i) => {
       const v = f(...rc(i) as [number, number], faces);
       max = Math.max(max, v);
       (d as HTMLElement).style.setProperty('--d', v.toFixed(2));
     });
-    el.classList.add('wave');
+    el.classList.remove('wave', 'enter'); void el.offsetWidth; // 続けて呼ばれても最初から動かす
+    el.classList.add(cls);
     return max * WAVE_STEP + WAVE_MS;
   }
+  // 新しい盤面：マスが波の順にポンと現れる（顔の波紋は顔がないので使わない）
+  function enter() { const ms = wave('enter', 1); setTimeout(() => el.classList.remove('enter'), ms); }
   function build(state: number[]) {
     st = state; busy = false; wrong.clear();
     el.classList.remove('wave');
