@@ -209,6 +209,9 @@ importers:
       web-haptics:
         specifier: ^0.0.6
         version: 0.0.6
+      workbox-window:
+        specifier: ^7.4.1
+        version: 7.4.1
 
 packages:
 
