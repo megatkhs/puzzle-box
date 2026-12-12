@@ -42,9 +42,14 @@ button:active { transform: translateY(2px); box-shadow: none; }
   gap: 3px; padding: 6px; width: min(100%, calc(100cqh - 34px)); aspect-ratio: 1; box-sizing: border-box;
   background: #fff; border-radius: 16px; box-shadow: 0 2px 0 #d8cfbf; container-type: inline-size; }
 #dist .stage { container-type: size; flex-direction: column; }
-/* 盤面のすぐ上の行：左にハート、右にごほうびの帯（盤面と同じ幅。帯が出ても盤面の大きさは変わらない） */
-#dist .above { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: min(100%, calc(100cqh - 34px)); height: 28px; margin-bottom: 6px; }
-#dist .reward { position: static; transform: none; padding: 4px 10px; font-size: 12px; }
+/* 盤面のすぐ上の行：ハートとごほうびの帯を真ん中に並べる（盤面と同じ幅。帯が出ても盤面の大きさは変わらない） */
+#dist .above { display: flex; justify-content: center; align-items: center; gap: 8px; width: min(100%, calc(100cqh - 34px)); height: 28px; margin-bottom: 6px; }
+#dist .reward { position: static; transform: none; padding: 5px 10px; font-size: 12px; }
+/* 狭い画面ではハートと帯が横に並びきらないので、2段にして（どちらも真ん中）その分だけ盤面を小さくする */
+@container (max-width: 330px) {
+  #dist .above { flex-wrap: wrap; height: 62px; align-content: space-between; }
+  #dist .above, #distBoard { width: min(100%, calc(100cqh - 68px)); }
+}
 /* 1マス1枚のパネル。色は --c（領域の色）、下に同じ色の濃い影 */
 .cell { display: flex; align-items: center; justify-content: center; line-height: 1; border-radius: 22%;
   padding-bottom: 3px; /* 下の影の分だけ中身を上げて、見える面の真ん中に置く */
@@ -149,7 +154,13 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 @keyframes reward-in { 0% { scale: .3; opacity: 0; } 60% { scale: 1.15; opacity: 1; } 100% { scale: 1; } } /* scale だけ動かすので、置き方（transform）に関係なく使える */
 
 /* ミスの残り（ハート） */
-.lives { flex: none; line-height: 1; }
-.lives i { font-style: normal; color: #e0554a; font-size: 20px; margin-right: 2px; }
+.lives { flex: none; display: flex; align-items: center; gap: 1px; padding: 4px 10px 4px 8px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0002; line-height: 1; white-space: nowrap; }
+.lives i { font-style: normal; color: #e0554a; font-size: 16px; }
 .lives i.lost { color: #0002; }
-.lives.hit { animation: no .3s; }
+.lives span { margin-left: 5px; font-size: 12px; font-weight: 800; color: #6b6170; }
+.lives.last { background: #e0554a; animation: last-life 1.2s ease-in-out infinite; } /* あと1回：赤い札にして、ゆっくり脈打つ */
+.lives.last i:not(.lost), .lives.last span { color: #fff; }
+.lives.last i.lost { color: #fff6; }
+@keyframes last-life { 50% { scale: 1.06; } }
+.lives.hit { animation: hit .45s; } /* ミスした瞬間：揺れて赤く光る */
+@keyframes hit { 20% { translate: -4px; background: #ffd2cc; } 40% { translate: 4px; } 60% { translate: -3px; } 80% { translate: 2px; } }

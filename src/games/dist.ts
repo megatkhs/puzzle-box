@@ -91,7 +91,11 @@ export const Dist: Game = (() => {
       d.classList.toggle('x', st[i] === MARK);
       d.classList.toggle('bad', bad.has(i) || wrong.has(i));
     });
-    $('#distLives').replaceChildren(...range(LIVES).map(k => { const e = document.createElement('i'); e.textContent = '♥'; e.classList.toggle('lost', k >= LIVES - miss); return e; }));
+    // ハートと「あと何回ミスできるか」。最後の1回は赤く目立たせる
+    const left = LIVES - miss, lives = $('#distLives');
+    lives.replaceChildren(...range(LIVES).map(k => { const e = document.createElement('i'); e.textContent = '♥'; e.classList.toggle('lost', k >= left); return e; }));
+    lives.append(Object.assign(document.createElement('span'), { textContent: left > 0 ? `ミスあと${left}回` : 'ミス' }));
+    lives.classList.toggle('last', left === 1);
     const won = people.length === n && !bad.size;
     if (won) store.clear('dist'); else store.save('dist', { n, reg, sol, st, miss } satisfies Save);
     if (checkWin && won) {
@@ -189,6 +193,7 @@ export const Dist: Game = (() => {
     b.onclick = () => confirmNew('dist', () => { n = s; start(); });
     return b;
   }));
+  $('#distLives').onanimationend = e => { if (e.animationName === 'hit') $('#distLives').classList.remove('hit'); }; // 揺れ終わったら、あと1回の脈打ちに戻す
   $('#distHint').onclick = hint;
   $('#distNew').onclick = () => confirmNew('dist', start);
   return { start, resume, layout() {} };
