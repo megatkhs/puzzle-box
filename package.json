@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
+    "@types/node": "^26.6.12",
+    "cf": "^1.1.0",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "web-haptics": "^0.0.6"
+  },
+  "scripts": {
+    "dev": "cf dev",
+    "check": "tsc && node check.ts",
+    "deploy": "pnpm check && cf deploy",
+    "e2e": "for f in e2e/*.cjs; do echo \"▶ $f\"; node $f > /dev/null || exit 1; done"
+  },
+  "packageManager": "pnpm@12.23.0"
+}

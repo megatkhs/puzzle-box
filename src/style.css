@@ -1,0 +1,108 @@
+:root { --bg: #f3ede2; --ink: #3b3346; --accent: #e07a5f; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+  overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.screen { display: flex; flex-direction: column; height: 100dvh;
+  padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px); }
+.screen[hidden] { display: none; }
+header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.title { flex: 1; min-width: 0; }
+.streak { display: block; font-size: 12px; font-weight: 700; color: var(--accent); }
+#menu small.streak { opacity: 1; }
+header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info { font-size: 13px; opacity: .7; }
+.stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-top: 10px; }
+button { font: inherit; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ink);
+  box-shadow: 0 2px 0 #d8cfbf; }
+button:active { transform: translateY(2px); box-shadow: none; }
+.primary { background: var(--accent); color: #fff; box-shadow: 0 2px 0 #b5563d; }
+.on { background: var(--ink); color: #fff; }
+
+/* メニュー */
+#menu { justify-content: center; gap: 14px; max-width: 420px; margin: 0 auto; }
+#menu h1 { text-align: center; font-size: 30px; margin: 0 0 12px; }
+#menu button { display: flex; align-items: center; gap: 14px; padding: 18px; text-align: left; font-size: 18px; font-weight: 700; }
+#menu button > img { width: 44px; height: 44px; }
+#menu small { display: block; font-weight: 400; font-size: 13px; opacity: .65; margin-top: 2px; }
+#menu em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; white-space: nowrap;
+  background: var(--accent); color: #fff; padding: 3px 9px; border-radius: 99px; }
+
+/* ソーシャルディスタンス */
+#distBoard { touch-action: none; /* なぞってもスクロールしない */ display: grid;
+  grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); /* 中身で行・列の幅を変えない */
+  gap: 3px; padding: 6px; width: min(100%, 100cqh); aspect-ratio: 1; box-sizing: border-box;
+  background: #fff; border-radius: 16px; box-shadow: 0 2px 0 #d8cfbf; container-type: inline-size; }
+#dist .stage { container-type: size; }
+/* 1マス1枚のパネル。色は --c（領域の色）、下に同じ色の濃い影 */
+.cell { display: flex; align-items: center; justify-content: center; line-height: 1; border-radius: 22%;
+  padding-bottom: 3px; /* 下の影の分だけ中身を上げて、見える面の真ん中に置く */
+  background-color: var(--c); box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c) 78%, #000); }
+.cell img { width: 80%; pointer-events: none; }
+.cell svg { width: 50%; height: 50%; fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round;
+  filter: drop-shadow(0 1px 1px #0005); pointer-events: none; }
+.cell.bad { box-shadow: inset 0 0 0 3px #e03030; }
+.cell.bad img { animation: no .3s; }
+.info img.inline { width: 1.4em; vertical-align: -.35em; }
+
+/* 麻雀パイ */
+.board { position: relative; }
+.tile { position: absolute; width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * .12);
+  background: #fffdf4; border: 1px solid #bfb393;
+  box-shadow: calc(var(--tw) * .05) calc(var(--tw) * .07) 0 #3f8f6e;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; font-weight: 700;
+  transition: opacity .2s, transform .15s, filter .2s; }
+.tile b { font-size: calc(var(--tw) * .48); }
+.tile i { font-style: normal; font-size: calc(var(--tw) * .3); margin-top: 2px; }
+.tile[data-s=m] { color: #c63b2f; background: #fff4ef; }
+.tile[data-s=p] { color: #2364aa; background: #f1f6ff; }
+.tile[data-s=s] { color: #1f7a50; background: #effbf3; }
+.tile[data-s^=z] b { font-size: calc(var(--tw) * .62); }
+.tile[data-s=z4] { color: #7a9bb0; }
+.tile[data-s=z5] { color: #1f7a50; }
+.tile[data-s=z6] { color: #c63b2f; }
+.tile.blocked { filter: brightness(.68) saturate(.5); }
+.tile.sel { background: #ffe27a; transform: translateY(-4px); }
+.tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); }
+.tile.hint { animation: blink .4s 4; }
+.tile.no { animation: no .25s; }
+.tile.flat { position: static; }
+.tile.pop { animation: pop .25s forwards; }
+@keyframes blink { 50% { background: #ffe27a; transform: translateY(-4px); } }
+@keyframes no { 25% { translate: -3px; } 75% { translate: 3px; } }
+@keyframes pop { to { transform: scale(1.25); opacity: 0; } }
+
+#tray, .traybox { display: flex; gap: 3px; justify-content: center; padding: 8px; margin-top: 8px;
+  background: #e6dcc9; border-radius: 14px; }
+.slot { width: var(--tw); height: var(--th); border-radius: 8px; background: #0000000d; }
+
+dialog { border: 0; border-radius: 18px; padding: 22px; text-align: center; min-width: 240px; color: var(--ink); }
+dialog::backdrop { background: #0005; }
+dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
+#dlgBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+/* 遊び方（下からせり上がるシート。ページは横スワイプ） */
+button.help { width: 40px; padding: 10px 0; font-weight: 800; flex: none; }
+dialog.sheet { margin: auto auto 0; width: 100%; max-width: 520px; min-width: 0; padding: 20px 0 calc(env(safe-area-inset-bottom) + 14px);
+  border-radius: 22px 22px 0 0; text-align: left; animation: up .25s ease-out; }
+@keyframes up { from { transform: translateY(100%); } }
+.pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pages::-webkit-scrollbar { display: none; }
+.page { flex: 0 0 100%; scroll-snap-align: center; padding: 0 22px; box-sizing: border-box; }
+.page h3 { margin: 0 0 6px; font-size: 19px; }
+dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 0 14px; }
+.demo { display: flex; gap: 16px; justify-content: center; align-items: flex-end; flex-wrap: wrap; min-height: 150px;
+  padding: 14px; background: var(--bg); border-radius: 14px; --tw: 40px; --th: 50px; }
+.demo-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cap { font-size: 12px; font-weight: 700; }
+.tilerow { display: flex; } /* すき間なく並べて「左右がふさがる」を見せる */
+.mini { display: grid; gap: 3px; padding: 5px; background: #fff; border-radius: 12px; }
+.mini .cell { width: 30px; height: 30px; border-radius: 8px; }
+.demo .traybox { margin: 0; padding: 6px; --tw: 30px; --th: 38px; }
+.demo .traybox .tile b { font-size: calc(var(--tw) * .45); }
+.dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: #0002; }
+.dots i.on { background: var(--accent); }
+.help-nav { display: flex; gap: 8px; padding: 0 22px; }
+.help-nav button { flex: 1; }

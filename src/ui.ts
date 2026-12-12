@@ -1,0 +1,87 @@
+import { WebHaptics } from 'web-haptics';
+import type { Tile } from './gen.ts';
+
+// index.html にある要素だけを引く。なければ書き間違いなので即落とす
+export function $<T extends HTMLElement = HTMLElement>(s: string): T {
+  const e = document.querySelector<T>(s);
+  if (!e) throw new Error(`要素がありません: ${s}`);
+  return e;
+}
+export const div = (cls: string) => Object.assign(document.createElement('div'), { className: cls });
+
+export type Btn = [label: string, fn?: () => void, cls?: string];
+export function popup(msg: string, btns: Btn[]) {
+  const dlg = $<HTMLDialogElement>('#dlg');
+  $('#dlgMsg').textContent = msg;
+  $('#dlgBtns').replaceChildren(...btns.map(([label, fn, cls]) => {
+    const b = document.createElement('button');
+    b.textContent = label; if (cls) b.className = cls;
+    b.onclick = () => { dlg.close(); fn?.(); };
+    return b;
+  }));
+  if (!dlg.open) dlg.showModal();
+}
+// 振動。Android は Vibration API、iPhone はスイッチ部品の裏技に web-haptics が振り分ける
+// タップ系は最大の強さで短く鳴らす（弱い強さは細切れ振動になり、Android では感じにくい）。長さは実機の感触で調整する
+export const TICK = 10, TAP = 20, THUD = 40; // ms：なぞり1マス / 選ぶ・置く / 消える・人を置く
+export const haptics = new WebHaptics();
+export const buzz = (p: number | 'error' | 'success') => void haptics.trigger(p, { intensity: 1 });
+export const flash = (e: HTMLElement, cls: string) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+
+export const NUM = '一二三四五六七八九', HON = '東南西北白發中';
+export function setFace(e: HTMLElement, k: number) {
+  e.dataset.s = k < 27 ? 'mps'[k / 9 | 0] : 'z' + (k - 27);
+  e.innerHTML = k < 27 ? `<b>${NUM[k % 9]}</b><i>${'萬筒索'[k / 9 | 0]}</i>` : `<b>${HON[k - 27]}</b>`;
+}
+export const tileEl = (k: number) => { const e = div('tile'); setFace(e, k); return e; };
+
+export interface Game { start(): void; resume(): boolean; layout(): void }
+
+// ── 端末内（localStorage）への保存 ──
+export function kv(prefix: string) {
+  return {
+    save(id: string, data: unknown) {
+      try { localStorage.setItem(prefix + id, JSON.stringify(data)); } catch { /* 容量不足などでは保存しないだけ */ }
+    },
+    load<T>(id: string): T | null {
+      try { return JSON.parse(localStorage.getItem(prefix + id) ?? 'null') as T | null; } catch { return null; }
+    },
+    clear: (id: string) => localStorage.removeItem(prefix + id),
+  };
+}
+// 盤面の途中保存。保存形式を変えたら v1 を上げる（連勝記録は別の名前なので消えない）
+export const store = kv('puzzle-box:v1:');
+
+// ── 連勝記録。1手でも動かした盤面をクリアせずに捨てたら 0 に戻る ──
+export interface Streak { cur: number; best: number; playing: boolean }
+export const records = kv('puzzle-box:streak:');
+export const streak = {
+  get: (id: string): Streak => ({ cur: 0, best: 0, playing: false, ...records.load<Streak>(id) }),
+  set(id: string, s: Streak) { records.save(id, s); showStreaks(); },
+  played(id: string) { const s = streak.get(id); if (!s.playing) streak.set(id, { ...s, playing: true }); },
+  won(id: string) {
+    const s = streak.get(id), cur = s.cur + 1;
+    streak.set(id, { cur, best: Math.max(s.best, cur), playing: false });
+    return cur;
+  },
+  abandoned(id: string) { const s = streak.get(id); if (s.playing) streak.set(id, { ...s, cur: 0, playing: false }); },
+};
+export function showStreaks() {
+  for (const e of document.querySelectorAll<HTMLElement>('[data-streak]')) {
+    const { cur, best } = streak.get(e.dataset.streak!);
+    e.textContent = cur ? `${cur}連勝中（最高 ${best}）` : best ? `最高 ${best}連勝` : '';
+  }
+}
+// 保存データから復元する。壊れていたら捨てて false（呼び出し側が新しい盤面を作る）
+export function tryResume<T>(id: string, restore: (d: T) => void): boolean {
+  const d = store.load<T>(id);
+  if (!d) return false;
+  try { restore(d); return true; } catch { store.clear(id); return false; }
+}
+export function must(ok: boolean) { if (!ok) throw new Error('保存データが壊れています'); }
+
+export type TileRow = [x: number, y: number, z: number, k: number];
+export const packTiles = (ts: Tile[]): TileRow[] => ts.map(t => [t.x, t.y, t.z, t.k]);
+export const unpackTiles = (rows: TileRow[]): Tile[] => rows.map(([x, y, z, k]) => ({ x, y, z, k }));
+export const indexes = <T>(all: T[], some: T[]) => some.map(t => all.indexOf(t));
+export const pick = <T>(all: T[], idx: number[]) => { const r = idx.map(i => all[i]); must(r.every(Boolean)); return r; };

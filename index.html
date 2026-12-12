@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f3ede2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="パズル箱">
+<link rel="manifest" href="/pwa/manifest.json" crossorigin="use-credentials">
+<link rel="icon" href="/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/pwa/icon-180.png">
+<title>パズル箱</title>
+</head>
+<body>
+
+<section class="screen" id="menu">
+  <h1>パズル箱</h1>
+  <button data-go="dist"><img src="/src/assets/face-smile.png" alt=""><div>ソーシャルディスタンス<small>各行・列・色に1人ずつ、隣り合わない</small><small class="streak" data-streak="dist"></small></div><em hidden>続きから</em></button>
+  <button data-go="sh"><img src="/src/assets/menu-mahjong.png" alt=""><div>上海<small>空いているパイを2枚ずつ消す</small><small class="streak" data-streak="sh"></small></div><em hidden>続きから</em></button>
+  <button data-go="tr"><img src="/src/assets/menu-basket.png" alt=""><div>3枚揃え<small>トレイに同じパイを3枚で消える</small><small class="streak" data-streak="tr"></small></div><em hidden>続きから</em></button>
+</section>
+
+<section class="screen" id="dist" hidden>
+  <header><button class="back">←</button><div class="title"><h2>ソーシャルディスタンス</h2><small class="streak" data-streak="dist"></small></div><button class="help" data-help="dist" aria-label="遊び方">？</button></header>
+  <div class="stage"><div id="distBoard"></div></div>
+  <div class="bar" id="distSizes"></div>
+  <div class="bar"><button id="distHint">ヒント</button><button id="distReset">やり直す</button><button class="primary" id="distNew">新しい盤面</button></div>
+</section>
+
+<section class="screen" id="sh" hidden>
+  <header><button class="back">←</button><div class="title"><h2>上海</h2><small class="streak" data-streak="sh"></small></div><span class="info" id="shInfo"></span><button class="help" data-help="sh" aria-label="遊び方">？</button></header>
+  <div class="stage"><div class="board" id="shBoard"></div></div>
+  <div class="bar"><button id="shUndo">1手戻す</button><button id="shHint">ヒント</button><button id="shShuffle">シャッフル</button><button class="primary" id="shNew">新しい盤面</button></div>
+</section>
+
+<section class="screen" id="tr" hidden>
+  <header><button class="back">←</button><div class="title"><h2>3枚揃え</h2><small class="streak" data-streak="tr"></small></div><span class="info" id="trInfo"></span><button class="help" data-help="tr" aria-label="遊び方">？</button></header>
+  <div class="stage"><div class="board" id="trBoard"></div></div>
+  <div id="tray"></div>
+  <div class="bar"><button id="trUndo">1手戻す</button><button id="trShuffle">シャッフル</button><button id="trRetry">やり直す</button><button class="primary" id="trNew">新しい盤面</button></div>
+</section>
+
+<dialog id="dlg"><p id="dlgMsg"></p><div id="dlgBtns"></div></dialog>
+<dialog id="help" class="sheet">
+  <div class="pages" id="helpPages"></div>
+  <div class="dots" id="helpDots"></div>
+  <div class="help-nav"><button id="helpPrev"></button><button id="helpNext" class="primary"></button></div>
+</dialog>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
