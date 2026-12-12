@@ -126,6 +126,8 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .group { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 12px; font-weight: 800; color: #0008; }
 .group::after { content: ""; flex: 1; border-top: 1px solid #0002; } /* 見出しの右に区切り線を伸ばす */
 .group + .setting { border-top: none; }
+.setting + .group { margin-top: 0; } /* 前のグループのすぐ下に続ける */
+#settings .page { margin-bottom: 16px; } /* 閉じるボタンとのあいだを空ける */
 .setting small { display: block; font-size: 12px; font-weight: 400; opacity: .65; margin-top: 2px; line-height: 1.5; }
 .seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px; }
 .seg button { padding: 8px 14px; background: none; box-shadow: none; font-size: 14px; opacity: .55; }
