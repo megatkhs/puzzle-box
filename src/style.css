@@ -4,8 +4,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
   font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
   overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .screen { display: flex; flex-direction: column; height: 100dvh;
-  /* 左右は Android のジェスチャー（端からのスワイプで戻る）に盤面のなぞりが拾われないよう広めに空ける */
-  padding: env(safe-area-inset-top) 28px calc(env(safe-area-inset-bottom) + 12px); }
+  padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px); }
 .screen[hidden] { display: none; }
 header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
 .title { flex: 1; min-width: 0; }
@@ -13,7 +12,8 @@ header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
 #menu small.streak { opacity: 1; }
 header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .info { font-size: 13px; opacity: .7; }
-.stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+/* 盤面だけ左右を広めに空け、Android のジェスチャー（端からのスワイプで戻る）になぞりが拾われないようにする */
+.stage { padding: 0 16px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-top: 10px; }
 button { font: inherit; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ink);
   box-shadow: 0 2px 0 #d8cfbf; }

@@ -1,5 +1,5 @@
 import { key, shGenerate, shDeal, shFree, type Tile } from '../gen.ts';
-import { $, popup, buzz, flash, TICK, TAP, THUD, setFace, tileEl, store, streak, tryResume, packTiles, unpackTiles, indexes, pick, CLEAR, type Game, type TileRow } from '../ui.ts';
+import { $, popup, buzz, flash, TICK, TAP, THUD, setFace, tileEl, store, streak, tryResume, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // ── 上海 ──
 type ShTile = Tile & { el: HTMLDivElement };
@@ -35,7 +35,7 @@ export const Sh: Game = (() => {
   }
   function layout() {
     if (!tiles.length) return;
-    const s = el.parentElement!, w = s.clientWidth, h = s.clientHeight;
+    const { w, h } = innerSize(el.parentElement!);
     const tw = Math.min(w / (W + maxZ * .12 + .2), h / (H * 1.3 + maxZ * .12 + .2)), th = tw * 1.3, d = tw * .12;
     el.style.cssText = `--tw:${tw}px;--th:${th}px;width:${W * tw + maxZ * d + tw * .1}px;height:${H * th + maxZ * d + tw * .1}px`;
     for (const t of tiles) {

@@ -1,5 +1,5 @@
 import { shuffle, range, trGenerate, trFree, type Tile } from '../gen.ts';
-import { $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, packTiles, unpackTiles, indexes, pick, CLEAR, type Game, type TileRow } from '../ui.ts';
+import { $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // ── 3枚揃え ──
 type TrTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
@@ -49,7 +49,7 @@ export const Tr: Game = (() => {
   }
   function layout() {
     if (!tiles.length) return;
-    const s = el.parentElement!, w = s.clientWidth, h = s.clientHeight;
+    const { w, h } = innerSize(el.parentElement!);
     const sw = Math.min((w - 36) / TRAY, 54); // 36 = トレイの内側の余白 16 + すき間 3×6
     trayEl.style.cssText = `--tw:${sw}px;--th:${sw * 1.25}px`;
     const tw = Math.min(w / (C + maxZ * .1 + .2), h / (R * 1.25 + maxZ * .1 + .2)), th = tw * 1.25, d = tw * .1;

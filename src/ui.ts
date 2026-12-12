@@ -27,6 +27,11 @@ export const TICK = 10, TAP = 20, THUD = 40; // ms：なぞり1マス / 選ぶ�
 export const CLEAR = [80, 70, 350]; // クリア：ブ・ブー（振動・休み・振動 ms）
 export const haptics = new WebHaptics();
 export const buzz = (p: number | number[] | 'error') => void haptics.trigger(p, { intensity: 1 });
+// 盤面の置き場所の、余白を除いた大きさ
+export function innerSize(e: HTMLElement) {
+  const cs = getComputedStyle(e);
+  return { w: e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h: e.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
+}
 export const flash = (e: HTMLElement, cls: string) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 
 export const NUM = '一二三四五六七八九', HON = '東南西北白發中';
