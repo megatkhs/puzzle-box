@@ -1,20 +1,26 @@
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
-import { store, showStreaks, type Game } from './ui.ts';
+import { $, store, showStreaks, type Game } from './ui.ts';
 import { Dist } from './games/dist.ts';
 import { Sh } from './games/sh.ts';
 import { Tr } from './games/tr.ts';
 import { Help } from './help.ts';
 
-registerSW({
+// 新しい版は待機させておき、「更新する」を押したときだけ切り替える（勝手に再読み込みしない）
+const updateSW = registerSW({
   immediate: true,
+  onNeedRefresh() { $('#update').hidden = false; },
   // スマホのアプリは裏に残り続けて読み直されないので、表に戻るたびに更新を確かめる
   onRegisteredSW(_url, r) {
     if (r) addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void r.update(); });
   },
 });
 
+$('#updateOk').onclick = () => void updateSW(true);
+$('#updateLater').onclick = () => { $('#update').hidden = true; };
+
 // ── 画面切り替え ──
+// 今の画面は history.state に持つので、再読み込み（更新）しても同じ画面に戻る
 const games: Record<string, Game> = { dist: Dist, sh: Sh, tr: Tr }, started = new Set<string>();
 let current: Game | null = null;
 function show(id: string) {
@@ -28,9 +34,10 @@ function show(id: string) {
   else current?.layout();
   if (current) Help.firstTime(id);
 }
+const screenInHistory = (): string => history.state?.screen ?? 'menu';
 showStreaks();
-show('menu');
-document.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.onclick = () => { history.pushState(null, ''); show(b.dataset.go!); });
+show(screenInHistory());
+document.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.onclick = () => { history.pushState({ screen: b.dataset.go }, ''); show(b.dataset.go!); });
 document.querySelectorAll<HTMLElement>('.back').forEach(b => b.onclick = () => history.back());
-addEventListener('popstate', () => show('menu'));
+addEventListener('popstate', () => show(screenInHistory()));
 addEventListener('resize', () => current?.layout());
