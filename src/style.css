@@ -23,11 +23,13 @@ button:active { transform: translateY(2px); box-shadow: none; }
 .on { background: var(--ink); color: #fff; }
 
 /* メニュー */
-#menu { justify-content: center; gap: 14px; max-width: 420px; margin: 0 auto; }
+/* ヘッダー（⚙）はゲーム画面と同じ部品で置き、幅の制限は本体にだけかける */
+.menu-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; width: 100%; max-width: 420px; margin: 0 auto; }
+.spacer { flex: 1; }
 #menu .ver { text-align: center; font-size: 11px; opacity: .4; margin: 8px 0 0; }
 #menu h1 { text-align: center; font-size: 30px; margin: 0 0 12px; }
-#menu button { display: flex; align-items: center; gap: 14px; padding: 18px; text-align: left; font-size: 18px; font-weight: 700; }
-#menu button > img { width: 44px; height: 44px; }
+.menu-body button { display: flex; align-items: center; gap: 14px; padding: 18px; text-align: left; font-size: 18px; font-weight: 700; }
+.menu-body button > img { width: 44px; height: 44px; }
 #menu small { display: block; font-weight: 400; font-size: 13px; opacity: .65; margin-top: 2px; }
 #menu em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; white-space: nowrap;
   background: var(--accent); color: #fff; padding: 3px 9px; border-radius: 99px; }
@@ -90,8 +92,6 @@ dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
 header button, button.icon { width: 40px; height: 40px; padding: 0; flex: none;
   display: flex; align-items: center; justify-content: center; font-weight: 800; line-height: 1; }
 .gear { width: 20px; height: 20px; fill: currentColor; }
-#menu { position: relative; }
-#menu button.corner { padding: 0; position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; }
 dialog.sheet { margin: auto auto 0; width: 100%; max-width: 520px; min-width: 0; padding: 20px 0 calc(env(safe-area-inset-bottom) + 14px);
   border-radius: 22px 22px 0 0; text-align: left; animation: up .25s ease-out; }
 @keyframes up { from { transform: translateY(100%); } }
