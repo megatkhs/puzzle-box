@@ -130,7 +130,6 @@ export const Dist: Game = (() => {
     return b;
   }));
   $('#distHint').onclick = hint;
-  $('#distReset').onclick = reset;
   $('#distNew').onclick = () => confirmNew('dist', start);
   return { start, resume, layout() {} };
 })();

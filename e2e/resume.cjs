@@ -41,7 +41,7 @@ const assert = require('assert');
   await reopen(); console.log('最終バッジ', await badges());
 
   // 壊れた保存データ → 捨てて新しい盤面
-  await p.evaluate(() => localStorage.setItem('puzzle-box:v1:bang', '{"C":7,"R":8,"tiles":[[0,0,0,1]],"initK":[1],"gone":[99],"tray":[],"stack":[]}'));
+  await p.evaluate(() => localStorage.setItem('puzzle-box:v1:bang', '{"C":7,"R":8,"tiles":[[0,0,0,1]],"gone":[99],"tray":[],"stack":[]}'));
   await reopen(); await p.click('[data-go=bang]');
   const info = await p.textContent('#bangInfo'); console.log('壊れた雀牌BANGデータ →', info);
   assert.notStrictEqual(info, '残り 1 枚');

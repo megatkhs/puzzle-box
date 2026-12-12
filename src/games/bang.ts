@@ -1,13 +1,13 @@
 import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+import { confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
 export const Bang: Game = (() => {
   const el = $('#bangBoard'), trayEl = $('#tray');
   const TRAY = 4;
-  let tiles: BangTile[] = [], initK: number[] = [], tray: BangTile[] = [], stack: BangTile[] = [];
+  let tiles: BangTile[] = [], tray: BangTile[] = [], stack: BangTile[] = [];
   let C = 0, R = 0, maxZ = 0, busy = false;
   const aliveTiles = () => tiles.filter(t => t.alive);
 
@@ -30,34 +30,28 @@ export const Bang: Game = (() => {
     setLv(lv - 1); streak.abandoned('bang'); items.drop();
   }
 
-  // tiles の k は今の絵柄（シャッフル後）、initK は「やり直す」用の最初の絵柄
-  interface Save { C: number; R: number; tiles: TileRow[]; initK: number[]; gone: number[]; tray: number[]; stack: number[] }
+  // tiles の k は今の絵柄（シャッフル後）
+  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[] }
 
   function start() {
     lose();
     const L = bangGenerate(lv);
-    setup(L.tiles, L.C, L.R, L.tiles.map(t => t.k));
-    begin();
+    setup(L.tiles, L.C, L.R);
+    mount();
     items.plan();
   }
   const resume = () => tryResume<Save>('bang', d => {
-    setup(unpackTiles(d.tiles), d.C, d.R, d.initK);
-    must(initK.length === tiles.length);
+    setup(unpackTiles(d.tiles), d.C, d.R);
     for (const t of pick(tiles, d.gone)) t.alive = false;
     tray = pick(tiles, d.tray); stack = pick(tiles, d.stack);
     mount();
     check(); // 満杯で閉じていたら同じ画面を出す
   });
-  function setup(ts: Tile[], c: number, r: number, ik: number[]) {
-    C = c; R = r; initK = ik;
+  function setup(ts: Tile[], c: number, r: number) {
+    C = c; R = r;
     tiles = ts.map(t => Object.assign(t, { el: div('tile'), alive: true, pop: false }));
     maxZ = Math.max(...tiles.map(t => t.z));
     tray = []; stack = []; busy = false;
-  }
-  function begin() {
-    tray = []; stack = []; busy = false;
-    tiles.forEach((t, i) => { t.k = initK[i]; t.alive = true; t.pop = false; });
-    mount();
   }
   function mount() {
     for (const t of tiles) {
@@ -94,7 +88,7 @@ export const Bang: Game = (() => {
     $('#bangInfo').textContent = `残り ${al.length + tray.length} 枚`;
     // そろったパイが消える演出中（busy）は保存しない。演出のあとの update で保存される
     if (!busy) store.save('bang', {
-      C, R, tiles: packTiles(tiles), initK,
+      C, R, tiles: packTiles(tiles),
       gone: indexes(tiles, tiles.filter(t => !t.alive)),
       tray: indexes(tiles, tray), stack: indexes(tiles, stack),
     } satisfies Save);
@@ -117,7 +111,7 @@ export const Bang: Game = (() => {
     const s = streak.get('bang'), was = lv;
     lose();
     const msg = !s.playing ? '' : `\n${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
-    popup(`敗退…${msg}`, [['やり直す', begin], ['新しい盤面', start, 'primary']]);
+    popup(`敗退…${msg}`, [['新しい盤面', start, 'primary']]);
   }
   function tap(t: BangTile) {
     if (busy || !t.alive) return;
@@ -154,7 +148,6 @@ export const Bang: Game = (() => {
 
   $('#bangUndo').onclick = undo;
   $('#bangShuffle').onclick = reshuffle;
-  $('#bangRetry').onclick = begin;
   $('#bangNew').onclick = () => confirmNew('bang', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
   return { start, resume, layout };
 })();

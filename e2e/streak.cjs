@@ -37,7 +37,7 @@ const assert = require('assert');
   assert.strictEqual(bang.playing, true); console.log('bang 満杯→1手戻す: 記録', JSON.stringify(bang), '（途切れていない）');
 
   // 雀牌BANG をクリアして 1連勝（同じ絵柄2枚だけの盤面を保存しておき、開いて2枚取る）
-  await p.evaluate(() => localStorage.setItem('puzzle-box:v1:bang', JSON.stringify({ C: 7, R: 8, tiles: [[0, 0, 0, 5], [4, 0, 0, 5]], initK: [5, 5], gone: [], tray: [], stack: [] })));
+  await p.evaluate(() => localStorage.setItem('puzzle-box:v1:bang', JSON.stringify({ C: 7, R: 8, tiles: [[0, 0, 0, 5], [4, 0, 0, 5]], gone: [], tray: [], stack: [] })));
   await reopen(); await p.click('[data-go=bang]');
   for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`);
   await p.waitForTimeout(400);

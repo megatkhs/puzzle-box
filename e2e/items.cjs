@@ -12,7 +12,7 @@ const assert = require('assert');
   const count = id => p.textContent(`#${id} .count`);
   const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : null);
   const chip = id => p.evaluate(id => { const e = document.querySelector(`[data-reward=${id}]`); return e.hidden ? null : e.textContent; }, id);
-  const twoTiles = { C: 7, R: 8, tiles: [[0, 0, 0, 5], [4, 0, 0, 5]], initK: [5, 5], gone: [], tray: [], stack: [] };
+  const twoTiles = { C: 7, R: 8, tiles: [[0, 0, 0, 5], [4, 0, 0, 5]], gone: [], tray: [], stack: [] };
   const freeTile = () => p.evaluate(() => document.querySelector('#bangBoard .tile:not(.gone):not(.blocked)').click());
 
   await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await reopen();
@@ -49,7 +49,7 @@ const assert = require('assert');
 
   // 1手戻すがないままトレイが満杯 → 敗退（連勝が途切れ、レベルが下がる）
   await set('streak:bang', { cur: 4, best: 5, playing: true }); await set('level:bang', 5); await set('items:bang', { n: { undo: 0, shuffle: 0 }, plan: null, turn: 1 });
-  await set('v1:bang', { C: 7, R: 2, tiles: [[0, 0, 0, 1], [2, 0, 0, 2], [4, 0, 0, 3], [6, 0, 0, 4], [8, 0, 0, 1], [10, 0, 0, 2], [12, 0, 0, 3], [0, 2, 0, 4]], initK: [1, 2, 3, 4, 1, 2, 3, 4], gone: [0, 1, 2], tray: [0, 1, 2], stack: [0, 1, 2] });
+  await set('v1:bang', { C: 7, R: 2, tiles: [[0, 0, 0, 1], [2, 0, 0, 2], [4, 0, 0, 3], [6, 0, 0, 4], [8, 0, 0, 1], [10, 0, 0, 2], [12, 0, 0, 3], [0, 2, 0, 4]], gone: [0, 1, 2], tray: [0, 1, 2], stack: [0, 1, 2] });
   await reopen(); await p.click('[data-go=bang]'); await p.click('#bangBoard .tile:nth-child(4)'); await p.waitForTimeout(200);
   const lost = await msg(); console.log('満杯・1手戻すなし:', lost.replace(/\n/g, ' / ')); assert.match(lost, /敗退…[\s\S]*4連勝でストップ・Lv\.4 に下がります/);
   assert.strictEqual((await get('streak:bang')).cur, 0); assert.strictEqual(await get('level:bang'), 4);
