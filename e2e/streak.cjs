@@ -15,8 +15,12 @@ const assert = require('assert');
   assert.strictEqual(await menu('dist'), ''); console.log('初期: 表示なし');
 
   await p.click('[data-go=dist]');
-  console.log('1勝目:', await winDist()); await p.click('#dlgBtns button');
-  console.log('2勝目:', await winDist()); await p.click('#dlgBtns button');
+  console.log('1勝目:', await winDist()); await p.click('#dlgBtns button.primary');
+  console.log('2勝目:', await winDist());
+  // クリア後に「タイトルへ」→ メニューに「続きから」は出ない。開くと新しい盤面
+  await p.click('#dlgBtns button:not(.primary)'); assert(await p.isVisible('#menu')); assert(await p.isHidden('[data-go=dist] em'));
+  await p.click('[data-go=dist]'); assert.strictEqual(await dlg(), null); assert.strictEqual(await p.locator('#distBoard img').count(), 0);
+  console.log('クリア → タイトルへ → 開き直すと新しい盤面 OK');
   console.log('見出し:', await head('dist'));
   // 手を付けていない盤面の引き直し・サイズ変更では途切れない
   await p.click('#distNew'); await p.click('#distSizes button:nth-child(1)');

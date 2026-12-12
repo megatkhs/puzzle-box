@@ -83,6 +83,8 @@ export const streak = {
   abandoned(id: string) { const s = streak.get(id); if (s.playing) streak.set(id, { ...s, cur: 0, playing: false }); },
 };
 // 動かした盤面を捨てる前に、連勝が途切れることを知らせる。動かしていなければそのまま進める
+export const goHome = () => history.back(); // 左上の ← と同じ
+
 export function confirmNew(id: string, go: () => void, extra = '') {
   const s = streak.get(id);
   if (!s.playing) return go();

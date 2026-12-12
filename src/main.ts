@@ -33,7 +33,8 @@ function show(id: string) {
   }
   Help.close();
   current = games[id] ?? null;
-  if (current && !started.has(id)) { started.add(id); if (!current.resume()) current.start(); }
+  // 初めて開いたとき、またはクリア・敗退で盤面の保存が消えていたら、続きを読むか新しい盤面を作る
+  if (current && (!started.has(id) || !store.load(id))) { started.add(id); if (!current.resume()) current.start(); }
   else current?.layout();
   if (current) Help.firstTime(id);
 }
