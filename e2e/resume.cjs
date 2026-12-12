@@ -40,7 +40,7 @@ const assert = require('assert');
   await p.evaluate(() => { const used = new Set(); for (const e of document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')) { if (used.size === 2) break; if (used.has(e.textContent)) continue; used.add(e.textContent); e.click(); } });
   const t1 = await trSnap(); await reopen(); await p.click('[data-go=tr]');
   assert.strictEqual(await trSnap(), t1); console.log('tr: トレイ', t1.split('#')[1], 'で再開 OK');
-  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const inTray = new Set([...document.querySelectorAll('#tray .tile')].map(e => e.textContent)); const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => !inTray.has(e.textContent)); if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
+  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.textContent === k).length; const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.textContent) < 2); /* 3枚目にならない限り同じ絵柄も入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
   await reopen(); await p.click('[data-go=tr]');
   console.log('tr: 満杯で閉じて再開 →', await p.evaluate(() => document.querySelector('#dlg').open && document.querySelector('#dlgMsg').textContent));
   await p.click('#dlgBtns button:nth-child(1)');

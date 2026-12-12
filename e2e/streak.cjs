@@ -30,7 +30,7 @@ const assert = require('assert');
 
   // 3枚揃え：トレイ満杯→1手戻す でも途切れない
   await reopen(); await p.click('[data-go=tr]');
-  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const inTray = new Set([...document.querySelectorAll('#tray .tile')].map(e => e.textContent)); const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => !inTray.has(e.textContent)); if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
+  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.textContent === k).length; const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.textContent) < 2); /* 3枚目にならない限り同じ絵柄も入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
   console.log('tr 満杯:', await dlg()); await p.click('#dlgBtns button:nth-child(1)');
   const tr = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:tr')));
   assert.strictEqual(tr.playing, true); console.log('tr 満杯→1手戻す: 記録', JSON.stringify(tr), '（途切れていない）');

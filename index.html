@@ -14,7 +14,7 @@
 <body>
 
 <section class="screen" id="menu">
-  <button class="icon corner" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><circle cx="12" cy="12" r="9" class="teeth"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.6" class="hole"/></svg></button>
+  <button class="icon corner" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button>
   <h1>パズル箱</h1>
   <button data-go="dist"><img src="/src/assets/face-smile.png" alt=""><div>ソーシャルディスタンス<small>各行・列・色に1人ずつ、隣り合わない</small><small class="streak" data-streak="dist"></small></div><em hidden>続きから</em></button>
   <button data-go="sh"><img src="/src/assets/menu-mahjong.png" alt=""><div>上海<small>空いているパイを2枚ずつ消す</small><small class="streak" data-streak="sh"></small></div><em hidden>続きから</em></button>
@@ -23,20 +23,20 @@
 </section>
 
 <section class="screen" id="dist" hidden>
-  <header><button class="back">←</button><div class="title"><h2>ソーシャルディスタンス</h2><small class="streak" data-streak="dist"></small></div><button class="help" data-help="dist" aria-label="遊び方">？</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><circle cx="12" cy="12" r="9" class="teeth"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.6" class="hole"/></svg></button></header>
+  <header><button class="back">←</button><div class="title"><h2>ソーシャルディスタンス</h2><small class="streak" data-streak="dist"></small></div><button class="help" data-help="dist" aria-label="遊び方">？</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
   <div class="stage"><div id="distBoard"></div></div>
   <div class="bar" id="distSizes"></div>
   <div class="bar"><button id="distHint">ヒント</button><button id="distReset">やり直す</button><button class="primary" id="distNew">新しい盤面</button></div>
 </section>
 
 <section class="screen" id="sh" hidden>
-  <header><button class="back">←</button><div class="title"><h2>上海</h2><small class="streak" data-streak="sh"></small></div><span class="info" id="shInfo"></span><button class="help" data-help="sh" aria-label="遊び方">？</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><circle cx="12" cy="12" r="9" class="teeth"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.6" class="hole"/></svg></button></header>
+  <header><button class="back">←</button><div class="title"><h2>上海</h2><small class="streak" data-streak="sh"></small></div><span class="info" id="shInfo"></span><button class="help" data-help="sh" aria-label="遊び方">？</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
   <div class="stage"><div class="board" id="shBoard"></div></div>
   <div class="bar"><button id="shUndo">1手戻す</button><button id="shHint">ヒント</button><button id="shShuffle">シャッフル</button><button class="primary" id="shNew">新しい盤面</button></div>
 </section>
 
 <section class="screen" id="tr" hidden>
-  <header><button class="back">←</button><div class="title"><h2>3枚揃え</h2><small class="streak" data-streak="tr"></small></div><span class="info" id="trInfo"></span><button class="help" data-help="tr" aria-label="遊び方">？</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><circle cx="12" cy="12" r="9" class="teeth"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.6" class="hole"/></svg></button></header>
+  <header><button class="back">←</button><div class="title"><h2>3枚揃え</h2><small class="streak" data-streak="tr"></small></div><span class="info" id="trInfo"></span><button class="help" data-help="tr" aria-label="遊び方">？</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
   <div class="stage"><div class="board" id="trBoard"></div></div>
   <div id="tray"></div>
   <div class="bar"><button id="trUndo">1手戻す</button><button id="trShuffle">シャッフル</button><button id="trRetry">やり直す</button><button class="primary" id="trNew">新しい盤面</button></div>

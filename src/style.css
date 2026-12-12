@@ -86,13 +86,12 @@ dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
 #dlgBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
 /* 遊び方（下からせり上がるシート。ページは横スワイプ） */
-button.help, button.icon { width: 40px; padding: 10px 0; font-weight: 800; flex: none; }
-button.icon { display: flex; justify-content: center; }
+/* 戻る・？・⚙ などのアイコンボタンはすべて 40×40 の正方形にそろえる */
+header button, button.icon { width: 40px; height: 40px; padding: 0; flex: none;
+  display: flex; align-items: center; justify-content: center; font-weight: 800; line-height: 1; }
 .gear { width: 20px; height: 20px; fill: currentColor; }
-.gear .teeth { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 3.53 3.54; }
-.gear .hole { fill: #fff; }
 #menu { position: relative; }
-#menu button.corner { padding: 10px 0; position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; }
+#menu button.corner { padding: 0; position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; }
 dialog.sheet { margin: auto auto 0; width: 100%; max-width: 520px; min-width: 0; padding: 20px 0 calc(env(safe-area-inset-bottom) + 14px);
   border-radius: 22px 22px 0 0; text-align: left; animation: up .25s ease-out; }
 @keyframes up { from { transform: translateY(100%); } }
