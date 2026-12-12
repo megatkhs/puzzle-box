@@ -2,7 +2,7 @@ import smileUrl from '../assets/face-smile.png';
 import closeUrl from '../assets/face-close.png';
 import { rnd, range, distGenerate } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { goHome, confirmNew, $, div, popup, buzz, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
+import { goHome, confirmNew, $, div, popup, buzz, flash, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
 
 // ── ソーシャルディスタンス（各行・列・色に1人、斜めも隣接禁止） ──
 // やわらかめの10色。色の系統がかぶらないように並べてある
@@ -12,7 +12,11 @@ export const Dist: Game = (() => {
   const el = $('#distBoard');
   const EMPTY = 0, MARK = 1, PERSON = 2;
   let n = 8, reg: number[] = [], sol: number[] = [], st: number[] = [];
-  interface Save { n: number; reg: number[]; sol: number[]; st: number[] }
+  // ミス：正解でない場所に人を置くと1回。LIVES 回で失敗
+  const LIVES = 3;
+  let miss = 0, busy = false;
+  const wrong = new Set<number>(); // ミスの演出中のマス（困った顔を見せてから×にする）
+  interface Save { n: number; reg: number[]; sol: number[]; st: number[]; miss?: number }
 
   const items = makeItems('dist', { hint: 'ヒント' }, () => ['hint']);
   function start() {
@@ -25,9 +29,10 @@ export const Dist: Game = (() => {
   const resume = () => tryResume<Save>('dist', d => {
     must(d.reg.length === d.n * d.n && d.st.length === d.n * d.n && d.sol.length === d.n);
     ({ n, reg, sol } = d);
+    miss = d.miss ?? 0;
     build(d.st);
   });
-  const reset = () => build(Array(n * n).fill(EMPTY));
+  const reset = () => { miss = 0; build(Array(n * n).fill(EMPTY)); };
   // ── クリアの波。毎回どれかひとつ。各マスの「波の出どころからの距離」の順に跳ねる ──
   const WAVE_STEP = 45, WAVE_MS = 550; // style.css の .wave と合わせる（距離1あたりの遅れ・1マスの動き）
   const dist2 = (r: number, c: number, [r2, c2]: number[]) => Math.hypot(r - r2, c - c2);
@@ -52,7 +57,7 @@ export const Dist: Game = (() => {
     return max * WAVE_STEP + WAVE_MS;
   }
   function build(state: number[]) {
-    st = state;
+    st = state; busy = false; wrong.clear();
     el.classList.remove('wave');
     for (const b of $('#distSizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.n) === n);
     el.style.setProperty('--n', String(n));
@@ -74,16 +79,17 @@ export const Dist: Game = (() => {
     for (const a of people) for (const b of people) if (a < b && clash(a, b)) bad.add(a).add(b);
     [...el.children].forEach((d, i) => {
       if (st[i] === PERSON) {
-        const src = bad.has(i) ? closeUrl : smileUrl; // ルール違反の人は焦った顔
+        const src = bad.has(i) || wrong.has(i) ? closeUrl : smileUrl; // ルール違反・ミスの人は焦った顔
         if (d.querySelector('img')?.getAttribute('src') !== src) d.innerHTML = `<img src="${src}" alt="">`;
       } else if (st[i] === MARK) {
         if (!d.querySelector('svg')) d.innerHTML = X_SVG;
       } else d.textContent = '';
       d.classList.toggle('x', st[i] === MARK);
-      d.classList.toggle('bad', bad.has(i));
+      d.classList.toggle('bad', bad.has(i) || wrong.has(i));
     });
+    $('#distLives').replaceChildren(...range(LIVES).map(k => { const e = document.createElement('i'); e.textContent = '♥'; e.classList.toggle('lost', k >= LIVES - miss); return e; }));
     const won = people.length === n && !bad.size;
-    if (won) store.clear('dist'); else store.save('dist', { n, reg, sol, st } satisfies Save);
+    if (won) store.clear('dist'); else store.save('dist', { n, reg, sol, st, miss } satisfies Save);
     if (checkWin && won) {
       buzz(CLEAR);
       const c = streak.won('dist');
@@ -93,7 +99,30 @@ export const Dist: Game = (() => {
     }
     return won;
   }
+  const right = (i: number) => sol[i / n | 0] === i % n;
+  // ミス：困った顔を少し見せてから×にする（正解でないと分かったマスなので）。ハートがなくなったら失敗
+  function mistake(cells: number[]) {
+    if (!cells.length) return;
+    busy = true; buzz('error');
+    for (const i of cells) { st[i] = PERSON; wrong.add(i); }
+    render();
+    setTimeout(() => {
+      for (const i of cells) { st[i] = MARK; wrong.delete(i); }
+      miss = Math.min(LIVES, miss + cells.length); busy = false;
+      flash($('#distLives'), 'hit');
+      render();
+      if (miss >= LIVES) fail();
+    }, 450);
+  }
+  function fail() {
+    const s = streak.get('dist');
+    streak.abandoned('dist'); items.drop(); store.clear('dist');
+    busy = true; // 終わった盤面は触れない
+    popup(`ミスが${LIVES}回…失敗${s.cur ? `\n${s.cur}連勝でストップ` : ''}`, [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
+  }
+
   function hint() {
+    if (busy) return;
     const rows = range(n).filter(r => st[r * n + sol[r]] !== PERSON);
     if (!rows.length || !items.use('hint')) return;
     const r = rows[rnd(rows.length)], j = r * n + sol[r];
@@ -124,7 +153,7 @@ export const Dist: Game = (() => {
   }
   el.onpointerdown = e => {
     const i = cellAt(e);
-    if (i < 0) return;
+    if (i < 0 || busy) return;
     const erase = st[i] === MARK;
     drag = { start: i, last: i, moved: false, from: erase ? MARK : EMPTY, to: erase ? EMPTY : MARK };
     el.setPointerCapture(e.pointerId);
@@ -139,9 +168,11 @@ export const Dist: Game = (() => {
   el.onpointerup = e => {
     if (drag && !drag.moved) {
       const i = drag.start, double = lastTap.i === i && e.timeStamp - lastTap.at < DOUBLE_TAP_MS;
-      st[i] = double ? PERSON : st[i] === EMPTY ? MARK : EMPTY;
       lastTap = double ? { i: -1, at: 0 } : { i, at: e.timeStamp }; // 3回目は新しい1回目として扱う
       streak.played('dist');
+      drag = null;
+      if (double && !right(i)) return mistake([i]); // 置いた人をその場で判定
+      st[i] = double ? PERSON : st[i] === EMPTY ? MARK : EMPTY;
       if (!render(true)) buzz(st[i] !== PERSON ? TAP : el.children[i].classList.contains('bad') ? 'error' : THUD);
     }
     drag = null;

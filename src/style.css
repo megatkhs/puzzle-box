@@ -141,3 +141,10 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .reward[hidden] { display: none; }
 .reward.get { animation: reward-in .7s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes reward-in { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 60% { transform: translateX(-50%) scale(1.15); opacity: 1; } 100% { transform: translateX(-50%) scale(1); } }
+
+/* ミスの残り（ハート） */
+.title .sub { display: flex; align-items: center; gap: 6px; } /* 見出しの下の行：ハートと連勝 */
+.lives { flex: none; line-height: 1; }
+.lives i { font-style: normal; color: #e0554a; font-size: 13px; }
+.lives i.lost { color: #0002; }
+.lives.hit { animation: no .3s; }

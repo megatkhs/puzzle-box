@@ -11,19 +11,21 @@ const assert = require('assert');
   const last = () => p.evaluate(() => { const v = window.__v.splice(0); return v.length ? v.at(-1) : null; });
   const out = {};
   // ソーシャルディスタンス 8x8
-  await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); await take();
+  await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8x8
+  const setSol = async pos => { await p.evaluate(pos => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); for (const [r, c] of Object.entries(pos)) s.sol[r] = c; localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); }, pos); await p.reload(); await p.waitForTimeout(300); }; // 人を置く場所を正解にしておく（ミスにならないように）
+  const origSol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol); await setSol({ 0: 2 }); await take();
   const tap = async i => { await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.waitForTimeout(350); return last(); };
   out['× を付ける'] = await tap(0);
   out['× を消す'] = await tap(0);
   await p.tap('#distBoard .cell:nth-child(3)'); out['2回タップで😊'] = await (async () => { await p.tap('#distBoard .cell:nth-child(3)'); await p.waitForTimeout(350); return last(); })();
-  await p.tap('#distBoard .cell:nth-child(12)'); await p.tap('#distBoard .cell:nth-child(12)'); await p.waitForTimeout(350);
+  await p.tap('#distBoard .cell:nth-child(12)'); await p.tap('#distBoard .cell:nth-child(12)'); await p.waitForTimeout(600); // ミスは困った顔を見せてから×になる
   out['隣に😊（違反）'] = await last();
   const c = async i => { const r = await p.locator(`#distBoard .cell:nth-child(${i + 1})`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const [x0, y0] = await c(56), [x1, y1] = await c(63);
   await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x1, y1, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(350);
   out['なぞって8マス塗る（回数）'] = await take();
   // 正解をそのまま置いてクリア
-  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); s.st = s.sol.map((c, r) => 0); localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); });
+  await p.evaluate(sol0 => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); s.st = s.st.map(() => 0); s.sol = sol0; s.miss = 0; localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); }, origSol);
   await p.goBack(); await p.reload(); await p.click('[data-go=dist]'); await take();
   const sol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol);
   for (let r = 0; r < 8; r++) { const s = `#distBoard .cell:nth-child(${r * 8 + sol[r] + 1})`; await p.tap(s); await p.tap(s); await p.waitForTimeout(350); }

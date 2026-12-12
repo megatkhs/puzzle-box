@@ -7,6 +7,8 @@ const assert = require('assert');
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
   await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8x8
+  const setSol = async pos => { await p.evaluate(pos => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); for (const [r, c] of Object.entries(pos)) s.sol[r] = c; localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); }, pos); await p.reload(); await p.waitForTimeout(300); }; // 人を置く場所を正解にしておく（ミスにならないように）
+  await setSol({ 1: 1 });
   const grid = () => p.evaluate(() => { const c = [...document.querySelectorAll('#distBoard .cell')]; const n = Math.sqrt(c.length); return [...Array(n)].map((_, r) => c.slice(r * n, r * n + n).map(e => e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.').join('')).join('\n'); });
   const center = async i => { const r = await p.locator(`#distBoard .cell:nth-child(${i + 1})`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
 

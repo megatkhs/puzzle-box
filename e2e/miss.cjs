@@ -1,0 +1,36 @@
+const { chromium, devices } = require('playwright');
+const assert = require('assert');
+// ソーシャルディスタンス：正解でない場所に人を置くとミス（そのマスは×になる）。3回で失敗
+(async () => {
+  const b = await chromium.launch({ channel: 'chrome' });
+  const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const U = 'http://localhost:5173/';
+  const reopen = async () => { await p.goto('about:blank'); await p.goto(U); };
+  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')), localStorage.setItem('puzzle-box:streak:dist', JSON.stringify({ cur: 4, best: 4, playing: false })))); await reopen();
+  await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8×8
+  const sol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol);
+  const wrongIn = r => r * 8 + (sol[r] + 4) % 8; // 行 r の正解でないマス
+  const put = async i => { await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.waitForTimeout(600); };
+  const lives = () => p.evaluate(() => [...document.querySelectorAll('#distLives i')].map(e => e.classList.contains('lost') ? '♡' : '♥').join(''));
+  const cell = i => p.evaluate(i => { const e = document.querySelectorAll('#distBoard .cell')[i]; return (e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.'); }, i);
+  const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : null);
+
+  assert.strictEqual(await lives(), '♥♥♥');
+  await put(0 * 8 + sol[0]); assert.strictEqual(await cell(sol[0]), 'P'); assert.strictEqual(await lives(), '♥♥♥');
+  await put(wrongIn(1)); console.log('正解でない場所 →', await cell(wrongIn(1)), await lives());
+  assert.strictEqual(await cell(wrongIn(1)), 'x'); assert.strictEqual(await lives(), '♥♥♡');
+
+  await put(wrongIn(3)); assert.strictEqual(await lives(), '♥♡♡');
+  // 再読み込みしてもミスの数は残る
+  await p.reload(); await p.waitForTimeout(300); assert.strictEqual(await lives(), '♥♡♡');
+  // 3回目で失敗：連勝が途切れ、盤面は残らない
+  await put(wrongIn(4)); const m = await msg(); console.log('3回目:', m.replace(/\n/g, ' / '));
+  assert.match(m, /失敗[\s\S]*4連勝でストップ/);
+  assert.strictEqual((await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:dist')))).cur, 0);
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('puzzle-box:v1:dist')), null);
+  await p.click('#dlgBtns button.primary'); assert.strictEqual(await lives(), '♥♥♥'); // 新しい盤面ではハートが戻る
+
+  console.log('errors:', errs); assert.deepStrictEqual(errs, []);
+  await b.close();
+})();

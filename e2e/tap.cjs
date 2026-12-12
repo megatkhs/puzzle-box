@@ -7,6 +7,8 @@ const assert = require('assert');
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
   await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8x8
+  const setSol = async pos => { await p.evaluate(pos => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); for (const [r, c] of Object.entries(pos)) s.sol[r] = c; localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); }, pos); await p.reload(); await p.waitForTimeout(300); }; // 人を置く場所を正解にしておく（ミスにならないように）
+  await setSol({ 0: 2, 1: 3, 2: 4, 3: 6 });
   const cell = i => p.evaluate(i => { const e = document.querySelectorAll('#distBoard .cell')[i]; return e.querySelector('img') ? '😊' : e.classList.contains('x') ? '×' : '空'; }, i);
   const row = r => p.evaluate(r => [...document.querySelectorAll('#distBoard .cell')].slice(r * 8, r * 8 + 8).map(e => e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.').join(''), r);
   const tap = i => p.tap(`#distBoard .cell:nth-child(${i + 1})`);
@@ -18,10 +20,10 @@ const assert = require('assert');
   console.log('素早く2回         :', await seq(2, ['t', 't']));
   await slow();
   console.log('😊をタップ        :', await seq(2, ['t']));
-  await slow(); await tap(4); await slow();
-  console.log('×を素早く2回      :', await seq(4, ['t', 't']));
+  await slow(); await tap(20); await slow();
+  console.log('×を素早く2回      :', await seq(20, ['t', 't'])); // 行ごとに1人なので、行を変えて試す
   await slow();
-  console.log('素早く3回         :', await seq(6, ['t', 't', 't']));
+  console.log('素早く3回         :', await seq(30, ['t', 't', 't']));
 
   // なぞり：行1を空きから塗る（途中に😊）、次に×から始めて消す
   await slow(); await tap(11); await tap(11); await slow(); // (1,3) に😊
