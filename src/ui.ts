@@ -24,8 +24,9 @@ export function popup(msg: string, btns: Btn[]) {
 // 振動。Android は Vibration API、iPhone はスイッチ部品の裏技に web-haptics が振り分ける
 // タップ系は最大の強さで短く鳴らす（弱い強さは細切れ振動になり、Android では感じにくい）。長さは実機の感触で調整する
 export const TICK = 10, TAP = 20, THUD = 40; // ms：なぞり1マス / 選ぶ・置く / 消える・人を置く
+export const CLEAR = [80, 70, 350]; // クリア：ブ・ブー（振動・休み・振動 ms）
 export const haptics = new WebHaptics();
-export const buzz = (p: number | 'error' | 'success') => void haptics.trigger(p, { intensity: 1 });
+export const buzz = (p: number | number[] | 'error') => void haptics.trigger(p, { intensity: 1 });
 export const flash = (e: HTMLElement, cls: string) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 
 export const NUM = '一二三四五六七八九', HON = '東南西北白發中';

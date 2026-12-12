@@ -1,5 +1,5 @@
 import { key, shGenerate, shDeal, shFree, type Tile } from '../gen.ts';
-import { $, popup, buzz, flash, TICK, TAP, THUD, setFace, tileEl, store, streak, tryResume, packTiles, unpackTiles, indexes, pick, type Game, type TileRow } from '../ui.ts';
+import { $, popup, buzz, flash, TICK, TAP, THUD, setFace, tileEl, store, streak, tryResume, packTiles, unpackTiles, indexes, pick, CLEAR, type Game, type TileRow } from '../ui.ts';
 
 // ── 上海 ──
 type ShTile = Tile & { el: HTMLDivElement };
@@ -52,7 +52,7 @@ export const Sh: Game = (() => {
     }
     const moves = pairsOf(freeTiles()).length;
     $('#shInfo').textContent = `残り ${alive.size} 枚・取れる組 ${moves}`;
-    if (!alive.size) { store.clear('sh'); buzz('success'); return popup(`クリア！ ${streak.won('sh')}連勝`, [['次の盤面', start, 'primary']]); }
+    if (!alive.size) { store.clear('sh'); buzz(CLEAR); return popup(`クリア！ ${streak.won('sh')}連勝`, [['次の盤面', start, 'primary']]); }
     store.save('sh', {
       W, H, tiles: packTiles(tiles),
       gone: indexes(tiles, tiles.filter(t => !alive.has(k3(t)))),

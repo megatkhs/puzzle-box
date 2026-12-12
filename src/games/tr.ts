@@ -1,5 +1,5 @@
 import { shuffle, range, trGenerate, trFree, type Tile } from '../gen.ts';
-import { $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, packTiles, unpackTiles, indexes, pick, type Game, type TileRow } from '../ui.ts';
+import { $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, packTiles, unpackTiles, indexes, pick, CLEAR, type Game, type TileRow } from '../ui.ts';
 
 // ── 3枚揃え ──
 type TrTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
@@ -79,7 +79,7 @@ export const Tr: Game = (() => {
     } satisfies Save);
   }
   function check() {
-    if (!tray.length && !tiles.some(t => t.alive)) { store.clear('tr'); buzz('success'); popup(`クリア！ ${streak.won('tr')}連勝`, [['次の盤面', start, 'primary']]); }
+    if (!tray.length && !tiles.some(t => t.alive)) { store.clear('tr'); buzz(CLEAR); popup(`クリア！ ${streak.won('tr')}連勝`, [['次の盤面', start, 'primary']]); }
     else if (tray.length >= TRAY) { buzz('error'); popup('トレイがいっぱい…', [['1手戻す', undo], ['やり直す', begin], ['新しい盤面', start, 'primary']]); }
   }
   function tap(t: TrTile) {

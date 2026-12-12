@@ -1,7 +1,7 @@
 import smileUrl from '../assets/face-smile.png';
 import closeUrl from '../assets/face-close.png';
 import { rnd, range, distGenerate } from '../gen.ts';
-import { $, div, popup, buzz, TICK, TAP, THUD, store, streak, tryResume, must, type Game } from '../ui.ts';
+import { $, div, popup, buzz, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
 
 // ── ソーシャルディスタンス（各行・列・色に1人、斜めも隣接禁止） ──
 // やわらかめの10色。色の系統がかぶらないように並べてある
@@ -57,7 +57,7 @@ export const Dist: Game = (() => {
     const won = people.length === n && !bad.size;
     if (won) store.clear('dist'); else store.save('dist', { n, reg, sol, st } satisfies Save);
     if (checkWin && won) {
-      buzz('success');
+      buzz(CLEAR);
       const c = streak.won('dist');
       setTimeout(() => popup(`みんな距離を保てた！ ${c}連勝`, [['次の盤面', start, 'primary']]), 200);
     }

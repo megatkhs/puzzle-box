@@ -46,7 +46,7 @@ const assert = require('assert');
   await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const inTray = new Set([...document.querySelectorAll('#tray .tile')].map(e => e.textContent)); const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => !inTray.has(e.textContent)); if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
   out['3枚: 満杯'] = await last();
   for (const [k, v] of Object.entries(out)) console.log(k.padEnd(16, '　'), v);
-  const ERR = '[18,2,18,42,18,2,18,42,18,2,18,2]', SUCCESS = '[10,10,5,65,40]';
+  const ERR = '[18,2,18,42,18,2,18,42,18,2,18,2]', SUCCESS = '[80,70,350]';
   assert.deepStrictEqual(out, {
     '× を付ける': '[20]', '× を消す': '[20]', '2回タップで😊': '[40]', '隣に😊（違反）': ERR, 'なぞって8マス塗る（回数）': 7,
     '最後の1人でクリア': SUCCESS, '上海: 1枚選ぶ': '[20]', '上海: 2枚消える': '[40]', '上海: 暗いパイ': ERR,
