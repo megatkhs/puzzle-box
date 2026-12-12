@@ -20,7 +20,12 @@ export default defineConfig(({ command }) => {
         registerType: 'autoUpdate',
         injectRegister: false, // src/main.js で登録する
         manifest: false, // public/pwa/manifest.json を使う（Access の bypass 対象）
-        workbox: { globPatterns: ['**/*.{html,js,css,png,json}'] },
+        workbox: {
+        globPatterns: ['**/*.{html,js,css,png,json}'],
+        // 新しい版を待機させずにすぐ有効にする（autoUpdate でも既定では待機したままになる）
+        skipWaiting: true,
+        clientsClaim: true,
+      },
       }),
     ],
   };

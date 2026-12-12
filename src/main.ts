@@ -6,7 +6,13 @@ import { Sh } from './games/sh.ts';
 import { Tr } from './games/tr.ts';
 import { Help } from './help.ts';
 
-registerSW({ immediate: true });
+registerSW({
+  immediate: true,
+  // スマホのアプリは裏に残り続けて読み直されないので、表に戻るたびに更新を確かめる
+  onRegisteredSW(_url, r) {
+    if (r) addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void r.update(); });
+  },
+});
 
 // ── 画面切り替え ──
 const games: Record<string, Game> = { dist: Dist, sh: Sh, tr: Tr }, started = new Set<string>();
