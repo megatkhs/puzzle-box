@@ -8,7 +8,7 @@ const assert = require('assert');
   const U = 'http://localhost:5173/';
   const reopen = async () => { await p.goto('about:blank'); await p.goto(U); };
   const badges = () => p.evaluate(() => [...document.querySelectorAll('[data-go]')].map(b => b.dataset.go + ':' + !b.querySelector('em').hidden).join(' '));
-  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await reopen();
+  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')), localStorage.setItem('puzzle-box:items:dist', JSON.stringify({ n: { hint: 999 } })))); await reopen(); // ヒントで解くので多めに持たせる
   console.log('初回バッジ', await badges());
 
   // ねこ探し：9x9 にして2マス置く → 開き直して同じか

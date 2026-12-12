@@ -15,7 +15,7 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 .info { font-size: 13px; opacity: .7; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 4; }
 /* 盤面だけ左右を広めに空け、Android のジェスチャー（端からのスワイプで戻る）になぞりが拾われないようにする */
 :root[data-edge=normal] .stage { padding: 0; }
-.stage { padding: 0 16px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.stage { position: relative; padding: 0 16px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 #bang .stage { padding: 0; } /* 雀牌BANG はパイを大きく見せたいので、設定に関係なく横の余白を取らない */
 .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-top: 10px; }
 button { font: inherit; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ink);
@@ -84,6 +84,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
 dialog { border: 0; border-radius: 18px; padding: 22px; text-align: center; min-width: 240px; color: var(--ink); }
 dialog::backdrop { background: #0005; }
 dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
+#dlgMsg { white-space: pre-line; } /* 2行目にごほうびや注意を出す */
 #dlgBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
 /* 遊び方（下からせり上がるシート。ページは横スワイプ） */
@@ -132,3 +133,11 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px; }
 .seg button { padding: 8px 14px; background: none; box-shadow: none; font-size: 14px; opacity: .55; }
 .seg button.on { background: var(--accent); color: #fff; opacity: 1; box-shadow: 0 2px 0 #b5563d; } /* 選ばれている側をはっきり塗る */
+
+/* お助けアイテム：残りの数と、クリアでもらえる物の帯 */
+.count { display: inline-block; min-width: 1.4em; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #0001; font-size: 12px; line-height: 1.5; }
+.bar button:disabled { opacity: .4; }
+.reward { position: absolute; top: 4px; left: 50%; z-index: 5000; transform: translateX(-50%); white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: #fff; color: var(--accent); font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 #0002; pointer-events: none; }
+.reward[hidden] { display: none; }
+.reward.get { animation: reward-in .7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes reward-in { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 60% { transform: translateX(-50%) scale(1.15); opacity: 1; } 100% { transform: translateX(-50%) scale(1); } }

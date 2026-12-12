@@ -82,6 +82,13 @@ export const streak = {
   },
   abandoned(id: string) { const s = streak.get(id); if (s.playing) streak.set(id, { ...s, cur: 0, playing: false }); },
 };
+// 動かした盤面を捨てる前に、連勝が途切れることを知らせる。動かしていなければそのまま進める
+export function confirmNew(id: string, go: () => void, extra = '') {
+  const s = streak.get(id);
+  if (!s.playing) return go();
+  popup(`${s.cur ? `新しい盤面にすると、${s.cur}連勝が途切れます` : 'いまの盤面を捨てて、新しい盤面にします'}${extra}`,
+    [['やめる'], ['新しい盤面にする', go, 'primary']]);
+}
 export function showStreaks() {
   for (const e of document.querySelectorAll<HTMLElement>('[data-streak]')) {
     const { cur, best } = streak.get(e.dataset.streak!);

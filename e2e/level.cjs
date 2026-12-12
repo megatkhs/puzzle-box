@@ -26,10 +26,11 @@ const assert = require('assert');
   // 触っていない盤面を引き直しても変わらない／1手動かして捨てると下がる
   await p.click('[data-go=bang]'); await p.click('#bangNew'); assert.strictEqual(await headLv(), 'Lv.2');
   await p.evaluate(() => document.querySelector('#bangBoard .tile:not(.gone):not(.blocked)').click());
-  await p.click('#bangNew'); assert.strictEqual(await headLv(), 'Lv.1'); console.log('動かして捨てる: Lv.2 → Lv.1');
+  await p.click('#bangNew'); const warn = await p.textContent('#dlgMsg'); console.log('確認:', warn.replace(/\n/g, ' / ')); assert.match(warn, /Lv\.2 → Lv\.1/);
+  await p.click('#dlgBtns button.primary'); assert.strictEqual(await headLv(), 'Lv.1'); console.log('動かして捨てる: Lv.2 → Lv.1');
   // Lv.1 より下がらない
   await p.evaluate(() => document.querySelector('#bangBoard .tile:not(.gone):not(.blocked)').click());
-  await p.click('#bangNew'); assert.strictEqual(await headLv(), 'Lv.1');
+  await p.click('#bangNew'); await p.click('#dlgBtns button.primary'); assert.strictEqual(await headLv(), 'Lv.1');
 
   // 最高レベルではそれ以上上がらない
   await twoTiles(20); await reopen(); await p.click('[data-go=bang]');

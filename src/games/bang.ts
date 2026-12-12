@@ -1,5 +1,6 @@
 import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, type Tile } from '../gen.ts';
-import { $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+import { makeItems } from '../items.ts';
+import { confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
@@ -20,15 +21,24 @@ export const Bang: Game = (() => {
   }
   setLv(levels.load<number>('bang') ?? 1);
 
+  // お助けアイテム：ごほうびは 1手戻す と シャッフル を交互に、たまに両方
+  const items = makeItems('bang', { undo: '1手戻す', shuffle: 'シャッフル' },
+    turn => Math.random() < .25 ? ['undo', 'shuffle'] : [turn % 2 ? 'shuffle' : 'undo']);
+  // 負け（動かした盤面を捨てた・満杯で1手戻せない）：連勝が途切れ、レベルが1つ下がる。2回目以降は何もしない
+  function lose() {
+    if (!streak.get('bang').playing) return;
+    setLv(lv - 1); streak.abandoned('bang'); items.drop();
+  }
+
   // tiles の k は今の絵柄（シャッフル後）、initK は「やり直す」用の最初の絵柄
   interface Save { C: number; R: number; tiles: TileRow[]; initK: number[]; gone: number[]; tray: number[]; stack: number[] }
 
   function start() {
-    if (streak.get('bang').playing) setLv(lv - 1); // 動かした盤面を捨てた
-    streak.abandoned('bang');
+    lose();
     const L = bangGenerate(lv);
     setup(L.tiles, L.C, L.R, L.tiles.map(t => t.k));
     begin();
+    items.plan();
   }
   const resume = () => tryResume<Save>('bang', d => {
     setup(unpackTiles(d.tiles), d.C, d.R, d.initK);
@@ -94,9 +104,20 @@ export const Bang: Game = (() => {
       store.clear('bang'); buzz(CLEAR);
       const c = streak.won('bang'), up = lv < BANG_MAX_LV;
       setLv(lv + 1);
-      popup(`クリア！ ${c}連勝${up ? ` ・ Lv.${lv} へ` : ''}`, [['次の盤面', start, 'primary']]);
+      popup(`クリア！ ${c}連勝${up ? ` ・ Lv.${lv} へ` : ''}${items.claim()}`, [['次の盤面', start, 'primary']]);
     }
-    else if (tray.length >= TRAY) { buzz('error'); popup('トレイがいっぱい…', [['1手戻す', undo], ['やり直す', begin], ['新しい盤面', start, 'primary']]); }
+    else if (tray.length >= TRAY) {
+      buzz('error');
+      const n = items.count('undo');
+      if (n > 0) popup('トレイがいっぱい…', [['あきらめる', defeat], [`1手戻す（残り ${n}）`, undo, 'primary']]);
+      else defeat();
+    }
+  }
+  function defeat() {
+    const s = streak.get('bang'), was = lv;
+    lose();
+    const msg = !s.playing ? '' : `\n${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
+    popup(`敗退…${msg}`, [['やり直す', begin], ['新しい盤面', start, 'primary']]);
   }
   function tap(t: BangTile) {
     if (busy || !t.alive) return;
@@ -120,10 +141,12 @@ export const Bang: Game = (() => {
   }
   function undo() {
     if (busy) return;
-    const t = stack.pop(); if (!t) return;
+    if (!stack.length || !items.use('undo')) return;
+    const t = stack.pop()!;
     tray.splice(tray.indexOf(t), 1); t.alive = true; update();
   }
   function reshuffle() {
+    if (busy || !items.use('shuffle')) return;
     const al = aliveTiles(), ks = shuffle(al.map(t => t.k));
     al.forEach((t, i) => { t.k = ks[i]; setFace(t.el, t.k); });
     update();
@@ -132,6 +155,6 @@ export const Bang: Game = (() => {
   $('#bangUndo').onclick = undo;
   $('#bangShuffle').onclick = reshuffle;
   $('#bangRetry').onclick = begin;
-  $('#bangNew').onclick = start;
+  $('#bangNew').onclick = () => confirmNew('bang', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
   return { start, resume, layout };
 })();

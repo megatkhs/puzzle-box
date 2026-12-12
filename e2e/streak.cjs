@@ -11,7 +11,7 @@ const assert = require('assert');
   const dlg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : null);
   const winDist = async () => { for (let i = 0; i < 12 && !(await dlg()); i++) { await p.click('#distHint'); await p.waitForTimeout(220); } return dlg(); };
 
-  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await reopen();
+  await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')), localStorage.setItem('puzzle-box:items:dist', JSON.stringify({ n: { hint: 999 } })))); await reopen(); // ヒントで解くので多めに持たせる
   assert.strictEqual(await menu('dist'), ''); console.log('初期: 表示なし');
 
   await p.click('[data-go=dist]');
@@ -25,13 +25,14 @@ const assert = require('assert');
   await p.click('#distBoard .cell:nth-child(1)');
   await reopen(); console.log('メニュー（途中）:', await menu('dist'));
   await p.click('[data-go=dist]'); await p.click('#distNew');
+  console.log('確認:', await dlg()); await p.click('#dlgBtns button.primary');
   console.log('1手動かした盤面を捨てた後:', await head('dist'));
   assert.strictEqual(await head('dist'), '最高 2連勝');
 
   // 雀牌BANG：トレイ満杯→1手戻す でも途切れない
   await reopen(); await p.click('[data-go=bang]');
   await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.textContent === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.textContent) < 1); /* そろって消えない絵柄だけ入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
-  console.log('bang 満杯:', await dlg()); await p.click('#dlgBtns button:nth-child(1)');
+  console.log('bang 満杯:', await dlg()); await p.click('#dlgBtns button.primary'); // 1手戻す
   const bang = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:bang')));
   assert.strictEqual(bang.playing, true); console.log('bang 満杯→1手戻す: 記録', JSON.stringify(bang), '（途切れていない）');
 

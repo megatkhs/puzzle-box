@@ -1,7 +1,8 @@
 import smileUrl from '../assets/face-smile.png';
 import closeUrl from '../assets/face-close.png';
 import { rnd, range, distGenerate } from '../gen.ts';
-import { $, div, popup, buzz, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
+import { makeItems } from '../items.ts';
+import { confirmNew, $, div, popup, buzz, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
 
 // ── ソーシャルディスタンス（各行・列・色に1人、斜めも隣接禁止） ──
 // やわらかめの10色。色の系統がかぶらないように並べてある
@@ -13,10 +14,13 @@ export const Dist: Game = (() => {
   let n = 8, reg: number[] = [], sol: number[] = [], st: number[] = [];
   interface Save { n: number; reg: number[]; sol: number[]; st: number[] }
 
+  const items = makeItems('dist', { hint: 'ヒント' }, () => ['hint']);
   function start() {
+    if (streak.get('dist').playing) items.drop();
     streak.abandoned('dist');
     ({ reg, sol } = distGenerate(n));
     reset();
+    items.plan();
   }
   const resume = () => tryResume<Save>('dist', d => {
     must(d.reg.length === d.n * d.n && d.st.length === d.n * d.n && d.sol.length === d.n);
@@ -59,13 +63,14 @@ export const Dist: Game = (() => {
     if (checkWin && won) {
       buzz(CLEAR);
       const c = streak.won('dist');
-      setTimeout(() => popup(`みんな距離を保てた！ ${c}連勝`, [['次の盤面', start, 'primary']]), 200);
+      const got = items.claim();
+      setTimeout(() => popup(`みんな距離を保てた！ ${c}連勝${got}`, [['次の盤面', start, 'primary']]), 200);
     }
     return won;
   }
   function hint() {
     const rows = range(n).filter(r => st[r * n + sol[r]] !== PERSON);
-    if (!rows.length) return;
+    if (!rows.length || !items.use('hint')) return;
     const r = rows[rnd(rows.length)], j = r * n + sol[r];
     st.forEach((v, k) => { if (v === PERSON && clash(k, j)) st[k] = EMPTY; });
     st[j] = PERSON;
@@ -121,11 +126,11 @@ export const Dist: Game = (() => {
   $('#distSizes').append(...[7, 8, 9, 10].map(s => {
     const b = document.createElement('button');
     b.textContent = `${s}×${s}`; b.dataset.n = String(s);
-    b.onclick = () => { n = s; start(); };
+    b.onclick = () => confirmNew('dist', () => { n = s; start(); });
     return b;
   }));
   $('#distHint').onclick = hint;
   $('#distReset').onclick = reset;
-  $('#distNew').onclick = start;
+  $('#distNew').onclick = () => confirmNew('dist', start);
   return { start, resume, layout() {} };
 })();
