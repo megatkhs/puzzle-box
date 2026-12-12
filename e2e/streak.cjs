@@ -29,14 +29,14 @@ const assert = require('assert');
   assert.strictEqual(await head('dist'), '最高 2連勝');
 
   // 3枚揃え：トレイ満杯→1手戻す でも途切れない
-  await p.goto(U); await p.click('[data-go=tr]');
+  await reopen(); await p.click('[data-go=tr]');
   await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 7; k++) { const inTray = new Set([...document.querySelectorAll('#tray .tile')].map(e => e.textContent)); const e = [...document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')].find(e => !inTray.has(e.textContent)); if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
   console.log('tr 満杯:', await dlg()); await p.click('#dlgBtns button:nth-child(1)');
   const tr = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:tr')));
   assert.strictEqual(tr.playing, true); console.log('tr 満杯→1手戻す: 記録', JSON.stringify(tr), '（途切れていない）');
 
   // 上海を最後まで解いて 1連勝
-  await p.goto(U); await p.click('[data-go=sh]');
+  await reopen(); await p.click('[data-go=sh]');
   const res = await p.evaluate(async () => { const sleep = t => new Promise(r => setTimeout(r, t)); for (let s = 0; s < 300; s++) { const d = document.querySelector('#dlg'); if (d.open) { const m = document.querySelector('#dlgMsg').textContent; if (m.startsWith('クリア')) return m; document.querySelector('#dlgBtns button').click(); await sleep(20); continue; } const f = [...document.querySelectorAll('#shBoard .tile')].filter(e => !e.classList.contains('gone') && !e.classList.contains('blocked')); let done = false; for (let a = 0; a < f.length && !done; a++) for (let c = a + 1; c < f.length && !done; c++) if (f[a].textContent === f[c].textContent) { f[a].click(); f[c].click(); done = true; } await sleep(5); } return 'unfinished'; });
   console.log('sh:', res);
   // 盤面の保存形式を v2 に上げた想定：v1 の盤面だけ消しても連勝は残る

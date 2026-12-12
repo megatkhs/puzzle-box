@@ -36,7 +36,8 @@ const assert = require('assert');
   await p.mouse.move(a0, b0); await p.mouse.down(); await p.mouse.move(a1, b1, { steps: 3 }); await p.mouse.up();
   assert.strictEqual((await grid()).split('\n')[1], '.P......'); console.log('\n×から始めてなぞると×が消え、😊は残る OK');
   const g3 = (await grid()).split('\n');
-  await p.reload(); await p.click('[data-go=dist]');
+  await p.reload(); // 再読み込みしても同じ画面に戻る
+  assert.strictEqual(await p.evaluate(() => document.querySelector('.screen:not([hidden])').id), 'dist');
   assert.deepStrictEqual((await grid()).split('\n'), g3); console.log('再読み込み後も残る OK');
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();

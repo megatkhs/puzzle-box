@@ -23,7 +23,7 @@ const assert = require('assert');
   console.log('cat: 9x9・ねこと×を含めて同じ盤面で再開 OK');
 
   // 上海：2組消す → 開き直し → 同じ残り枚数、1手戻すが効く
-  await p.goto(U); await p.click('[data-go=sh]');
+  await reopen(); await p.click('[data-go=sh]');
   for (let r = 0; r < 2; r++) {
     const [a, c] = await p.evaluate(() => { const els = [...document.querySelectorAll('#shBoard .tile')]; const f = els.map((e, i) => [e, i]).filter(([e]) => !e.classList.contains('gone') && !e.classList.contains('blocked')); for (let a = 0; a < f.length; a++) for (let b = a + 1; b < f.length; b++) if (f[a][0].textContent === f[b][0].textContent) return [f[a][1] + 1, f[b][1] + 1]; });
     await p.click(`#shBoard .tile:nth-child(${a})`); await p.click(`#shBoard .tile:nth-child(${c})`);
@@ -35,7 +35,7 @@ const assert = require('assert');
   await p.click('#shUndo'); console.log('sh:', i1, '→ 再開OK → 1手戻す後', await p.textContent('#shInfo'));
 
   // 3枚揃え：2枚入れる → 開き直し → トレイ・残り同じ。満杯にして開き直すとダイアログ
-  await p.goto(U); await p.click('[data-go=tr]');
+  await reopen(); await p.click('[data-go=tr]');
   const trSnap = () => p.evaluate(() => [...document.querySelectorAll('#trBoard .tile')].map(e => e.textContent + e.className).join('|') + '#' + [...document.querySelectorAll('#tray .tile')].map(e => e.textContent).join(','));
   await p.evaluate(() => { const used = new Set(); for (const e of document.querySelectorAll('#trBoard .tile:not(.gone):not(.blocked)')) { if (used.size === 2) break; if (used.has(e.textContent)) continue; used.add(e.textContent); e.click(); } });
   const t1 = await trSnap(); await reopen(); await p.click('[data-go=tr]');
@@ -47,7 +47,7 @@ const assert = require('assert');
   console.log('tr: 1手戻す後トレイ', await p.locator('#tray .tile').count());
 
   // ねこ探しをクリア → 保存が消え、バッジも消える
-  await p.goto(U); await p.click('[data-go=dist]');
+  await reopen(); await p.click('[data-go=dist]');
   for (let i = 0; i < 12 && !(await p.evaluate(() => document.querySelector('#dlg').open)); i++) { await p.click('#distHint'); await p.waitForTimeout(250); }
   console.log('cat クリア後の保存:', await p.evaluate(() => localStorage.getItem('puzzle-box:v1:dist')));
   await reopen(); console.log('最終バッジ', await badges());
