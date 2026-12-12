@@ -20,7 +20,7 @@ export default defineConfig(({ command }) => {
           injectRegister: false, // src/main.js で登録する
         manifest: false, // public/pwa/manifest.json を使う（Access の bypass 対象）
         workbox: {
-        globPatterns: ['**/*.{html,js,css,png,json}'],
+        globPatterns: ['**/*.{html,js,css,png,svg,json}'],
       },
       }),
     ],

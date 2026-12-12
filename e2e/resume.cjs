@@ -24,11 +24,11 @@ const assert = require('assert');
 
   // 雀牌BANG：2枚入れる → 開き直し → トレイ・残り同じ。満杯にして開き直すとダイアログ
   await reopen(); await p.click('[data-go=bang]');
-  const bangSnap = () => p.evaluate(() => [...document.querySelectorAll('#bangBoard .tile')].map(e => e.textContent + e.className).join('|') + '#' + [...document.querySelectorAll('#tray .tile')].map(e => e.textContent).join(','));
-  await p.evaluate(() => { const used = new Set(); for (const e of document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')) { if (used.size === 2) break; if (used.has(e.textContent)) continue; used.add(e.textContent); e.click(); } });
+  const bangSnap = () => p.evaluate(() => [...document.querySelectorAll('#bangBoard .tile')].map(e => e.dataset.k + e.className).join('|') + '#' + [...document.querySelectorAll('#tray .tile')].map(e => e.dataset.k).join(','));
+  await p.evaluate(() => { const used = new Set(); for (const e of document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')) { if (used.size === 2) break; if (used.has(e.dataset.k)) continue; used.add(e.dataset.k); e.click(); } });
   const t1 = await bangSnap(); await reopen(); await p.click('[data-go=bang]');
   assert.strictEqual(await bangSnap(), t1); console.log('bang: トレイ', t1.split('#')[1], 'で再開 OK');
-  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.textContent === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.textContent) < 1); /* そろって消えない絵柄だけ入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
+  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.dataset.k === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.dataset.k) < 1); /* そろって消えない絵柄だけ入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
   await reopen(); await p.click('[data-go=bang]');
   console.log('bang: 満杯で閉じて再開 →', await p.evaluate(() => document.querySelector('#dlg').open && document.querySelector('#dlgMsg').textContent));
   await p.click('#dlgBtns button:nth-child(1)');

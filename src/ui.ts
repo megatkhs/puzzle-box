@@ -34,10 +34,15 @@ export function innerSize(e: HTMLElement) {
 }
 export const flash = (e: HTMLElement, cls: string) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 
-export const NUM = '一二三四五六七八九', HON = '東南西北白發中';
+// パイの絵柄（k：0〜8 萬子、9〜17 筒子、18〜26 索子、27〜33 東南西北白發中）。白は絵柄なし
+const FACES = import.meta.glob<string>('./assets/tiles/*.svg', { eager: true, query: '?url', import: 'default' });
+const FILE = [...['Man', 'Pin', 'Sou'].flatMap(s => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => s + n)), 'Ton', 'Nan', 'Shaa', 'Pei', '', 'Hatsu', 'Chun'];
+export const NAME = [...['萬', '筒', '索'].flatMap(s => [...'一二三四五六七八九'].map(n => n + s)), ...'東南西北白發中'];
 export function setFace(e: HTMLElement, k: number) {
-  e.dataset.s = k < 27 ? 'mps'[k / 9 | 0] : 'z' + (k - 27);
-  e.innerHTML = k < 27 ? `<b>${NUM[k % 9]}</b><i>${'萬筒索'[k / 9 | 0]}</i>` : `<b>${HON[k - 27]}</b>`;
+  e.dataset.k = String(k);
+  e.setAttribute('aria-label', NAME[k]);
+  const url = FACES[`./assets/tiles/${FILE[k]}.svg`];
+  e.style.setProperty('--face', url ? `url("${url}")` : 'none');
 }
 export const tileEl = (k: number) => { const e = div('tile'); setFace(e, k); return e; };
 
