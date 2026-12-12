@@ -49,9 +49,9 @@ export const Tr: Game = (() => {
   }
   function layout() {
     if (!tiles.length) return;
-    const sw = Math.min((document.body.clientWidth - 60) / TRAY, 54);
-    trayEl.style.cssText = `--tw:${sw}px;--th:${sw * 1.25}px`;
     const s = el.parentElement!, w = s.clientWidth, h = s.clientHeight;
+    const sw = Math.min((w - 36) / TRAY, 54); // 36 = トレイの内側の余白 16 + すき間 3×6
+    trayEl.style.cssText = `--tw:${sw}px;--th:${sw * 1.25}px`;
     const tw = Math.min(w / (C + maxZ * .1 + .2), h / (R * 1.25 + maxZ * .1 + .2)), th = tw * 1.25, d = tw * .1;
     el.style.cssText = `--tw:${tw}px;--th:${th}px;width:${C * tw + maxZ * d + tw * .1}px;height:${R * th + maxZ * d + tw * .1}px`;
     for (const t of tiles) {
