@@ -11,7 +11,8 @@ const assert = require('assert');
   await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8×8
   const sol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol);
   const wrongIn = r => r * 8 + (sol[r] + 4) % 8; // 行 r の正解でないマス
-  const put = async i => { await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.waitForTimeout(600); };
+  // 2回タップは 300ms 以内に。p.tap は待ちが入って間に合わないことがあるので、座標を測って直接タッチする
+  const put = async i => { const r = await p.locator(`#distBoard .cell:nth-child(${i + 1})`).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); await p.waitForTimeout(600); };
   const lives = () => p.evaluate(() => [...document.querySelectorAll('#distLives i')].map(e => e.classList.contains('lost') ? '♡' : '♥').join(''));
   const cell = i => p.evaluate(i => { const e = document.querySelectorAll('#distBoard .cell')[i]; return (e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.'); }, i);
   const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : [document.querySelector('#result h2').getAttribute('aria-label'), ...[...document.querySelectorAll('#result .line')].map(e => e.textContent)].join('\n'));
