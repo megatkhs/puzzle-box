@@ -15,7 +15,7 @@ const assert = require('assert');
 
   assert.strictEqual(await menuLv(), 'Lv.1');
   await p.click('[data-go=bang]'); assert.strictEqual(await headLv(), 'Lv.1');
-  const n1 = await tiles(); console.log('Lv.1 の枚数', n1); assert(n1 <= 44);
+  const n1 = await tiles(); console.log('Lv.1 の枚数', n1); assert(n1 >= 30 && n1 <= 55); // Lv.1 は 30〜55 枚の形から選ぶ
 
   // クリアで上がる
   await twoTiles(1); await reopen(); await p.click('[data-go=bang]');
@@ -35,7 +35,7 @@ const assert = require('assert');
   await twoTiles(20); await reopen(); await p.click('[data-go=bang]');
   const m20 = await clear(); console.log('Lv.20 でクリア:', m20); assert(!m20.includes('へ'));
   await p.click('#dlgBtns button'); assert.strictEqual(await headLv(), 'Lv.20');
-  const n20 = await tiles(); console.log('Lv.20 の枚数', n20); assert(n20 > n1);
+  const n20 = await tiles(); console.log('Lv.20 の枚数', n20); assert(n20 >= 50 && n20 <= 75); // Lv.20 は 50〜75 枚
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();
 })();

@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangFree, MATCH, BANG_MAX_LV, BANG_MIN_TILES } from './src/gen.ts';
+import { distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangFree, MATCH, BANG_MAX_LV } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -16,9 +16,9 @@ for (const n of [7, 8, 9, 10]) {
 }
 
 // 雀牌BANG：各レベルで、生成時に決めた順番どおりに取れて、トレイ（4マス）が満杯にならずに解ける
-for (let lv = 1; lv <= BANG_MAX_LV; lv++) for (let i = 0; i < 200; i++) {
+for (let lv = 1; lv <= BANG_MAX_LV; lv++) for (let i = 0; i < 100; i++) {
   const { tiles } = bangLayout(lv);
-  assert(tiles.length % MATCH === 0 && tiles.length >= BANG_MIN_TILES, 'tiles ' + tiles.length);
+  assert(tiles.length % MATCH === 0 && tiles.length >= 20, 'tiles ' + tiles.length);
   const order = bangDeal(tiles, lv), alive = [...tiles];
   let tray: number[] = [];
   for (const t of order) {

@@ -91,35 +91,64 @@ export const bangFree = (t: Tile, alive: Tile[]) => {
   return !alive.some(u => u.z > t.z && Math.abs(u.x - t.x) < 2 && Math.abs(u.y - t.y) < 2) && !(at(-2) && at(2));
 };
 
-// レベル（1〜BANG_MAX_LV）ごとの盤面の作り方。上のレベルほど高く積み、ペアの相手が遠くに出る
+// 盤面の形のテンプレート。一番下の段の輪郭だけを書く（X がパイ）。
+// 上の段は半マスずらしながら、下の段の4枚のうち3枚以上に支えられる位置に積む
+export const BANG_SHAPES: Record<string, string[]> = {
+  ひし形: ['..XXX..', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '..XXX..'],
+  十字: ['..XX..', '..XX..', 'XXXXXX', 'XXXXXX', '..XX..', '..XX..'],
+  輪: ['XXXXXX', 'XXXXXX', 'XX..XX', 'XX..XX', 'XXXXXX', 'XXXXXX'],
+  H字: ['XX..XX', 'XX..XX', 'XXXXXX', 'XXXXXX', 'XX..XX', 'XX..XX'],
+  ハート: ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
+  双子山: ['XXX.XXX', 'XXX.XXX', 'XXXXXXX', 'XXX.XXX', 'XXX.XXX'],
+  V字: ['XX...XX', 'XX...XX', '.XXXXX.', '..XXX..', '..XXX..'],
+  ピラミッド: ['XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX'],
+  矢印: ['..XX..', '.XXXX.', 'XXXXXX', 'XXXXXX', '.XXXX.', '.XXXX.'],
+};
+export function bangShape(mask: string[], layers: number): { tiles: Tile[]; C: number; R: number } {
+  const tiles: Tile[] = [], W = mask[0].length * 2, H = mask.length * 2;
+  let below = new Set<string>();
+  mask.forEach((row, j) => [...row].forEach((c, i) => {
+    if (c === 'X') { tiles.push({ x: i * 2, y: j * 2, z: 0, k: -1 }); below.add(key(i * 2, j * 2)); }
+  }));
+  for (let z = 1; z < layers; z++) {
+    const here = new Set<string>();
+    for (let y = z % 2; y < H; y += 2) for (let x = z % 2; x < W; x += 2) {
+      const n = [[-1, -1], [1, -1], [-1, 1], [1, 1]].filter(([dx, dy]) => below.has(key(x + dx, y + dy))).length;
+      if (n >= 3) { here.add(key(x, y)); tiles.push({ x, y, z, k: -1 }); }
+    }
+    if (!here.size) break;
+    below = here;
+  }
+  tiles.length -= tiles.length % MATCH; // 奇数なら最後（一番上）の1枚を外す
+  return { tiles, C: mask[0].length, R: mask.length };
+}
+const key = (x: number, y: number) => x + ',' + y;
+
+// 形と段数の組み合わせを枚数順に並べたもの。レベルが上がるほど枚数の多い組み合わせから選ぶ
+const BANG_CHOICES = Object.values(BANG_SHAPES)
+  .flatMap(m => [2, 3, 4, 5, 6].map(l => ({ m, l, n: bangShape(m, l).tiles.length })))
+  .filter((c, i, a) => a.findIndex(d => d.m === c.m && d.n === c.n) === i) // 段数を増やしても枚数が変わらないものは除く
+  .sort((a, b) => a.n - b.n);
+
+// レベル（1〜BANG_MAX_LV）ごとの盤面の作り方。上のレベルほど枚数が多く、ペアの相手が遠くに出る
 export const BANG_MAX_LV = 20;
 export function bangLevel(lv: number) {
   const t = (Math.min(Math.max(lv, 1), BANG_MAX_LV) - 1) / (BANG_MAX_LV - 1); // 0（Lv1）〜 1（最高）
-  const [C, R, layers] = lv <= 4 ? [4, 4, 3] : lv <= 8 ? [4, 4, 4] : lv <= 14 ? [4, 5, 4] : [4, 4, 5];
+  const lo = 30 + Math.round(20 * t); // 枚数の目安（lo 〜 lo+25）。幅を広く取り、どのレベルでもいろいろな形が出るようにする
   return {
-    C, R, layers,
-    kinds: 12 + Math.round(10 * t), // 使う絵柄の種類
-    early: .75 - .65 * t, // ためた札の相手を早めに出す確率（低いほど長くためる＝難しい）
-    hold: lv <= 2 ? 1 : lv <= 7 ? 2 : 3, // 解くのにトレイへためる必要がある最大枚数（トレイ4マスより少なく）
+    lo, hi: lo + 25,
+    kinds: 12 + Math.round(14 * t), // 使う絵柄の種類
+    early: .75 - .7 * t, // ためた札の相手を早めに出す確率（低いほど長くためる＝難しい）
+    hold: lv <= 2 ? 1 : lv <= 6 ? 2 : 3, // 解くのにトレイへためる必要がある最大枚数（トレイ4マスより少なく）
   };
 }
 
-export const BANG_MIN_TILES = 30; // 運悪く少なすぎる盤面になったら作り直す
 export function bangLayout(lv: number): { tiles: Tile[]; C: number; R: number } {
-  const { C, R, layers } = bangLevel(lv);
-  for (;;) {
-    const tiles: Tile[] = [];
-    for (let z = 0; z < layers; z++) {
-      const o = z % 2, p = .95 - z * .04;
-      for (let j = 0; j < R - o; j++) for (let i = 0; i < Math.ceil((C - o) / 2); i++) {
-        if (Math.random() > p) continue;
-        const xs = new Set([i, C - o - 1 - i]); // 左右対称
-        for (const ii of xs) tiles.push({ x: ii * 2 + o, y: j * 2 + o, z, k: -1 });
-      }
-    }
-    tiles.length -= tiles.length % MATCH;
-    if (tiles.length >= BANG_MIN_TILES) return { tiles, C, R };
-  }
+  const { lo, hi } = bangLevel(lv);
+  let cs = BANG_CHOICES.filter(c => c.n >= lo && c.n <= hi);
+  if (cs.length < 3) cs = [...BANG_CHOICES].sort((a, b) => Math.abs(a.n - lo) - Math.abs(b.n - lo)).slice(0, 3); // 候補が少なければ近いものから
+  const c = cs[rnd(cs.length)];
+  return bangShape(c.m, c.l);
 }
 
 // 先に「取る順番」をひとつ決め、その順で取ればトレイに hold 枚までためるだけで解けるように絵柄を割り当てる。
