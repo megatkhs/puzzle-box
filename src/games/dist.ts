@@ -28,7 +28,29 @@ export const Dist: Game = (() => {
     build(d.st);
   });
   const reset = () => build(Array(n * n).fill(EMPTY));
-  const WAVE_STEP = 45, WAVE_MS = 550; // style.css の .wave と合わせる
+  // ── クリアの波。毎回どれかひとつ。各マスの「波の出どころからの距離」の順に跳ねる ──
+  const WAVE_STEP = 45, WAVE_MS = 550; // style.css の .wave と合わせる（距離1あたりの遅れ・1マスの動き）
+  const dist2 = (r: number, c: number, [r2, c2]: number[]) => Math.hypot(r - r2, c - c2);
+  const WAVES: ((r: number, c: number, faces: number[][]) => number)[] = [
+    (r, c, f) => Math.min(...f.map(p => dist2(r, c, p))), // みんなの顔から波紋
+    (r, c) => dist2(r, c, [(n - 1) / 2, (n - 1) / 2]), // 真ん中から波紋
+    (r, c) => r + c, // 左上から斜めに
+    (r, c) => (n - 1 - r) + c, // 左下から斜めに
+    r => r * 1.5, // 上から順に（行ごと）
+  ];
+  function wave() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+    const faces = range(n * n).filter(i => st[i] === PERSON).map(rc);
+    const f = WAVES[rnd(WAVES.length)];
+    let max = 0;
+    [...el.children].forEach((d, i) => {
+      const v = f(...rc(i) as [number, number], faces);
+      max = Math.max(max, v);
+      (d as HTMLElement).style.setProperty('--d', v.toFixed(2));
+    });
+    el.classList.add('wave');
+    return max * WAVE_STEP + WAVE_MS;
+  }
   function build(state: number[]) {
     st = state;
     el.classList.remove('wave');
@@ -38,7 +60,6 @@ export const Dist: Game = (() => {
       const d = div('cell');
       d.style.setProperty('--c', DIST_COLORS[reg[i]]);
       d.dataset.i = String(i);
-      d.style.setProperty('--d', String((i / n | 0) + i % n)); // 左上からの距離。クリアの波がこの順に伝わる
       return d;
     }));
     render();
@@ -67,8 +88,7 @@ export const Dist: Game = (() => {
       buzz(CLEAR);
       const c = streak.won('dist');
       const got = items.claim();
-      el.classList.add('wave'); // 盤面が左上から右下へ波打つ。波が通り過ぎてからポップアップを出す
-      const waveMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : (2 * n - 2) * WAVE_STEP + WAVE_MS;
+      const waveMs = wave(); // 盤面が波打つ。波が通り過ぎてからポップアップを出す
       setTimeout(() => popup(`みんな距離を保てた！ ${c}連勝${got}`, [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), 200 + waveMs);
     }
     return won;
