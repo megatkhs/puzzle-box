@@ -1,5 +1,5 @@
-import { shuffle, range, bangGenerate, bangFree, MATCH, type Tile } from '../gen.ts';
-import { $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, type Tile } from '../gen.ts';
+import { $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, must, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
@@ -10,12 +10,23 @@ export const Bang: Game = (() => {
   let C = 0, R = 0, maxZ = 0, busy = false;
   const aliveTiles = () => tiles.filter(t => t.alive);
 
+  // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（連勝が途切れるのと同じ条件）
+  const levels = kv('puzzle-box:level:');
+  let lv = 1;
+  function setLv(n: number) {
+    lv = Math.min(Math.max(Math.round(n) || 1, 1), BANG_MAX_LV);
+    levels.save('bang', lv);
+    for (const e of document.querySelectorAll('[data-level=bang]')) e.textContent = `Lv.${lv}`;
+  }
+  setLv(levels.load<number>('bang') ?? 1);
+
   // tiles の k は今の絵柄（シャッフル後）、initK は「やり直す」用の最初の絵柄
   interface Save { C: number; R: number; tiles: TileRow[]; initK: number[]; gone: number[]; tray: number[]; stack: number[] }
 
   function start() {
+    if (streak.get('bang').playing) setLv(lv - 1); // 動かした盤面を捨てた
     streak.abandoned('bang');
-    const L = bangGenerate();
+    const L = bangGenerate(lv);
     setup(L.tiles, L.C, L.R, L.tiles.map(t => t.k));
     begin();
   }
@@ -79,7 +90,12 @@ export const Bang: Game = (() => {
     } satisfies Save);
   }
   function check() {
-    if (!tray.length && !tiles.some(t => t.alive)) { store.clear('bang'); buzz(CLEAR); popup(`クリア！ ${streak.won('bang')}連勝`, [['次の盤面', start, 'primary']]); }
+    if (!tray.length && !tiles.some(t => t.alive)) {
+      store.clear('bang'); buzz(CLEAR);
+      const c = streak.won('bang'), up = lv < BANG_MAX_LV;
+      setLv(lv + 1);
+      popup(`クリア！ ${c}連勝${up ? ` ・ Lv.${lv} へ` : ''}`, [['次の盤面', start, 'primary']]);
+    }
     else if (tray.length >= TRAY) { buzz('error'); popup('トレイがいっぱい…', [['1手戻す', undo], ['やり直す', begin], ['新しい盤面', start, 'primary']]); }
   }
   function tap(t: BangTile) {

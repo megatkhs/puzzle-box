@@ -91,10 +91,23 @@ export const bangFree = (t: Tile, alive: Tile[]) => {
   return !alive.some(u => u.z > t.z && Math.abs(u.x - t.x) < 2 && Math.abs(u.y - t.y) < 2) && !(at(-2) && at(2));
 };
 
-export function bangLayout(): { tiles: Tile[]; C: number; R: number } {
-  const C = 7, R = 8, tiles: Tile[] = [];
-  for (let z = 0; z < 4; z++) {
-    const o = z % 2, p = .6 - z * .08;
+// レベル（1〜BANG_MAX_LV）ごとの盤面の作り方。上のレベルほど高く積み、ペアの相手が遠くに出る
+export const BANG_MAX_LV = 20;
+export function bangLevel(lv: number) {
+  const t = (Math.min(Math.max(lv, 1), BANG_MAX_LV) - 1) / (BANG_MAX_LV - 1); // 0（Lv1）〜 1（最高）
+  const [C, R, layers] = lv <= 4 ? [4, 4, 3] : lv <= 8 ? [4, 4, 4] : lv <= 14 ? [4, 5, 4] : [4, 4, 5];
+  return {
+    C, R, layers,
+    kinds: 12 + Math.round(10 * t), // 使う絵柄の種類
+    early: .75 - .65 * t, // ためた札の相手を早めに出す確率（低いほど長くためる＝難しい）
+    hold: lv <= 2 ? 1 : lv <= 7 ? 2 : 3, // 解くのにトレイへためる必要がある最大枚数（トレイ4マスより少なく）
+  };
+}
+
+export function bangLayout(lv: number): { tiles: Tile[]; C: number; R: number } {
+  const { C, R, layers } = bangLevel(lv), tiles: Tile[] = [];
+  for (let z = 0; z < layers; z++) {
+    const o = z % 2, p = .95 - z * .04;
     for (let j = 0; j < R - o; j++) for (let i = 0; i < Math.ceil((C - o) / 2); i++) {
       if (Math.random() > p) continue;
       const xs = new Set([i, C - o - 1 - i]); // 左右対称
@@ -105,26 +118,35 @@ export function bangLayout(): { tiles: Tile[]; C: number; R: number } {
   return { tiles, C, R };
 }
 
-// 逆順に「同時に取れる MATCH 枚」を選んで同じ絵柄を割り当てる → トレイが MATCH 枚以上あれば必ず解ける
-export function bangDeal(tiles: Tile[]): boolean {
-  const kinds = shuffle(range(34)).slice(0, 10 + rnd(5));
-  for (let a = 0; a < 1000; a++) {
-    const alive = [...tiles];
-    let ok = true;
-    while (alive.length) {
-      const free = shuffle(alive.filter(t => bangFree(t, alive)));
-      if (free.length < MATCH) { ok = false; break; }
-      const k = kinds[rnd(kinds.length)];
-      for (const t of free.slice(0, MATCH)) { t.k = k; alive.splice(alive.indexOf(t), 1); }
-    }
-    if (ok) return true;
+// 先に「取る順番」をひとつ決め、その順で取ればトレイに hold 枚までためるだけで解けるように絵柄を割り当てる。
+// hold < トレイの枠なので必ず解ける。ペアの相手が後のほうで出るので、トレイの使い方を考える必要がある。
+// 返り値の order は解き方の一例（check.ts で確かめる）
+export function bangDeal(tiles: Tile[], lv: number): Tile[] {
+  const { kinds, early, hold } = bangLevel(lv);
+  const alive = [...tiles], order: Tile[] = [];
+  while (alive.length) {
+    const free = alive.filter(t => bangFree(t, alive)); // 取れるパイは必ずある（一番上の層のパイなど）
+    const t = free[rnd(free.length)];
+    order.push(t); alive.splice(alive.indexOf(t), 1);
   }
-  return false;
+  const pool = shuffle(range(34)).slice(0, kinds);
+  const open: Tile[] = []; // 順番どおりに取ったときトレイで相手を待っているパイ
+  order.forEach((t, i) => {
+    const mustClose = open.length >= hold || order.length - i <= open.length;
+    if (open.length && (mustClose || Math.random() < early)) {
+      const j = rnd(open.length);
+      t.k = open[j].k; open.splice(j, 1);
+    } else {
+      const used = new Set(open.map(o => o.k)); // 待っている絵柄と同じにすると、そこで消えてしまう
+      const ks = pool.filter(k => !used.has(k));
+      t.k = ks[rnd(ks.length)]; open.push(t);
+    }
+  });
+  return order;
 }
 
-export function bangGenerate() {
-  for (;;) {
-    const L = bangLayout();
-    if (bangDeal(L.tiles)) return L;
-  }
+export function bangGenerate(lv: number) {
+  const L = bangLayout(lv);
+  bangDeal(L.tiles, lv);
+  return L;
 }

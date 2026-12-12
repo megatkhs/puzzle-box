@@ -9,6 +9,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
 header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
 .title { flex: 1 1 auto; min-width: 4em; } /* 狭い画面では情報欄（.info）のほうを先に縮める */
 .streak { display: block; font-size: 12px; font-weight: 700; color: var(--accent); }
+.lv { font-size: .72em; color: var(--accent); margin-left: 2px; }
 #menu small.streak { opacity: 1; }
 header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .info { font-size: 13px; opacity: .7; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 4; }
