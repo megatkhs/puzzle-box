@@ -23,11 +23,11 @@ export function popup(msg: string, btns: Btn[]) {
 }
 // ── 結果のリボン。上に反った帯・後ろに折り返した両端と、帯の反りに沿って1文字ずつ置いた見出し ──
 // 帯の形（viewBox 0 0 360 140）。文字は TEXT_ARC（二次ベジェ）の上に、弧の長さで等間隔に並べる
-const TEXT_ARC = { x0: 30, y0: 108, cx: 180, cy: 48, x1: 330, y1: 108 };
+const TEXT_ARC = { x0: 30, y0: 108, cx: 180, cy: 70, x1: 330, y1: 108 };
 const RIBBON_SHAPES = `
   <g class="rb-tail l"><path class="rb-end" d="M66 74 L32 84 L44 109 L32 134 L66 128 Z"/><path class="rb-fold" d="M50 120 L66 128 L66 112 Z"/></g>
   <g class="rb-tail r"><path class="rb-end" d="M294 74 L328 84 L316 109 L328 134 L294 128 Z"/><path class="rb-fold" d="M310 120 L294 128 L294 112 Z"/></g>
-  <path class="rb-band" d="M50 58 Q180 4 310 58 L310 120 Q180 66 50 120 Z"/>`;
+  <path class="rb-band" d="M50 58 Q180 26 310 58 L310 120 Q180 88 50 120 Z"/>`;
 const esc = (c: string) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c;
 function ribbon(word: string) {
   const { x0, y0, cx, cy, x1, y1 } = TEXT_ARC, chars = [...word];
