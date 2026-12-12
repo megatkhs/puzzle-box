@@ -28,14 +28,17 @@ export const Dist: Game = (() => {
     build(d.st);
   });
   const reset = () => build(Array(n * n).fill(EMPTY));
+  const WAVE_STEP = 45, WAVE_MS = 550; // style.css の .wave と合わせる
   function build(state: number[]) {
     st = state;
+    el.classList.remove('wave');
     for (const b of $('#distSizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.n) === n);
     el.style.setProperty('--n', String(n));
     el.replaceChildren(...st.map((_, i) => {
       const d = div('cell');
       d.style.setProperty('--c', DIST_COLORS[reg[i]]);
       d.dataset.i = String(i);
+      d.style.setProperty('--d', String((i / n | 0) + i % n)); // 左上からの距離。クリアの波がこの順に伝わる
       return d;
     }));
     render();
@@ -64,7 +67,9 @@ export const Dist: Game = (() => {
       buzz(CLEAR);
       const c = streak.won('dist');
       const got = items.claim();
-      setTimeout(() => popup(`みんな距離を保てた！ ${c}連勝${got}`, [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), 200);
+      el.classList.add('wave'); // 盤面が左上から右下へ波打つ。波が通り過ぎてからポップアップを出す
+      const waveMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : (2 * n - 2) * WAVE_STEP + WAVE_MS;
+      setTimeout(() => popup(`みんな距離を保てた！ ${c}連勝${got}`, [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), 200 + waveMs);
     }
     return won;
   }
