@@ -1,4 +1,7 @@
 [tools]
-node = "24.22.3"
 # pnpm 本体は package.json の packageManager の版に自動で切り替わるので、ここは latest でよい
 pnpm = "latest"
+
+[settings]
+# Node の版は .node-version に書く（Cloudflare のビルド環境も同じファイルを読む）
+idiomatic_version_file_enable_tools = ["node"]
