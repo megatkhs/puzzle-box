@@ -21,23 +21,39 @@ export function popup(msg: string, btns: Btn[]) {
   }));
   if (!dlg.open) dlg.showModal();
 }
-// 上向きに反ったリボン（後ろに折り返した両端・影・帯）と、帯の反りに沿った見出しの文字
-const RIBBON = `<svg viewBox="0 0 320 124" aria-hidden="true">
-  <path class="rb-tail" d="M58 64 L6 74 L22 98 L8 122 L62 110 Z"/><path class="rb-tail" d="M262 64 L314 74 L298 98 L312 122 L258 110 Z"/>
-  <path class="rb-fold" d="M40 58 L58 64 L62 110 L40 102 Z"/><path class="rb-fold" d="M280 58 L262 64 L258 110 L280 102 Z"/>
-  <path class="rb-shade" d="M40 62 Q160 14 280 62 L280 106 Q160 58 40 106 Z"/>
-  <path class="rb-band" d="M40 56 Q160 8 280 56 L280 100 Q160 52 40 100 Z"/>
-  <path id="rb-arc" d="M30 97 Q160 49 290 97" fill="none"/>
-  <text text-anchor="middle"><textPath href="#rb-arc" startOffset="50%"></textPath></text>
-</svg>`;
+// ── 結果のリボン。上に反った帯・後ろに折り返した両端と、帯の反りに沿って1文字ずつ置いた見出し ──
+// 帯の形（viewBox 0 0 360 140）。文字は TEXT_ARC（二次ベジェ）の上に、弧の長さで等間隔に並べる
+const TEXT_ARC = { x0: 30, y0: 108, cx: 180, cy: 48, x1: 330, y1: 108 };
+const RIBBON_SHAPES = `
+  <g class="rb-tail l"><path class="rb-end" d="M66 74 L32 84 L44 109 L32 134 L66 128 Z"/><path class="rb-fold" d="M50 120 L66 128 L66 112 Z"/></g>
+  <g class="rb-tail r"><path class="rb-end" d="M294 74 L328 84 L316 109 L328 134 L294 128 Z"/><path class="rb-fold" d="M310 120 L294 128 L294 112 Z"/></g>
+  <path class="rb-band" d="M50 58 Q180 4 310 58 L310 120 Q180 66 50 120 Z"/>`;
+const esc = (c: string) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c;
+function ribbon(word: string) {
+  const { x0, y0, cx, cy, x1, y1 } = TEXT_ARC, chars = [...word];
+  const fs = Math.min(42, 230 / chars.length), adv = fs * 1.06; // 長い言葉は文字を小さく
+  const at = (t: number) => { const u = 1 - t; return [u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]; };
+  const N = 200, pts = Array.from({ length: N + 1 }, (_, k) => at(k / N)), len = [0];
+  for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  const first = len[N] / 2 - adv * (chars.length - 1) / 2; // 弧の真ん中に寄せる
+  const glyphs = chars.map((c, i) => {
+    const k = Math.max(0, len.findIndex(l => l >= first + i * adv)), t = k / N, [x, y] = pts[k];
+    const deg = Math.atan2(2 * (1 - t) * (cy - y0) + 2 * t * (y1 - cy), 2 * (1 - t) * (cx - x0) + 2 * t * (x1 - cx)) * 180 / Math.PI;
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)})"><text class="rb-ch" style="--i:${i}" font-size="${fs.toFixed(1)}" text-anchor="middle">${esc(c)}</text></g>`;
+  });
+  return { svg: `<svg viewBox="0 0 360 140" aria-hidden="true"><g class="rb-body">${RIBBON_SHAPES}</g>${glyphs.join('')}</svg>`, n: chars.length }; // 伸び縮みするのは帯と尾だけ
+}
+// クリアのほめ言葉（毎回ひとつ）
+const PRAISE = ['クリア！', '凄すぎる！', '天才！？！', 'お見事！', '完璧！', 'やったね！'];
+export const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 // 盤面が終わったとき（クリア・失敗）の表示。盤面は見せたまま、大きな見出しと結果を重ね、ボタンは画面の下に出す
 export function result(win: boolean, title: string, lines: string[], btns: Btn[]) {
   const e = $('#result');
   e.classList.toggle('lose', !win);
-  const h = document.createElement('h2');
+  const h = document.createElement('h2'), r = ribbon(title);
   h.setAttribute('aria-label', title);
-  h.innerHTML = RIBBON;
-  h.querySelector('textPath')!.textContent = title;
+  h.innerHTML = r.svg;
+  e.style.setProperty('--n', String(r.n)); // 文字数。結果の行は文字が出そろってから出す
   $('#resultBody').replaceChildren(
     h,
     ...lines.filter(Boolean).map((t, i) => { const l = div('line'); l.textContent = t; l.style.setProperty('--i', String(i)); return l; }),

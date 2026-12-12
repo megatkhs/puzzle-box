@@ -11,7 +11,7 @@ const assert = require('assert');
   const headLv = () => p.textContent('#bang [data-level=bang]');
   const tiles = () => p.locator('#bangBoard .tile').count();
   const twoTiles = lv => p.evaluate(lv => { localStorage.setItem('puzzle-box:level:bang', String(lv)); localStorage.setItem('puzzle-box:v1:bang', JSON.stringify({ C: 7, R: 8, tiles: [[0, 0, 0, 5], [4, 0, 0, 5]], gone: [], tray: [], stack: [] })); }, lv);
-  const clear = async () => { for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`); await p.waitForTimeout(400); return p.innerText('#resultBody'); };
+  const clear = async () => { for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`); await p.waitForTimeout(400); return p.evaluate(() => [document.querySelector('#result h2').getAttribute('aria-label'), ...[...document.querySelectorAll('#result .line')].map(e => e.textContent)].join('\n')); };
 
   assert.strictEqual(await menuLv(), 'Lv.1');
   await p.click('[data-go=bang]'); assert.strictEqual(await headLv(), 'Lv.1');

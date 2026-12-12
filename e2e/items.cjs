@@ -10,7 +10,7 @@ const assert = require('assert');
   const set = (k, v) => p.evaluate(([k, v]) => localStorage.setItem('puzzle-box:' + k, JSON.stringify(v)), [k, v]);
   const get = k => p.evaluate(k => JSON.parse(localStorage.getItem('puzzle-box:' + k)), k);
   const count = id => p.textContent(`#${id} .count`);
-  const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : document.querySelector('#resultBody').innerText);
+  const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : [document.querySelector('#result h2').getAttribute('aria-label'), ...[...document.querySelectorAll('#result .line')].map(e => e.textContent)].join('\n'));
   const chip = id => p.evaluate(id => { const e = document.querySelector(`[data-reward=${id}]`); return e.hidden ? null : e.textContent; }, id);
   const twoTiles = { C: 7, R: 8, tiles: [[0, 0, 0, 5], [4, 0, 0, 5]], gone: [], tray: [], stack: [] };
   const freeTile = () => p.evaluate(() => document.querySelector('#bangBoard .tile:not(.gone):not(.blocked)').click());

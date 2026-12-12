@@ -171,25 +171,41 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
   background: #f3ede2d9; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: result-fade .3s both; }
 .result[hidden] { display: none; }
 .result-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-/* リボン（形は ui.ts の SVG）。色だけここで決める */
-.result h2 { margin: 0 0 6px; width: min(340px, 92vw); line-height: 0; animation: result-pop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+/* リボン（形は ui.ts の SVG）
+   1. 帯が真ん中から両端へ伸び、伸び切ったところで行き過ぎて、ゴムのように戻って落ち着く
+   2. 伸び切るころに、尾が後ろから出てくる
+   3. その間に文字が1文字ずつポンと出てくる（文字は弾ませず、帯の伸び縮みにもつられない） */
+.result h2 { margin: 0 0 4px; width: min(360px, 94vw); line-height: 0; }
 .result h2 svg { width: 100%; height: auto; overflow: visible; }
-.rb-band { fill: var(--accent); }
-.rb-shade { fill: #b5563d; }
-.rb-tail { fill: #d0694a; }
+.rb-body { transform-box: view-box; transform-origin: 50% 60%; animation: rb-stretch 1s linear both; }
+.rb-band { fill: var(--accent); clip-path: inset(0 50% 0 50%); animation: rb-unroll .45s cubic-bezier(.2, .8, .3, 1) .05s forwards; }
+.rb-end { fill: #d0694a; }
 .rb-fold { fill: #8f3f2a; }
-.result h2 text { fill: #fff; font-size: 32px; font-weight: 900; letter-spacing: .06em; paint-order: stroke; stroke: #0000001f; stroke-width: 4px; }
+.rb-tail { transform-box: fill-box; opacity: 0; animation: rb-tail .3s ease-out .4s forwards; }
+.rb-tail.l { transform-origin: right center; } .rb-tail.r { transform-origin: left center; }
+.rb-ch { fill: #fff; font-weight: 900; transform-box: fill-box; transform-origin: 50% 80%; scale: 0;
+  animation: rb-pop .25s cubic-bezier(.2, .9, .3, 1) calc(.2s + var(--i) * .13s) forwards; }
+@keyframes rb-unroll { to { clip-path: inset(0 0 0 0); } }
+@keyframes rb-tail { from { opacity: 0; scale: .2 1; } to { opacity: 1; scale: 1 1; } }
+@keyframes rb-stretch {
+  0% { scale: .8 1; animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+  45% { scale: 1.14 1; animation-timing-function: ease-in-out; }
+  62% { scale: .95 1; animation-timing-function: ease-in-out; }
+  78% { scale: 1.03 1; animation-timing-function: ease-in-out; }
+  100% { scale: 1 1; } }
+@keyframes rb-pop { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
 .result .line { padding: 6px 18px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0001; font-size: 17px; font-weight: 800;
-  animation: result-rise .4s calc(.35s + var(--i) * .15s) both; }
-.result-btns { display: flex; gap: 8px; width: 100%; max-width: 420px; animation: result-up .4s .55s both; }
+  animation: result-rise .4s calc(.5s + var(--n) * .13s + var(--i) * .15s) both; } /* 文字が出そろってから */
+.result-btns { display: flex; gap: 8px; width: 100%; max-width: 420px; animation: result-up .4s calc(.6s + var(--n) * .13s) both; }
 .result-btns button { flex: 1; padding: 14px; font-size: 16px; }
-.result.lose h2 { animation: result-fade .6s both; } /* 失敗は灰色のリボンで、弾ませず静かに */
+/* 失敗：灰色。行き過ぎも弾みもなく、静かに伸びて文字は順に浮かぶだけ */
+.result.lose .rb-body { animation: none; }
 .result.lose .rb-band { fill: #7d7484; }
-.result.lose .rb-shade { fill: #5a5260; }
-.result.lose .rb-tail { fill: #8e8696; }
+.result.lose .rb-end { fill: #8e8696; }
 .result.lose .rb-fold { fill: #4a4350; }
+.result.lose .rb-ch { scale: 1; opacity: 0; animation: rb-show .4s ease-out calc(.3s + var(--i) * .1s) forwards; }
+@keyframes rb-show { to { opacity: 1; } }
 @keyframes result-fade { from { opacity: 0; } }
-@keyframes result-pop { from { scale: .3; opacity: 0; } }
 @keyframes result-rise { from { translate: 0 10px; opacity: 0; } }
 @keyframes result-up { from { translate: 0 40px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .result, .result * { animation: none !important; } }

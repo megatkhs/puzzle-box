@@ -14,7 +14,7 @@ const assert = require('assert');
   const put = async i => { await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.waitForTimeout(600); };
   const lives = () => p.evaluate(() => [...document.querySelectorAll('#distLives i')].map(e => e.classList.contains('lost') ? '♡' : '♥').join(''));
   const cell = i => p.evaluate(i => { const e = document.querySelectorAll('#distBoard .cell')[i]; return (e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.'); }, i);
-  const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : document.querySelector('#resultBody').innerText);
+  const msg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : [document.querySelector('#result h2').getAttribute('aria-label'), ...[...document.querySelectorAll('#result .line')].map(e => e.textContent)].join('\n'));
 
   assert.strictEqual(await lives(), '♥♥♥');
   await put(0 * 8 + sol[0]); assert.strictEqual(await cell(sol[0]), 'P'); assert.strictEqual(await lives(), '♥♥♥');

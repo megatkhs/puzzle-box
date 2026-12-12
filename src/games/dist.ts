@@ -2,7 +2,7 @@ import smileUrl from '../assets/face-smile.png';
 import closeUrl from '../assets/face-close.png';
 import { rnd, range, distGenerate } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
+import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
 
 // ── ソーシャルディスタンス（各行・列・色に1人、斜めも隣接禁止） ──
 // やわらかめの10色。色の系統がかぶらないように並べてある
@@ -103,7 +103,7 @@ export const Dist: Game = (() => {
       const c = streak.won('dist');
       const got = items.claim();
       wave(); // 盤面が波打つ。結果は波が動き出してすぐ重ねる（波は裏で最後まで続く）
-      setTimeout(() => result(true, 'クリア！', ['みんな距離を保てた！', `${c}連勝`, got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), 250);
+      setTimeout(() => result(true, praise(), ['みんな距離を保てた！', `${c}連勝`, got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), 250);
     }
     return won;
   }

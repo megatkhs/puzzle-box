@@ -8,7 +8,7 @@ const assert = require('assert');
   const reopen = async () => { await p.goto('about:blank'); await p.goto(U); };
   const menu = id => p.textContent(`#menu [data-go=${id}] .streak`);
   const head = id => p.textContent(`#${id} .streak`);
-  const dlg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : document.querySelector('#resultBody').innerText);
+  const dlg = () => p.evaluate(() => document.querySelector('#dlg').open ? document.querySelector('#dlgMsg').textContent : document.querySelector('#result').hidden ? null : [document.querySelector('#result h2').getAttribute('aria-label'), ...[...document.querySelectorAll('#result .line')].map(e => e.textContent)].join('\n'));
   const winDist = async () => { for (let i = 0; i < 12 && !(await dlg()); i++) { await p.click('#distHint'); await p.waitForTimeout(400); } return dlg(); };
 
   await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')), localStorage.setItem('puzzle-box:items:dist', JSON.stringify({ n: { hint: 999 } })))); await reopen(); // ヒントで解くので多めに持たせる
@@ -46,7 +46,7 @@ const assert = require('assert');
   for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`);
   await p.waitForTimeout(400);
   const res = await dlg(); console.log('bang:', res);
-  assert.match(res, /クリア！[\s\S]*1連勝/);
+  assert.match(res, /\n1連勝/); // 見出しはほめ言葉（毎回変わる）
   // 盤面の保存形式を v2 に上げた想定：v1 の盤面だけ消しても連勝は残る
   await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('puzzle-box:v1:')).forEach(k => localStorage.removeItem(k)));
   await reopen();
