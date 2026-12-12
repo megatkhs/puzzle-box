@@ -104,18 +104,22 @@ export function bangLevel(lv: number) {
   };
 }
 
+export const BANG_MIN_TILES = 30; // 運悪く少なすぎる盤面になったら作り直す
 export function bangLayout(lv: number): { tiles: Tile[]; C: number; R: number } {
-  const { C, R, layers } = bangLevel(lv), tiles: Tile[] = [];
-  for (let z = 0; z < layers; z++) {
-    const o = z % 2, p = .95 - z * .04;
-    for (let j = 0; j < R - o; j++) for (let i = 0; i < Math.ceil((C - o) / 2); i++) {
-      if (Math.random() > p) continue;
-      const xs = new Set([i, C - o - 1 - i]); // 左右対称
-      for (const ii of xs) tiles.push({ x: ii * 2 + o, y: j * 2 + o, z, k: -1 });
+  const { C, R, layers } = bangLevel(lv);
+  for (;;) {
+    const tiles: Tile[] = [];
+    for (let z = 0; z < layers; z++) {
+      const o = z % 2, p = .95 - z * .04;
+      for (let j = 0; j < R - o; j++) for (let i = 0; i < Math.ceil((C - o) / 2); i++) {
+        if (Math.random() > p) continue;
+        const xs = new Set([i, C - o - 1 - i]); // 左右対称
+        for (const ii of xs) tiles.push({ x: ii * 2 + o, y: j * 2 + o, z, k: -1 });
+      }
     }
+    tiles.length -= tiles.length % MATCH;
+    if (tiles.length >= BANG_MIN_TILES) return { tiles, C, R };
   }
-  tiles.length -= tiles.length % MATCH;
-  return { tiles, C, R };
 }
 
 // 先に「取る順番」をひとつ決め、その順で取ればトレイに hold 枚までためるだけで解けるように絵柄を割り当てる。
