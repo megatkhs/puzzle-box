@@ -39,9 +39,12 @@ button:active { transform: translateY(2px); box-shadow: none; }
 /* ソーシャルディスタンス */
 #distBoard { touch-action: none; /* なぞってもスクロールしない */ display: grid;
   grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); /* 中身で行・列の幅を変えない */
-  gap: 3px; padding: 6px; width: min(100%, 100cqh); aspect-ratio: 1; box-sizing: border-box;
+  gap: 3px; padding: 6px; width: min(100%, calc(100cqh - 34px)); aspect-ratio: 1; box-sizing: border-box;
   background: #fff; border-radius: 16px; box-shadow: 0 2px 0 #d8cfbf; container-type: inline-size; }
-#dist .stage { container-type: size; }
+#dist .stage { container-type: size; flex-direction: column; }
+/* 盤面のすぐ上の行：左にハート、右にごほうびの帯（盤面と同じ幅。帯が出ても盤面の大きさは変わらない） */
+#dist .above { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: min(100%, calc(100cqh - 34px)); height: 28px; margin-bottom: 6px; }
+#dist .reward { position: static; transform: none; padding: 4px 10px; font-size: 12px; }
 /* 1マス1枚のパネル。色は --c（領域の色）、下に同じ色の濃い影 */
 .cell { display: flex; align-items: center; justify-content: center; line-height: 1; border-radius: 22%;
   padding-bottom: 3px; /* 下の影の分だけ中身を上げて、見える面の真ん中に置く */
@@ -143,11 +146,10 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .reward { position: absolute; top: 4px; left: 50%; z-index: 5000; transform: translateX(-50%); white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: #fff; color: var(--accent); font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 #0002; pointer-events: none; }
 .reward[hidden] { display: none; }
 .reward.get { animation: reward-in .7s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes reward-in { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 60% { transform: translateX(-50%) scale(1.15); opacity: 1; } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes reward-in { 0% { scale: .3; opacity: 0; } 60% { scale: 1.15; opacity: 1; } 100% { scale: 1; } } /* scale だけ動かすので、置き方（transform）に関係なく使える */
 
 /* ミスの残り（ハート） */
-.title .sub { display: flex; align-items: center; gap: 6px; } /* 見出しの下の行：ハートと連勝 */
 .lives { flex: none; line-height: 1; }
-.lives i { font-style: normal; color: #e0554a; font-size: 13px; }
+.lives i { font-style: normal; color: #e0554a; font-size: 20px; margin-right: 2px; }
 .lives i.lost { color: #0002; }
 .lives.hit { animation: no .3s; }
