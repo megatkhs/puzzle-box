@@ -123,6 +123,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 /* 設定シート */
 .setting { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #0001; font-weight: 700; }
 .setting > div:first-child { flex: 1; }
+.setting .scope { display: table; font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 6px; padding: 0 6px; margin-bottom: 4px; }
 .setting small { display: block; font-size: 12px; font-weight: 400; opacity: .65; margin-top: 2px; line-height: 1.5; }
 .seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px; }
 .seg button { padding: 8px 14px; background: none; box-shadow: none; font-size: 14px; opacity: .55; }
