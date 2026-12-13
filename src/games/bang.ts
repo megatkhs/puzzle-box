@@ -7,7 +7,7 @@ import { faceUrl, giftEl, ITEM_ICON, praise, result, goHome, confirmNew, $, div,
 const CHEST_BIG = CHEST_SVG.replace('<svg ', '<svg class="chest-big" aria-hidden="true" ');
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
-type BangTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
+type BangTile = Tile & { el: HTMLDivElement; alive: boolean };
 export const Bang: Game = (() => {
   const el = $('#bangBoard'), trayEl = $('#tray');
   const TRAY = 4;
@@ -32,7 +32,7 @@ export const Bang: Game = (() => {
     if (got && !calm()) lootEl.children[got === 'chest' ? 0 : 1].animate([{ scale: 1.8 }, { scale: 1 }], { duration: 450, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
   }
   showLoot();
-  let openUntil = 0; // 開封の演出が終わる時刻（クリアの結果はそのあとに出す）
+  let openUntil = 0, fxUntil = 0; // 開封の演出・BANG の演出が終わる時刻（クリアの結果はそのあとに出す）
   function gain(k: 'chest' | 'key') {
     loot[k]++; treasures.save('bang', loot); showLoot(k);
     if (!loot.chest || !loot.key) return;
@@ -101,7 +101,7 @@ export const Bang: Game = (() => {
   });
   function setup(ts: Tile[], c: number, r: number) {
     C = c; R = r;
-    tiles = ts.map(t => Object.assign(t, { el: div('tile'), alive: true, pop: false }));
+    tiles = ts.map(t => Object.assign(t, { el: div('tile'), alive: true }));
     maxZ = Math.max(...tiles.map(t => t.z));
     tray = []; stack = []; busy = false; combo = 0;
   }
@@ -145,7 +145,7 @@ export const Bang: Game = (() => {
     cb.dataset.n = String(combo);
     cb.innerHTML = `<b>${combo}</b><small>COMBO</small>`;
     if (was !== undefined && Number(was) < combo && !calm()) cb.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
-    // そろったパイが消える演出中（busy）は保存しない。演出のあとの update で保存される
+    // 満杯の案内を待っている間（busy）は保存しない
     if (!busy) store.save('bang', {
       C, R, tiles: packTiles(tiles),
       gone: indexes(tiles, tiles.filter(t => !t.alive)),
@@ -161,8 +161,9 @@ export const Bang: Game = (() => {
       if (!calm()) [...trayEl.children].forEach((e, i) => e.animate(
         [{ transform: 'none' }, { transform: 'translateY(-45%) scale(1.15)', background: '#e07a5f55', offset: .35 }, { transform: 'translateY(6%) scale(.97)', offset: .65 }, { transform: 'none' }],
         { duration: 550, delay: i * 70, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
-      setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : ''], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]),
-        Math.max(calm() ? 0 : 650, openUntil - Date.now())); // 宝箱を開けている最中なら、見終わってから
+      // 最後の BANG や宝箱の開封を見終わってから結果を出す（開封は BANG のあとで始まるので、出す直前に確かめ直す）
+      const show = () => { const wait = Math.max(fxUntil, openUntil) - Date.now(); if (wait > 0) return void setTimeout(show, wait); result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : ''], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]); };
+      setTimeout(show, calm() ? 0 : 650);
     }
     else if (tray.length >= TRAY) {
       buzz('error');
@@ -193,55 +194,71 @@ export const Bang: Game = (() => {
     tray.splice(last < 0 ? tray.length : last + 1, 0, t);
     stack.push(t);
     const same = tray.filter(x => x.k === t.k);
-    const done = same.length >= MATCH;
-    if (done) { same.forEach(x => x.pop = true); busy = true; } // ぶつかって消えるまでは保存も操作もしない
-    update(); fly(from, t);
-    if (!done) {
+    if (same.length < MATCH) {
+      update(); fly(from, t);
       buzz(TAP);
       if (tray.length < TRAY) return check();
       busy = true; return void setTimeout(() => { busy = false; check(); }, calm() ? 0 : FLY); // 満杯の案内は飛び終わってから
     }
+    // そろった：2枚は盤面の状態からすぐ消して、次の操作を待たせない。飛んでぶつかる演出は、見た目だけの写し（ghost）で見せる
+    update(); // いったんトレイに入れた形で描き、2枚の写しを作る（取った牌は、着地する位置に置いてから飛ばす）
+    const ghosts = calm() ? [] : same.map(x => ghost(trayEls.get(x)!));
+    tray = tray.filter(x => !same.includes(x));
+    stack = stack.filter(x => !same.includes(x));
     combo++;
-    const gotChest = t.k === CHEST, gotKey = t.k === KEY;
+    update(); fly(from); // 残ったトレイの牌は詰める
+    if (ghosts.length) flyEl(ghosts[same.indexOf(t)], from.get(t)!, true);
+    fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
+    const n = combo, gotChest = t.k === CHEST, gotKey = t.k === KEY;
     const gift = [gotChest ? '🎉 宝箱ゲット！' : '', gotKey ? '🗝️ 鍵ゲット！' : ''].filter(Boolean).join(' ');
     setTimeout(() => {
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
-      buzz(combo >= 10 ? [60, 30, 60, 30, 60, 30, 120] : combo >= 6 ? [50, 30, 50, 30, 80] : combo >= 3 ? [40, 30, 60] : THUD);
-      bang(same.map(x => trayEls.get(x)!), combo, gift);
+      buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
+      bang(ghosts, n, gift);
       setTimeout(() => {
+        for (const g of ghosts) g.remove();
         if (gotChest) gain('chest');
         if (gotKey) gain('key');
-        tray = tray.filter(x => !x.pop);
-        stack = stack.filter(x => !x.pop);
-        same.forEach(x => x.pop = false);
-        busy = false; update(); check();
       }, calm() ? 0 : HIT);
     }, calm() ? 0 : FLY);
+    check();
   }
-  function fly(from: Map<BangTile, DOMRect>, picked: BangTile) {
+  // トレイの牌の写し。画面上の同じ位置・大きさで body に置く（トレイを描き直しても消えない）
+  function ghost(e: HTMLElement) {
+    const r = e.getBoundingClientRect(), g = e.cloneNode(true) as HTMLElement;
+    g.classList.add('ghost');
+    // 絵柄（--face）は要素に直接ついているので、上書きせずに足す
+    for (const [k, v] of Object.entries({ left: r.left, top: r.top, '--tw': r.width, '--th': r.height })) g.style.setProperty(k, v + 'px');
+    document.body.append(g);
+    return g;
+  }
+  // 動かす前の位置から今の位置へ動かす（FLIP）。トレイに今ある牌のうち、前の位置を覚えているものだけ
+  function fly(from: Map<BangTile, DOMRect>, picked?: BangTile) {
     if (calm()) return;
-    for (const [t, e] of trayEls) {
-      const a = from.get(t); if (!a) continue;
-      // 拡大縮小は要素の中心を軸にかかるので、ずらす量も中心どうしの差で測る（左上の差だと、大きさが違う分だけずれて見える）
-      const b = e.getBoundingClientRect(), dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2, s = a.width / b.width;
-      if (Math.abs(dx) + Math.abs(dy) < 1) continue;
-      const lift = t === picked ? Math.min(60, Math.abs(dy) * .4) : 0; // 盤面から飛ぶ牌は弧を描く
-      e.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
-        { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(s + 1.15) / 2})`, offset: .5 },
-        { transform: 'none' },
-      ], { duration: FLY, easing: 'ease-out' });
-    }
+    for (const [t, e] of trayEls) { const a = from.get(t); if (a) flyEl(e, a, t === picked); }
+  }
+  function flyEl(e: HTMLElement, a: DOMRect, arc: boolean) {
+    // 拡大縮小は要素の中心を軸にかかるので、ずらす量も中心どうしの差で測る（左上の差だと、大きさが違う分だけずれて見える）
+    const b = e.getBoundingClientRect(), dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2, s = a.width / b.width;
+    if (Math.abs(dx) + Math.abs(dy) < 1) return;
+    const lift = arc ? Math.min(60, Math.abs(dy) * .4) : 0; // 盤面から飛ぶ牌は弧を描く
+    e.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+      { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(s + 1.15) / 2})`, offset: .5 },
+      { transform: 'none' },
+    ], { duration: FLY, easing: 'ease-out' });
   }
   // そろった牌が寄ってぶつかり、BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
   function bang(els: HTMLElement[], n: number, gift: string) {
     if (calm() || !els.length) return;
     const rs = els.map(e => e.getBoundingClientRect());
-    const x = rs.reduce((n, r) => n + r.left + r.width / 2, 0) / rs.length, y = rs[0].top + rs[0].height / 2;
+    // トレイの少し上でぶつける（トレイにはもう次の牌が入ってくるので、重ならないように）
+    const up = rs[0].height * .9;
+    const x = rs.reduce((n, r) => n + r.left + r.width / 2, 0) / rs.length, y = rs[0].top + rs[0].height / 2 - up;
     els.forEach((e, i) => e.animate([
       { transform: 'none' },
-      { transform: `translateX(${x - rs[i].left - rs[i].width / 2}px) scale(1.1)`, offset: .55 },
-      { transform: `translateX(${x - rs[i].left - rs[i].width / 2}px) scale(1.5)`, opacity: 0 },
+      { transform: `translate(${x - rs[i].left - rs[i].width / 2}px, ${-up}px) scale(1.1)`, offset: .55 },
+      { transform: `translate(${x - rs[i].left - rs[i].width / 2}px, ${-up}px) scale(1.5)`, opacity: 0 },
     ], { duration: HIT, easing: 'ease-in', fill: 'forwards' }));
     const fx = div('bang-fx'), c = Math.min(n, 10), sparks = 10 + c * 2;
     fx.classList.add(n >= 10 ? 'c10' : n >= 6 ? 'c6' : n >= 3 ? 'c3' : 'c1');

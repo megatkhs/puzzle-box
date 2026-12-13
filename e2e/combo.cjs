@@ -27,5 +27,13 @@ const assert = require('assert');
   await pair(1, 2);
   assert.deepStrictEqual(await loot(), { chest: 0, key: 0 }); assert.strictEqual(await undo(), '4'); assert(await p.isVisible('.open-fx'));
   console.log('鍵パイで鍵 → 宝箱が開いて 1手戻す +1 OK');
+  // BANG の演出中でも、すぐ次の牌を取れる（待たされない）
+  await open({ ...base, tiles: [[0, 0, 0, 5], [4, 0, 0, 5], [0, 4, 0, 7], [4, 4, 0, 7]] });
+  await p.evaluate(async () => {
+    const t = n => document.querySelector(`#bangBoard .tile:nth-child(${n})`);
+    t(1).click(); await new Promise(r => setTimeout(r, 250)); t(2).click(); await new Promise(r => setTimeout(r, 50)); t(3).click();
+  });
+  assert.strictEqual(await p.locator('#tray .tile').count(), 1); assert(await p.locator('#bangBoard .tile:nth-child(3)').evaluate(e => e.classList.contains('gone')));
+  console.log('BANG の直後（50ms）に次の牌を取れる OK');
   assert.deepStrictEqual(errs, []); await b.close();
 })();
