@@ -31,21 +31,13 @@ const assert = require('assert');
   await freeTile(); await p.click('#bangNew'); console.log('確認:', (await msg()).replace(/\n/g, ' / '));
   await p.click(':is(#dlgBtns, #resultBtns) button:not(.primary) >> visible=true'); assert.strictEqual(await p.locator('#bangBoard .tile.gone').count(), 1);
 
-  // 2連勝中なら、次の盤面の始まりに帯が出て、クリアでもらえる
-  await set('streak:bang', { cur: 2, best: 2, playing: false }); await set('v1:bang', twoTiles); await set('items:bang', { n: { undo: 0, shuffle: 0 }, plan: ['undo'], turn: 0 }); // 1回目のごほうびは 1手戻す
-  await reopen(); await p.click('[data-go=bang]');
-  console.log('帯:', await chip('bang')); assert.match(await chip('bang'), /1手戻す \+1/);
+  // 雀牌BANGには連勝のごほうびがない（2連勝中でも帯は出ず、クリアしても増えない）
+  await set('streak:bang', { cur: 2, best: 2, playing: false }); await set('v1:bang', twoTiles); await set('items:bang', { n: { undo: 0, shuffle: 0 }, plan: ['undo'], turn: 0 }); // 以前の版の予定は取り消される
+  await reopen(); await p.click('[data-go=bang]'); assert.strictEqual(await chip('bang'), null);
   for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`);
-  await p.waitForTimeout(1500); const m = await msg(); console.log('クリア:', m.replace(/\n/g, ' / ')); assert.match(m, /3連勝[\s\S]*1手戻す \+1 ゲット！/);
-  assert.strictEqual(await count('bangUndo'), '1'); assert.strictEqual(await chip('bang'), null);
+  await p.waitForTimeout(1500); const m = await msg(); console.log('クリア:', m.replace(/\n/g, ' / ')); assert.match(m, /3連勝/); assert.doesNotMatch(m, /ゲット/);
+  assert.strictEqual(await count('bangUndo'), '0');
   await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true');
-  // 3連勝のあと（次は4連勝目）は帯なし
-  assert.strictEqual(await chip('bang'), null);
-  // 5連勝中 → 次の盤面に帯。交互なので今度は シャッフル（たまに両方）
-  await set('streak:bang', { cur: 5, best: 5, playing: false }); await p.evaluate(() => localStorage.removeItem('puzzle-box:v1:bang'));
-  await reopen(); await p.click('[data-go=bang]'); const c2 = await chip('bang'); console.log('次の帯:', c2); assert.match(c2, /シャッフル \+1/);
-  // 開き直しても同じ帯
-  await reopen(); await p.click('[data-go=bang]'); assert.strictEqual(await chip('bang'), c2);
 
   // 1手戻すがないままトレイが満杯 → 敗退（連勝が途切れ、レベルが下がる）
   await set('streak:bang', { cur: 4, best: 5, playing: true }); await set('level:bang', 5); await set('items:bang', { n: { undo: 0, shuffle: 0 }, plan: null, turn: 1 });

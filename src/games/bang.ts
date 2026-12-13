@@ -21,9 +21,9 @@ export const Bang: Game = (() => {
   let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
   // コンボ：そろえるたびに +1、取れない牌をタップしたら 0。盤面ごとに 0 から
   let combo = 0;
-  // 宝箱チャレンジ：新しい盤面の約 1/3 で発生。ペアの 9 割のコンボに届いたら宝箱を1つ
+  // 宝箱チャレンジ：新しい盤面の約 1/5 で発生。ペアの 9 割のコンボに届いたら宝箱を1つ
   // done は 0 挑戦中・1 成功・-1 失敗（残りを全部そろえても届かなくなった）
-  const CHEST_RATE = 1 / 3, CHEST_SHARE = .9;
+  const CHEST_RATE = 1 / 5, CHEST_SHARE = .9;
   type Chest = { need: number; done: 0 | 1 | -1 } | null;
   let chest: Chest = null;
   const chestEl = $('#bangChest');
@@ -38,8 +38,8 @@ export const Bang: Game = (() => {
   }
 
   // 宝箱と鍵：盤面をまたいでためておける（連勝が途切れても消えない）。1つずつそろうと開いて、お助けアイテムが1個出る
-  // 鍵は、約 1/3 の盤面に混ざる鍵パイ（1組）をそろえるともらえる
-  const KEY_RATE = 1 / 3;
+  // 鍵は、約 1/5 の盤面に混ざる鍵パイ（1組）をそろえるともらえる
+  const KEY_RATE = 1 / 5;
   const treasures = kv('puzzle-box:treasure:');
   const loot = { chest: 0, key: 0, ...treasures.load<{ chest: number; key: number }>('bang') };
   const lootEl = $('#bangTreasure');
@@ -79,9 +79,9 @@ export const Bang: Game = (() => {
   }
   setLv(levels.load<number>('bang') ?? 1);
 
-  // お助けアイテム：ごほうびは 1手戻す と シャッフル を交互に、たまに両方
-  const items = makeItems('bang', { undo: '1手戻す', shuffle: 'シャッフル' },
-    turn => Math.random() < .25 ? ['undo', 'shuffle'] : [turn % 2 ? 'shuffle' : 'undo']);
+  // お助けアイテム：連勝のごほうびはなし（たまりすぎるので）。増えるのは宝箱を開けたときだけ
+  const items = makeItems('bang', { undo: '1手戻す', shuffle: 'シャッフル' }, () => []);
+  items.drop(); // 以前の版で決めてあった連勝のごほうびは取り消す
   // 負け（動かした盤面を捨てた・満杯で1手戻せない）：連勝が途切れ、レベルが1つ下がる。2回目以降は何もしない
   function lose() {
     if (!streak.get('bang').playing) return;
@@ -98,7 +98,6 @@ export const Bang: Game = (() => {
     chest = Math.random() < CHEST_RATE ? { need: Math.max(2, Math.ceil(tiles.length / MATCH * CHEST_SHARE)), done: 0 } : null;
     mount(); showChest(true);
     deal();
-    items.plan();
   }
   // 新しい盤面：下の段から順に、牌が上から落ちてきて積まれる
   function deal() {
@@ -174,12 +173,11 @@ export const Bang: Game = (() => {
       store.clear('bang'); buzz(CLEAR);
       const c = streak.won('bang'), up = lv < BANG_MAX_LV;
       setLv(lv + 1);
-      const got = items.claim();
       // トレイのマスが左から順に跳ねる波のあとで、結果を出す
       if (!calm()) [...trayEl.children].forEach((e, i) => e.animate(
         [{ transform: 'none' }, { transform: 'translateY(-45%) scale(1.15)', background: '#e07a5f55', offset: .35 }, { transform: 'translateY(6%) scale(.97)', offset: .65 }, { transform: 'none' }],
         { duration: 550, delay: i * 70, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
-      setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : '', got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]),
+      setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : ''], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]),
         Math.max(calm() ? 0 : 650, openUntil - Date.now())); // 宝箱を開けている最中なら、見終わってから
     }
     else if (tray.length >= TRAY) {
