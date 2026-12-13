@@ -175,13 +175,42 @@ dialog.sheet { margin: auto auto 0; width: 100%; max-width: 520px; min-width: 0;
 @keyframes up { from { transform: translateY(100%); } }
 .pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .pages::-webkit-scrollbar { display: none; }
-.page { flex: 0 0 100%; scroll-snap-align: center; padding: 0 22px; box-sizing: border-box; }
+.page { flex: 0 0 100%; scroll-snap-align: center; padding: 0 22px; box-sizing: border-box; display: flex; flex-direction: column; } /* ページの高さはいちばん長いページにそろう */
 .page h3 { margin: 0 0 6px; font-size: 19px; }
 dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 0 14px; }
-.demo { display: flex; gap: 16px; justify-content: center; align-items: flex-end; flex-wrap: wrap; min-height: 150px;
-  padding: 14px; background: var(--bg); border-radius: 14px; --tw: 40px; --th: 50px; }
-.demo-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.cap { font-size: 12px; font-weight: 700; }
+/* デモ：どのページでも下にそろえて、同じ大きさで置く。中身は help.ts が動かす */
+.demo { position: relative; margin-top: auto; height: 210px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; justify-content: center; align-items: center;
+  padding: 14px; box-sizing: border-box; background: var(--bg); border-radius: 14px; --tw: 40px; --th: 50px; }
+.demo-row { display: flex; gap: 12px; align-items: center; justify-content: center; }
+.demo-row.tight { gap: 0; }
+.spot { width: var(--tw); height: var(--th); }
+.demo-stack { position: relative; width: calc(var(--tw) + 5px); height: calc(var(--th) + 5px); }
+.demo-stack .tile:first-child { left: 5px; top: 5px; }
+.demo-stack .tile:last-child { left: 0; top: 0; }
+.finger { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; z-index: 10; pointer-events: none;
+  background: #ffffffb0; box-shadow: 0 0 0 2px #3b3346a0, 0 3px 8px #0003; transition: translate .4s ease-in-out; }
+.demo-bang, .demo-label, .demo-pts { position: absolute; z-index: 9; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; font-weight: 900; text-align: center;
+  text-shadow: 0 2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 -2px 0 #fff; }
+.demo-bang { font-size: 26px; font-style: italic; color: var(--accent); }
+.demo-label { font-size: 15px; color: #e0554a; }
+.demo-pts { font-size: 18px; color: var(--accent); }
+.demo-pts small { display: block; font-size: 11px; color: var(--ink); }
+.demo-score { width: 64px; display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--ink); }
+.demo-score b { font-size: 28px; font-weight: 900; }
+.demo-score small { font-size: 9px; font-weight: 900; opacity: .7; letter-spacing: .06em; }
+.demo-score span { margin-top: 4px; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.demo-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 58px; height: 58px; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #0002; font-size: 10px; font-weight: 900; }
+.demo-btn img { width: 26px; height: 26px; }
+.demo-btn b { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 11px; display: grid; place-items: center; }
+.demo-pills { display: flex; flex-direction: column; gap: 5px; }
+.demo-pill { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; font-weight: 800; }
+.demo-pill img { width: 18px; height: 18px; }
+.demo-gift { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: #f3ede2e0; }
+.demo-gift .gift { --get-at: .3s; }
+.demo .score-card { animation-delay: .2s; }
+.demo .score-card .new { animation-delay: .8s; }
+.demo-lv { padding: 6px 18px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0001; font-size: 15px; font-weight: 800; animation: result-rise .4s 1.1s both; }
+.demo .lives { height: 26px; }
 .mini { display: grid; gap: 3px; padding: 5px; background: #fff; border-radius: 12px; }
 .mini .cell { width: 30px; height: 30px; border-radius: 8px; }
 .mini .cell.tip { box-shadow: inset 0 0 0 2px #e03030; } /* Tips：このコツで×にできるマス */

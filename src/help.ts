@@ -1,75 +1,316 @@
 import smileUrl from './assets/face-smile.png';
 import closeUrl from './assets/face-close.png';
 import { range } from './gen.ts';
-import { $, div, kv, tileEl } from './ui.ts';
+import { $, div, kv, tileEl, giftEl, faceUrl, ITEM_ICON } from './ui.ts';
 import { DIST_COLORS, X_SVG } from './games/dist.ts';
 
 // ── 遊び方（初回は自動で、？ボタンでいつでも出す） ──
+// 1ページ・1つの話題。短い説明の下に、そのページの内容を実際の操作のように見せる図（デモ）を置き、開いているページのデモだけをループ再生する
 export const Help = (() => {
   const dlg = $<HTMLDialogElement>('#help'), pages = $('#helpPages'), dots = $('#helpDots');
   const prev = $('#helpPrev'), next = $('#helpNext');
   const seen = kv('puzzle-box:seen:');
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const h = (cls: string, ...kids: (Node | string)[]) => { const e = div(cls); e.append(...kids); return e; };
-  const item = (cap: string, ...nodes: Node[]) => h('demo-item', ...nodes, h('cap', cap));
-  const faceImg = (src: string) => `<img src="${src}" alt="">`;
+  const img = (src: string) => `<img src="${src}" alt="">`;
 
-  // 説明用の小さな盤面。marks[マス] = x / p（人）/ bad（ルール違反の人）/ tip（Tips で「×にできる」と示すマス）
-  type Mark = 'x' | 'p' | 'bad' | 'tip';
-  function mini(cols: number, reg: number[], marks: Record<number, Mark>) {
+  // ── デモの仕組み ──
+  // scene(build)：build が図を組み立てて、動かし方（play）を返す。ループのたびに組み立て直すので、毎回同じ所から始まる
+  type Wait = (ms: number) => Promise<void>;
+  type Play = (w: Wait) => Promise<void>;
+  interface Demo { el: HTMLElement; play(w: Wait): Promise<void> }
+  function scene(build: (root: HTMLElement) => Play | void, style = ''): Demo {
+    const el = div('demo');
+    el.style.cssText = style;
+    const reset = () => { el.replaceChildren(); return build(el); };
+    reset();
+    return { el, play: async w => { const go = reset(); if (go) await go(w); } };
+  }
+  let ctl: AbortController | null = null, demos: (Demo | null)[] = [];
+  function run(i: number) {
+    ctl?.abort();
+    const d = demos[i]; if (!d || !dlg.open) return;
+    const c = ctl = new AbortController();
+    const wait: Wait = ms => new Promise((res, rej) => {
+      const t = setTimeout(res, ms);
+      c.signal.addEventListener('abort', () => { clearTimeout(t); rej(new Error('stop')); }, { once: true });
+    });
+    void (async () => {
+      try { do { await d.play(wait); await wait(1200); } while (!calm()); } // 動きを減らす設定なら1回だけ
+      catch { /* ページを移った・閉じた */ }
+    })();
+  }
+
+  // ── デモの部品 ──
+  const center = (e: Element, root: Element) => {
+    const a = e.getBoundingClientRect(), r = root.getBoundingClientRect();
+    return { x: a.left - r.left + a.width / 2, y: a.top - r.top + a.height / 2 };
+  };
+  // e を dest に移し、元の位置から飛ばす（FLIP。大きさの違いも中心どうしで合わせる）
+  async function moveTo(e: HTMLElement, dest: HTMLElement, ms = 300) {
+    const a = e.getBoundingClientRect(); e.classList.add('flat'); dest.append(e); const b = e.getBoundingClientRect(); // 重なりの中の牌（位置指定）も、移った先では並べて置く
+    await e.animate([
+      { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` },
+      { transform: 'none' },
+    ], { duration: ms, easing: 'ease-out' }).finished;
+  }
+  // 指（丸い印）。対象の上へ動いて、押し込む
+  function finger(root: HTMLElement) {
+    const f = div('finger');
+    root.append(f);
+    f.style.translate = `${root.clientWidth - 30}px ${root.clientHeight - 20}px`;
+    const to = (e: Element) => { const c = center(e, root); f.style.translate = `${c.x}px ${c.y + 6}px`; };
+    return {
+      async tap(e: Element, w: Wait) {
+        to(e); await w(420);
+        f.animate([{ scale: 1 }, { scale: .7 }, { scale: 1 }], { duration: 200 });
+        await w(120);
+      },
+      to, el: f,
+    };
+  }
+  const pop = (e: Element, ms = 300) => e.animate([{ scale: 0, opacity: 0 }, { scale: 1.15, opacity: 1, offset: .6 }, { scale: 1 }], { duration: ms, easing: 'ease-out' }).finished;
+  const shake = (e: Element) => e.animate([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '0' }], { duration: 250 }).finished;
+  // 文字を出して消す（BANG! やボーナスの名前）
+  function label(root: HTMLElement, text: string, x: number, y: number, cls = 'demo-label', ms = 900) {
+    const e = div(cls); e.innerHTML = text;
+    e.style.cssText = `left:${x}px;top:${y}px`;
+    root.append(e);
+    e.animate([{ scale: 0, opacity: 0 }, { scale: 1.2, opacity: 1, offset: .2 }, { scale: 1, opacity: 1, offset: .75 }, { scale: 1, opacity: 0 }], { duration: ms, easing: 'ease-out' }).onfinish = () => e.remove();
+    return e;
+  }
+
+  // 雀牌BANG の部品：パイ・トレイ・パイを置く場所・得点欄
+  const tile = (k: number, ...cls: string[]) => { const e = tileEl(k); e.classList.add('flat', ...cls); return e; };
+  const tray = (ks: number[] = []) => {
+    const slots = range(4).map(i => { const s = div('slot'); if (ks[i] !== undefined) s.append(tile(ks[i])); return s; });
+    return { box: h('traybox', ...slots), slots };
+  };
+  const spots = (ks: number[]) => {
+    const ts = ks.map(k => tile(k));
+    return { row: h('demo-row', ...ts.map(t => h('spot', t))), tiles: ts };
+  };
+  const emptySlot = (t: ReturnType<typeof tray>) => t.slots.find(s => !s.firstChild)!;
+  // そろった2枚が寄ってぶつかり、BANG! が出る
+  async function bang(root: HTMLElement, a: HTMLElement, b: HTMLElement) {
+    const ca = center(a, root), cb = center(b, root), x = (ca.x + cb.x) / 2, y = ca.y + 4;
+    a.animate([{ transform: 'none' }, { transform: `translateX(${x - ca.x}px) scale(1.4)`, opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    await b.animate([{ transform: 'none' }, { transform: `translateX(${x - cb.x}px) scale(1.4)`, opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished;
+    a.remove(); b.remove();
+    label(root, 'BANG!', x, y, 'demo-bang');
+    return { x, y };
+  }
+  // 得点欄（コンボ・得点）。点は BANG の場所から飛んできて、着いたら足す
+  function scoreBox() {
+    const e = h('demo-score'); let combo = 0, score = 0;
+    const draw = () => { e.innerHTML = `<b>${combo}</b><small>COMBO</small><span>${score.toLocaleString('ja-JP')}</span>`; };
+    draw();
+    return {
+      el: e,
+      async add(root: HTMLElement, n: number, at: { x: number; y: number }, bonus = '') {
+        combo++; draw();
+        const p = label(root, (bonus ? `<small>${bonus}</small>` : '') + `+${n}`, at.x, at.y + 30, 'demo-pts', 1100);
+        const to = center(e.querySelector('span')!, root);
+        p.animate([{ translate: '0 0' }, { translate: '0 0', offset: .5 }, { translate: `${to.x - at.x}px ${to.y - at.y - 30}px` }], { duration: 1100, easing: 'ease-in', composite: 'add' });
+        await new Promise(r => setTimeout(r, 1050));
+        score += n; draw(); e.querySelector('span')!.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 300 });
+      },
+    };
+  }
+
+  // ソーシャルディスタンスの部品：小さな盤面
+  function mini(cols: number, reg: number[]) {
     const b = div('mini');
     b.style.gridTemplateColumns = `repeat(${cols}, auto)`;
-    reg.forEach((g, i) => {
-      const c = div('cell'), m = marks[i];
-      c.style.setProperty('--c', DIST_COLORS[g]);
-      if (m === 'x') c.innerHTML = X_SVG;
-      if (m === 'p') c.innerHTML = faceImg(smileUrl);
-      if (m === 'bad') { c.innerHTML = faceImg(closeUrl); c.classList.add('bad'); }
-      if (m === 'tip') { c.innerHTML = X_SVG; c.classList.add('tip'); }
-      b.append(c);
-    });
-    return b;
+    const cells = reg.map(g => { const c = div('cell'); c.style.setProperty('--c', DIST_COLORS[g]); b.append(c); return c; });
+    return { board: b, cells };
   }
+  const put = (c: HTMLElement, what: 'x' | 'p' | 'bad' | 'tip' | '') => {
+    c.classList.toggle('bad', what === 'bad'); c.classList.toggle('tip', what === 'tip');
+    c.innerHTML = what === 'p' ? img(smileUrl) : what === 'bad' ? img(closeUrl) : what === 'x' || what === 'tip' ? X_SVG : '';
+    if (what) void pop(c.firstElementChild ?? c, 250);
+  };
   // 4×4・4色。人は (0,1) (1,3) (2,0) (3,2) に置くと正解
   const REG4 = [0, 0, 0, 1, 2, 0, 1, 1, 2, 2, 3, 1, 2, 3, 3, 3];
-  const tile = (k: number, ...cls: string[]) => { const e = tileEl(k); e.classList.add('flat', ...cls); return e; };
-  const tray = (ks: number[]) => h('traybox', ...range(4).map(i => { const s = div('slot'); if (ks[i] !== undefined) s.append(tile(ks[i])); return s; }));
+  const ANSWER4 = [1, 7, 8, 14];
 
-  interface Page { title: string; text: string; demo?: () => HTMLElement }
+  interface Page { title: string; text: string; demo?: () => Demo }
   const PAGES: Record<string, Page[]> = {
     dist: [
       { title: 'ルール', text: '各行・各列・各色に、1人ずつ置きます。人どうしは、斜めも含めて隣り合ってはいけません。',
-        demo: () => h('demo', item('○ 正解の例', mini(4, REG4, { 1: 'p', 7: 'p', 8: 'p', 14: 'p' }))) },
-      { title: '操作', text: 'タップで×、同じマスを素早く2回タップで人を置きます。指でなぞると×をまとめて塗れて、×からなぞると消せます。ヒントは数に限りがあり、3連勝ごとに1つ増えます。',
-        demo: () => h('demo', item('タップ', mini(1, [3], { 0: 'x' })), item('2回タップ', mini(1, [3], { 0: 'p' })),
-          item('なぞる', mini(4, [3, 3, 3, 3], { 0: 'x', 1: 'x', 2: 'x', 3: 'x' }))) },
-      { title: 'ミス', text: '正解ではない場所に人を置くとミスで、そのマスは×になります。ミスが3回（ハート3つ）で失敗です。人を置く前に、×でしぼり込んでおきましょう。' },
+        demo: () => scene(root => {
+          const m = mini(4, REG4); root.append(m.board);
+          return async w => { for (const i of ANSWER4) { await w(500); put(m.cells[i], 'p'); } await w(1200); };
+        }) },
+      { title: '操作', text: 'タップで×、同じマスをすばやく2回タップで人を置きます。指でなぞると×をまとめて塗れます（×からなぞると消せます）。',
+        demo: () => scene(root => {
+          const m = mini(5, [3, 3, 3, 3, 3]); root.append(m.board); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(m.cells[0], w); put(m.cells[0], 'x');
+            await w(400); await f.tap(m.cells[2], w); await f.tap(m.cells[2], w); put(m.cells[2], 'p');
+            await w(400); f.to(m.cells[3]); await w(420);
+            f.el.style.transition = 'translate .5s linear';
+            put(m.cells[3], 'x'); f.to(m.cells[4]); await w(250); put(m.cells[4], 'x'); await w(300);
+            f.el.style.transition = '';
+            await w(800);
+          };
+        }) },
       { title: 'ルール違反', text: '同じ行・列・色に2人いたり、隣り合っていたりすると、困った顔と赤い枠になります。',
-        demo: () => h('demo', item('✕ 斜めに隣', mini(4, REG4, { 1: 'bad', 6: 'bad' })), item('✕ 同じ行・同じ色', mini(4, REG4, { 0: 'bad', 2: 'bad' }))) },
+        demo: () => scene(root => {
+          const m = mini(4, REG4); root.append(m.board); const f = finger(root);
+          return async w => {
+            await w(300); put(m.cells[1], 'p');
+            await w(500); await f.tap(m.cells[6], w); await f.tap(m.cells[6], w); put(m.cells[6], 'p');
+            await w(300); put(m.cells[1], 'bad'); put(m.cells[6], 'bad'); await w(1500);
+          };
+        }) },
+      { title: 'ミス', text: '正解ではない場所に人を置くとミスで、そのマスは×になります。ミスが3回（ハート3つ）で失敗です。',
+        demo: () => scene(root => {
+          const lives = h('lives'); lives.innerHTML = '<i>♥</i><i>♥</i><i>♥</i><span>ミスあと3回</span>';
+          const m = mini(4, REG4); root.append(lives, m.board); const f = finger(root);
+          return async w => {
+            await w(400); await f.tap(m.cells[0], w); await f.tap(m.cells[0], w); put(m.cells[0], 'p');
+            await w(250); m.cells[0].classList.add('bad'); await w(400); put(m.cells[0], 'x');
+            lives.children[2].classList.add('lost'); lives.querySelector('span')!.textContent = 'ミスあと2回';
+            void lives.animate([{ translate: '-4px' }, { translate: '4px' }, { translate: '0' }], { duration: 300 });
+            await w(1400);
+          };
+        }) },
+      { title: 'ヒント', text: 'ヒントを押すと、正解の場所に1人置いてくれます。数に限りがあり、3連勝ごとに1つ増えます。',
+        demo: () => scene(root => {
+          const m = mini(4, REG4), btn = h('demo-btn'); btn.innerHTML = `${img(ITEM_ICON.hint)}ヒント<b>2</b>`;
+          root.append(h('demo-row', m.board, btn)); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(btn, w); btn.querySelector('b')!.textContent = '1';
+            await w(200); put(m.cells[7], 'p'); await w(1500);
+          };
+        }) },
     ],
     bang: [
-      { title: 'ルール', text: 'パイをタップすると下のトレイに入ります。同じパイが2枚そろうと消えます。全部消せたらクリアで、レベルが1つ上がります（Lv.20まで）。動かした盤面を「新しい盤面」で捨てると1つ下がります。',
-        demo: () => h('demo', item('2枚そろうと消える', tray([33, 33, 4]))) },
-      { title: '気をつけること', text: 'トレイ（4マス）がいっぱいになったら、1手戻すで続けられます。1手戻すとシャッフルは数に限りがあり、宝箱を開けると増えます。1手戻すが残っていなければ負けです。上に重なっているパイや、左右の両方をはさまれたパイは、まだ取れません。Lv.4 までは取れないパイが暗くなりますが、Lv.5 からは自分で見分けます（設定で、ずっと暗くすることもできます）。',
-        demo: () => h('demo', item('✕ 満杯', tray([0, 9, 18, 27])), item('取れない', tile(22, 'blocked'))) },
-      { title: 'コンボと宝箱', text: '続けてそろえるとコンボが伸びます（右上）。取れないパイをタップすると切れます。そろえるたびに「100 × コンボ数」の得点が入るので、つなぐほど高得点。トレイを空にすると 1.5 倍。2手以内にそろえられないピンチになってから、抜け出してそろえると 2 倍のボーナス。クリアすると今日のベストと自己ベストが記録されます。ときどき混ざる宝箱パイをそろえると宝箱、鍵パイをそろえると鍵がもらえます（左上）。宝箱と鍵が1つずつそろうと開いて、お助けアイテムが出てきます。',
-        demo: () => h('demo', item('宝箱パイ', tile(35)), item('鍵パイ', tile(34))) },
+      { title: 'ルール', text: 'パイをタップすると上のトレイに入ります。同じパイが2枚そろうと BANG！で消えます。全部消せたらクリアです。',
+        demo: () => scene(root => {
+          const t = tray(), s = spots([33, 4, 33]); root.append(t.box, s.row); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(s.tiles[0], w); await moveTo(s.tiles[0], emptySlot(t));
+            await w(200); await f.tap(s.tiles[2], w); await moveTo(s.tiles[2], emptySlot(t));
+            await w(100); await bang(root, s.tiles[0], s.tiles[2]); await w(1000);
+          };
+        }) },
+      { title: '取れないパイ', text: '上に重なっているパイや、左右の両方をはさまれたパイは取れません。Lv.4 までは暗く表示されます（設定でずっと暗くもできます）。',
+        demo: () => scene(root => {
+          const t = tray();
+          const under = tileEl(9), top = tileEl(5); under.classList.add('blocked');
+          const stack = h('demo-stack', under, top);
+          const side = [tile(18), tile(27, 'blocked'), tile(22)];
+          root.append(t.box, h('demo-row', stack, h('demo-row tight', ...side)));
+          const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(side[1], w); await shake(side[1]);
+            await w(200); await f.tap(under, w); await shake(under);
+            await w(300); await f.tap(top, w); await moveTo(top, emptySlot(t));
+            under.classList.remove('blocked'); await pop(under, 250); await w(1200);
+          };
+        }) },
+      { title: 'トレイがいっぱい', text: 'トレイの4マスが埋まると負けです。1手戻すが残っていれば、取り消して続けられます。',
+        demo: () => scene(root => {
+          const t = tray([0, 9, 18]), s = spots([27, 5]), btn = h('demo-btn'); btn.innerHTML = `${img(ITEM_ICON.undo)}1手戻す<b>1</b>`;
+          root.append(t.box, h('demo-row', s.row, btn)); const f = finger(root);
+          return async w => {
+            await w(300); const spot = s.tiles[0].parentElement!;
+            await f.tap(s.tiles[0], w); await moveTo(s.tiles[0], emptySlot(t));
+            t.box.animate([{ background: '#e0554a' }, { background: '#e6dcc9' }], { duration: 500, iterations: 2 });
+            label(root, 'いっぱい！', center(t.box, root).x, center(t.box, root).y - 34, 'demo-label', 1000);
+            await w(1100); await f.tap(btn, w); btn.querySelector('b')!.textContent = '0';
+            await moveTo(s.tiles[0], spot); await w(1200);
+          };
+        }) },
+      { title: 'コンボと得点', text: '続けてそろえるとコンボが伸び、そろえるたびに「100 × コンボ数」の得点が入ります。取れないパイをタップすると切れます。',
+        demo: () => scene(root => {
+          const t = tray(), sc = scoreBox(), s = spots([4, 4, 22, 22, 33, 33]);
+          root.append(h('demo-row', t.box, sc.el), s.row); const f = finger(root);
+          return async w => {
+            for (let i = 0; i < 6; i += 2) {
+              await w(150); await f.tap(s.tiles[i], w); await moveTo(s.tiles[i], emptySlot(t), 250);
+              await f.tap(s.tiles[i + 1], w); await moveTo(s.tiles[i + 1], emptySlot(t), 250);
+              const at = await bang(root, s.tiles[i], s.tiles[i + 1]);
+              void sc.add(root, 100 * (i / 2 + 1), at);
+            }
+            await w(1800);
+          };
+        }, '--tw:34px;--th:43px') },
+      { title: 'ボーナス', text: 'トレイを空にすると 1.5 倍。2手以内にそろえられないピンチになってから、抜け出してそろえると 2 倍です。',
+        demo: () => scene(root => {
+          // 前半：トレイすっきり。後半：ピンチを回避（組み立て直して続ける）
+          const part = (ks: number[], stacked?: [number, number]) => {
+            root.replaceChildren();
+            const t = tray(ks), sc = scoreBox(), s = spots(stacked ? [5] : [33, 33]);
+            const under = tileEl(stacked?.[1] ?? 0), top = tileEl(stacked?.[0] ?? 0); under.classList.add('blocked');
+            root.append(h('demo-row', t.box, sc.el), h('demo-row', ...(stacked ? [h('demo-stack', under, top)] : []), s.row));
+            return { t, sc, s, under, top, f: finger(root) };
+          };
+          part([]);
+          return async w => {
+            let p = part([]);
+            await w(300); await p.f.tap(p.s.tiles[0], w); await moveTo(p.s.tiles[0], emptySlot(p.t), 250);
+            await p.f.tap(p.s.tiles[1], w); await moveTo(p.s.tiles[1], emptySlot(p.t), 250);
+            await p.sc.add(root, 150, await bang(root, p.s.tiles[0], p.s.tiles[1]), 'トレイすっきり');
+            await w(1000);
+            // ピンチ：トレイの東は盤面になく、筒をどけても出てくるのは萬。2手ではそろわない
+            p = part([27], [9, 5]);
+            await w(300); label(root, 'ピンチ！', center(p.t.box, root).x, center(p.t.box, root).y - 34, 'demo-label', 1200); await w(1000);
+            await p.f.tap(p.top, w); await moveTo(p.top, emptySlot(p.t), 250); p.under.classList.remove('blocked');
+            await p.f.tap(p.under, w); await moveTo(p.under, emptySlot(p.t), 250);
+            await p.f.tap(p.s.tiles[0], w); await moveTo(p.s.tiles[0], emptySlot(p.t), 250);
+            await p.sc.add(root, 200, await bang(root, p.under, p.s.tiles[0]), 'ピンチを回避！');
+            await w(1000);
+          };
+        }, '--tw:34px;--th:43px') },
+      { title: '宝箱と鍵', text: 'ときどき混ざる宝箱パイ・鍵パイをそろえると、宝箱と鍵がもらえます。1つずつそろうと開いて、お助けアイテムが出てきます。',
+        demo: () => scene(root => {
+          const chest = h('demo-pill'), key = h('demo-pill');
+          chest.innerHTML = `${img(faceUrl(35)!)}<b>0</b>`; key.innerHTML = `${img(faceUrl(34)!)}<b>0</b>`;
+          const t = tray(), s = spots([35, 35, 34, 34]);
+          root.append(h('demo-row', h('demo-pills', chest, key), t.box), s.row); const f = finger(root);
+          const got = async (pill: HTMLElement, n: string) => { pill.querySelector('b')!.textContent = n; await pill.animate([{ scale: 1.4 }, { scale: 1 }], { duration: 300 }).finished; };
+          return async w => {
+            for (const [i, pill] of [[0, chest], [2, key]] as const) {
+              await w(150); await f.tap(s.tiles[i], w); await moveTo(s.tiles[i], emptySlot(t), 250);
+              await f.tap(s.tiles[i + 1], w); await moveTo(s.tiles[i + 1], emptySlot(t), 250);
+              await bang(root, s.tiles[i], s.tiles[i + 1]); await got(pill, '1');
+            }
+            await w(400); void got(chest, '0'); void got(key, '0');
+            const gift = h('demo-gift', giftEl([{ icon: ITEM_ICON.undo, label: '1手戻す' }])); root.append(gift); await pop(gift, 350);
+            await w(1800);
+          };
+        }) },
+      { title: 'レベルと記録', text: 'クリアするとレベルが1つ上がり（Lv.20まで）、得点は今日のベスト・自己ベストとして記録されます。動かした盤面を「新しい盤面」で捨てると1つ下がります。',
+        demo: () => scene(root => {
+          const card = h('score-card'); card.style.cssText = '--n:0;--i:0';
+          card.innerHTML = '<small>得点</small><b>12,300</b><i class="new">自己ベスト更新！</i><span>今日のベスト 12,300・自己ベスト 12,300</span>';
+          root.append(card, h('demo-lv', 'Lv.2 へ'));
+          return async w => { await w(3000); };
+        }) },
     ],
   };
 
-  // 絞り方のコツ（ソーシャルディスタンス）。図の赤い×が、そのコツで×にできるマス
-  const tips = (...is: number[]) => Object.fromEntries(is.map(i => [i, 'tip'])) as Record<number, Mark>;
+  // 絞り方のコツ（ソーシャルディスタンス）。図の赤い×（そのコツで×にできるマス）を1つずつ付けていく
+  const tipScene = (cols: number, reg: number[], tipCells: number[], people: number[] = []) => () => scene(root => {
+    const m = mini(cols, reg); root.append(m.board);
+    for (const i of people) put(m.cells[i], 'p');
+    return async w => { await w(500); for (const i of tipCells) { put(m.cells[i], 'tip'); await w(220); } await w(1500); };
+  });
   const TIPS: Record<string, Page[]> = {
     dist: [
       { title: '小さい色から', text: 'マスの少ない色は、どこかに必ず人が入るので場所がしぼれます。2マスしかない色なら、両方の隣になるマスと、同じ列のほかのマスは×です。',
-        demo: () => h('demo', mini(5, [1, 1, 1, 2, 2, 1, 1, 0, 2, 2, 3, 3, 0, 2, 4, 3, 3, 3, 4, 4, 3, 3, 4, 4, 4], tips(2, 6, 8, 11, 13, 17, 22))) },
+        demo: tipScene(5, [1, 1, 1, 2, 2, 1, 1, 0, 2, 2, 3, 3, 0, 2, 4, 3, 3, 3, 4, 4, 3, 3, 4, 4, 4], [2, 6, 8, 11, 13, 17, 22]) },
       { title: '人の周りは全部×', text: '人を置いたら、同じ行・同じ列・同じ色と、周りの8マスには、もう誰も置けません。まとめて×にしておくと見通しがよくなります。',
-        demo: () => h('demo', mini(5, [1, 1, 1, 2, 2, 1, 1, 2, 2, 2, 3, 3, 0, 2, 4, 3, 3, 4, 0, 0, 3, 4, 4, 4, 0], { ...tips(2, 6, 7, 8, 10, 11, 13, 14, 16, 17, 18, 19, 22, 24), 12: 'p' })) },
+        demo: tipScene(5, [1, 1, 1, 2, 2, 1, 1, 2, 2, 2, 3, 3, 0, 2, 4, 3, 3, 4, 0, 0, 3, 4, 4, 4, 0], [2, 6, 7, 8, 10, 11, 13, 14, 16, 17, 18, 19, 22, 24], [12]) },
       { title: '色が1行に収まっている', text: 'ある色のマスが全部同じ行にあれば、その行の人はその色で決まりです。行のほかの色のマスは×になります。列でも同じです。',
-        demo: () => h('demo', mini(5, [1, 1, 1, 2, 2, 0, 0, 0, 2, 2, 3, 3, 3, 3, 2, 3, 4, 4, 3, 2, 4, 4, 4, 3, 3], tips(8, 9))) },
+        demo: tipScene(5, [1, 1, 1, 2, 2, 0, 0, 0, 2, 2, 3, 3, 3, 3, 2, 3, 4, 4, 3, 2, 4, 4, 4, 3, 3], [8, 9]) },
       { title: '2色が2行に収まっている', text: '2つの色が同じ2行の中にしかなければ、その2行の2人はその2色で決まりです。2行のほかの色のマスは×になります。3色と3行でも同じです。',
-        demo: () => h('demo', mini(5, [0, 0, 1, 1, 2, 0, 0, 1, 2, 2, 3, 3, 3, 2, 4, 3, 4, 4, 4, 4, 3, 3, 4, 4, 4], tips(4, 8, 9))) },
+        demo: tipScene(5, [0, 0, 1, 1, 2, 0, 0, 1, 2, 2, 3, 3, 3, 2, 4, 3, 4, 4, 4, 4, 3, 3, 4, 4, 4], [4, 8, 9]) },
       { title: 'どこに置いても見張られるマス', text: 'ある色のどのマスに人を置いても、隣・同じ行・同じ列になってしまうマスは×です。L字の色の角まわりによく出てきます。',
-        demo: () => h('demo', mini(5, [1, 1, 1, 2, 2, 1, 0, 3, 2, 2, 4, 0, 0, 2, 2, 4, 4, 3, 3, 2, 4, 4, 3, 3, 3], tips(7, 10, 16))) },
+        demo: tipScene(5, [1, 1, 1, 2, 2, 1, 0, 3, 2, 2, 4, 0, 0, 2, 2, 4, 4, 3, 3, 2, 4, 4, 3, 3, 3], [7, 10, 16]) },
     ],
   };
 
@@ -83,12 +324,13 @@ export const Help = (() => {
     for (const b of tabs.querySelectorAll<HTMLElement>('button')) b.classList.toggle('on', b.dataset.tab === tab);
     const ps = tab === 'tips' ? TIPS[id] : PAGES[id];
     count = ps.length;
-    pages.replaceChildren(...ps.map(p => {
+    demos = ps.map(p => p.demo?.() ?? null);
+    pages.replaceChildren(...ps.map((p, i) => {
       const e = div('page');
       e.innerHTML = '<h3></h3><p></p>';
       e.querySelector('h3')!.textContent = p.title;
       e.querySelector('p')!.textContent = p.text;
-      if (p.demo) e.append(p.demo());
+      if (demos[i]) e.append(demos[i]!.el);
       return e;
     }));
     dots.replaceChildren(...ps.map(() => document.createElement('i')));
@@ -101,12 +343,13 @@ export const Help = (() => {
     [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
     prev.textContent = i === 0 ? '閉じる' : '戻る';
     next.textContent = i < count - 1 ? '次へ' : tab === 'tips' ? '閉じる' : 'はじめる';
+    run(i);
   }
   const go = (i: number) => pages.scrollTo({ left: i * pages.clientWidth, behavior: 'smooth' });
   pages.onscroll = () => { const i = Math.round(pages.scrollLeft / pages.clientWidth); if (i !== idx) sync(i); };
   prev.onclick = () => idx === 0 ? dlg.close() : go(idx - 1);
   next.onclick = () => idx === count - 1 ? dlg.close() : go(idx + 1);
-  dlg.onclose = () => seen.save(id, 1); // 閉じ方によらず、一度見たら次から自動では出さない
+  dlg.onclose = () => { ctl?.abort(); seen.save(id, 1); }; // 閉じ方によらず、一度見たら次から自動では出さない
   for (const b of document.querySelectorAll<HTMLElement>('[data-help]')) b.onclick = () => open(b.dataset.help!);
 
   return {
