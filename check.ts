@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddKey, bangFree, MATCH, BANG_MAX_LV, KEY } from './src/gen.ts';
+import { distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddKey, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -31,5 +31,15 @@ for (let lv = 1; lv <= BANG_MAX_LV; lv++) for (let i = 0; i < 100; i++) {
   assert.strictEqual(tray.length, 0);
   const per = new Map<number, number>(); for (const t of tiles) per.set(t.k, (per.get(t.k) ?? 0) + 1);
   assert(Math.max(...per.values()) <= 4, `Lv${lv}: 同じ絵柄が5枚以上`);
+}
+// ひりつき：Lv10〜 は、どう取ってもトレイに2枚ためる場面が来る（1枚ずつでは解けない）
+for (const lv of [10, 15, 20]) {
+  const t0 = Date.now(), need: Record<number, number> = {};
+  for (let i = 0; i < 20; i++) {
+    const { tiles, need: n } = bangGenerate(lv, i % 2 === 0);
+    assert(n >= 2 && bangSolvable(tiles, 1) === false, `Lv${lv}: 1枚ずつで解けてしまう`);
+    need[n] = (need[n] ?? 0) + 1;
+  }
+  console.log(`bang Lv${lv} ひりつき`, JSON.stringify(need), `${(Date.now() - t0) / 20}ms/盤`);
 }
 console.log('bang ok');

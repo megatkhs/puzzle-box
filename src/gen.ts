@@ -145,6 +145,9 @@ export function bangLevel(lv: number) {
     kinds: 12 + Math.round(14 * t), // 使う絵柄の種類
     early: .75 - .7 * t, // ためた札の相手を早めに出す確率（低いほど長くためる＝難しい）
     hold: lv <= 2 ? 1 : lv <= 6 ? 2 : 3, // 解くのにトレイへためる必要がある最大枚数（トレイ4マスより少なく）
+    // ひりつき：どう取ってもトレイに2枚（3枚）ためる場面が来る盤面にする確率。Lv5〜 ときどき2枚、Lv10〜 いつも2枚、Lv15〜 ときどき3枚
+    must2: lv < 5 ? 0 : lv < 10 ? .5 : 1,
+    must3: lv < 15 ? 0 : .5,
   };
 }
 
@@ -194,9 +197,55 @@ export function bangAddKey(order: Tile[]) {
   for (const t of order) { const o = open.get(t.k); if (o) { pairs.push([o, t]); open.delete(t.k); } else open.set(t.k, t); }
   for (const t of pairs[rnd(pairs.length)]) t.k = KEY;
 }
+// トレイに cap 枚までしかためずに解けるか。true / false / null（調べきれなかった）
+// 待っている絵柄に合う取れるパイはすぐ取ってよい（遅らせて得をすることはない）ので、分かれ道は「新しく1枚ためる」ときだけ
+export function bangSolvable(tiles: Tile[], cap: number, budget = 50000): boolean | null {
+  const n = tiles.length;
+  const cover = tiles.map(t => tiles.flatMap((u, j) => u.z > t.z && Math.abs(u.x - t.x) < 2 && Math.abs(u.y - t.y) < 2 ? [j] : []));
+  const side = (t: Tile, dx: number) => tiles.findIndex(u => u.z === t.z && u.y === t.y && u.x === t.x + dx);
+  const L = tiles.map(t => side(t, -2)), R = tiles.map(t => side(t, 2));
+  const alive: boolean[] = new Array(n).fill(true);
+  const free = (i: number) => alive[i] && !cover[i].some(j => alive[j]) && !(L[i] >= 0 && alive[L[i]] && R[i] >= 0 && alive[R[i]]);
+  const seen = new Set<string>(); // 解けなかった状態
+  let nodes = 0, left = n;
+  function go(wait: number[]): boolean | null {
+    if (++nodes > budget) return null;
+    const taken: number[] = [];
+    for (let again = true; again;) {
+      again = false;
+      for (let i = 0; i < n; i++) if (free(i) && wait.includes(tiles[i].k)) { alive[i] = false; left--; taken.push(i); wait.splice(wait.indexOf(tiles[i].k), 1); again = true; }
+    }
+    const back = (r: boolean | null) => { for (const i of taken) alive[i] = true; left += taken.length; return r; };
+    if (!left) return back(true);
+    const key = alive.map(a => +a).join('') + '|' + [...wait].sort((a, b) => a - b).join(',');
+    if (wait.length >= cap || seen.has(key)) return back(false);
+    seen.add(key);
+    for (let i = 0; i < n; i++) if (free(i)) {
+      alive[i] = false; left--;
+      const r = go([...wait, tiles[i].k]);
+      alive[i] = true; left++;
+      if (r !== false) return back(r);
+    }
+    return back(false);
+  }
+  return go([]);
+}
+
+// 盤面を作る。ひりつかせる盤面は、どう取っても目標の枚数をためる場面が来るものが出るまで作り直す
+// 3枚は出にくいので時間を区切り、見つからなければ2枚の盤面で妥協する。need は実際に確かめた枚数（1 は確かめていない）
 export function bangGenerate(lv: number, key = false) {
-  const L = bangLayout(lv);
-  const order = bangDeal(L.tiles, lv);
-  if (key) bangAddKey(order);
-  return L;
+  const { must2, must3 } = bangLevel(lv);
+  const target = Math.random() < must3 ? 3 : Math.random() < must2 ? 2 : 1;
+  const make = () => { const L = bangLayout(lv), order = bangDeal(L.tiles, lv); if (key) bangAddKey(order); return L; };
+  const t0 = performance.now();
+  let two: ReturnType<typeof bangLayout> | null = null;
+  for (let i = 0; ; i++) {
+    const L = make();
+    if (target === 1) return { ...L, need: 1 };
+    if (bangSolvable(L.tiles, 1) === false) {
+      if (target === 2 || bangSolvable(L.tiles, 2) === false) return { ...L, need: target };
+      two = L;
+    }
+    if (performance.now() - t0 > (target === 3 ? 250 : 1500) && (two || i > 2000)) return { ...(two ?? L), need: two ? 2 : 1 };
+  }
 }
