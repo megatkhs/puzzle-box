@@ -29,5 +29,7 @@ for (let lv = 1; lv <= BANG_MAX_LV; lv++) for (let i = 0; i < 100; i++) {
     assert(tray.length < 4, `Lv${lv}: トレイが満杯になる`);
   }
   assert.strictEqual(tray.length, 0);
+  const per = new Map<number, number>(); for (const t of tiles) per.set(t.k, (per.get(t.k) ?? 0) + 1);
+  assert(Math.max(...per.values()) <= 4, `Lv${lv}: 同じ絵柄が5枚以上`);
 }
 console.log('bang ok');

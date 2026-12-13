@@ -167,17 +167,20 @@ export function bangDeal(tiles: Tile[], lv: number): Tile[] {
     const t = free[rnd(free.length)];
     order.push(t); alive.splice(alive.indexOf(t), 1);
   }
-  const pool = shuffle(range(34)).slice(0, kinds);
+  const all = shuffle(range(34)), pool = all.slice(0, kinds);
   const open: Tile[] = []; // 順番どおりに取ったときトレイで相手を待っているパイ
+  const used = new Map<number, number>(); // 絵柄ごとの枚数。本物と同じく 1 種類 4 枚まで（新しく出すときに 2 枚分を数える）
   order.forEach((t, i) => {
     const mustClose = open.length >= hold || order.length - i <= open.length;
     if (open.length && (mustClose || Math.random() < early)) {
       const j = rnd(open.length);
       t.k = open[j].k; open.splice(j, 1);
     } else {
-      const used = new Set(open.map(o => o.k)); // 待っている絵柄と同じにすると、そこで消えてしまう
-      const ks = pool.filter(k => !used.has(k));
-      t.k = ks[rnd(ks.length)]; open.push(t);
+      // 待っている絵柄と同じにすると、そこで消えてしまう。4 枚使い切った絵柄も出さない
+      const ok = (k: number) => !open.some(o => o.k === k) && (used.get(k) ?? 0) + MATCH <= 4;
+      let ks = pool.filter(ok);
+      if (!ks.length) ks = all.filter(ok); // 種類の少ないレベルで足りなくなったら、ほかの絵柄も使う
+      t.k = ks[rnd(ks.length)]; open.push(t); used.set(t.k, (used.get(t.k) ?? 0) + MATCH);
     }
   });
   return order;
