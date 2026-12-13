@@ -28,7 +28,7 @@ export const Bang: Game = (() => {
   // そうでなくトレイが空になったら ×1.5。窮地はトレイの枚数ではなく盤面で決めるので、わざとためても稼げない
   // 記録はクリアしたときだけ。全体の最高と、その日の最高（日付が変わったら数え直す）
   let stuck = false; // 前の BANG のあと、窮地になったことがあるか
-  let score = 0, flying = 0; // flying：BANG から得点へ飛んでいる途中の点（着くまで表示に足さない）
+  let score = 0, shown = 0, counting = 0; // shown：右上に出している得点。BANG のたびに score までカウントアップする（counting はその requestAnimationFrame）
   const POINT = 100;
   const records = kv('puzzle-box:best:');
   const today = () => new Date().toLocaleDateString('sv'); // 端末の日付で YYYY-MM-DD
@@ -226,8 +226,9 @@ export const Bang: Game = (() => {
       busy = true; return void setTimeout(() => { busy = false; check(); }, calm() ? 0 : FLY); // 満杯の案内は飛び終わってから
     }
     // そろった：2枚は盤面の状態からすぐ消して、次の操作を待たせない。飛んでぶつかる演出は、見た目だけの写し（ghost）で見せる
-    update(); // いったんトレイに入れた形で描き、2枚の写しを作る（取った牌は、着地する位置に置いてから飛ばす）
-    const ghosts = calm() ? [] : same.map(x => ghost(trayEls.get(x)!));
+    update(); // いったんトレイに入れた形で描き、2枚の写しを作る：[トレイにあった牌, 取った牌]
+    const other = same.find(x => x !== t)!;
+    const ghosts = calm() ? [] : [ghost(trayEls.get(other)!), ghost(trayEls.get(t)!)];
     tray = tray.filter(x => !same.includes(x));
     stack = stack.filter(x => !same.includes(x));
     combo++;
@@ -235,16 +236,16 @@ export const Bang: Game = (() => {
     const got = POINT * combo * (stuck ? 2 : !tray.length ? 1.5 : 1);
     stuck = false; // 抜け出した。このあとの update で今の盤面を調べ直す
     score += got;
-    if (!calm()) flying += got; // BANG の「+300」が得点に吸い込まれたときに足す
+    countUp(); // 「+300」が飛んでいく間に、右上の得点もカウントアップを始める
     update(); fly(from); // 残ったトレイの牌は詰める
-    if (ghosts.length) flyEl(ghosts[same.indexOf(t)], from.get(t)!, true);
+    const hit = ghosts.length ? crash(ghosts[0], ghosts[1], from.get(t)!) : '';
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
     const n = combo, gotChest = t.k === CHEST, gotKey = t.k === KEY;
     const gift = [gotChest ? '🎉 宝箱ゲット！' : '', gotKey ? '🗝️ 鍵ゲット！' : ''].filter(Boolean).join(' ');
     setTimeout(() => {
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
       buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
-      bang(ghosts, n, gift, got, bonus);
+      bang(ghosts, hit, n, gift, got, bonus);
       setTimeout(() => {
         for (const g of ghosts) g.remove();
         if (gotChest) gain('chest');
@@ -285,7 +286,8 @@ export const Bang: Game = (() => {
     if (!cb.firstChild) cb.innerHTML = `<div class="aura">${'<i></i>'.repeat(6)}</div><b></b><small>COMBO</small><span class="score"></span>`;
     const b = cb.querySelector('b')!;
     cb.dataset.n = b.dataset.n = b.textContent = String(combo);
-    cb.querySelector('.score')!.textContent = pts(score - flying);
+    if (!counting) shown = score; // 新しい盤面・再開・1手戻すなどは、数えずにそのまま出す
+    cb.querySelector('.score')!.textContent = pts(shown);
     cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}${combo >= 20 ? ' c20' : ''}`;
     cb.style.setProperty('--c', String(c));
     if (was < 0 || combo <= was || calm()) return;
@@ -315,24 +317,46 @@ export const Bang: Game = (() => {
       { scale: .5, translate: `${dx}px ${dy}px`, opacity: .9 },
     ], { duration: 1000, easing: 'ease-in' }).onfinish = () => {
       e.remove();
-      flying -= n;
       const s = $('#bangCombo .score');
-      s.textContent = pts(score - flying);
       s.animate([{ scale: 1.5, color: 'var(--accent)' }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
     };
   }
-  // そろった牌が寄ってぶつかり、BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
-  function bang(els: HTMLElement[], n: number, gift: string, got: number, bonus: string) {
+  // 右上の得点を、いま出している数から score まで数え上げる（BANG が続いたら、そこから続けて数える）
+  function countUp() {
+    if (calm()) { shown = score; return; }
+    cancelAnimationFrame(counting);
+    const el = $('#bangCombo .score'), from = shown, t0 = performance.now(), D = 900;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / D);
+      shown = Math.round(from + (score - from) * (1 - (1 - k) ** 3)); el.textContent = pts(shown);
+      counting = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    counting = requestAnimationFrame(step);
+  }
+  // 取った牌（picked）が、トレイにある同じ牌（target）めがけて飛んでぶつかる。ぶつかった位置（picked の transform）を返す
+  function crash(target: HTMLElement, picked: HTMLElement, a: DOMRect) {
+    const r = target.getBoundingClientRect();
+    picked.style.left = r.left + 'px'; picked.style.top = r.top + 'px'; // target と同じ位置から、ずらして描く
+    const dx = a.left + a.width / 2 - r.left - r.width / 2, dy = a.top + a.height / 2 - r.top - r.height / 2, len = Math.hypot(dx, dy) || 1;
+    // 飛んできた向きの側で、target の縁にちょうど触れる位置
+    const hx = dx / len * r.width * .8, hy = dy / len * r.height * .8, hit = `translate(${hx}px, ${hy}px)`;
+    const lift = Math.min(60, Math.abs(dy) * .4);
+    picked.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${a.width / r.width})` },
+      { transform: `translate(${(dx + hx) / 2}px, ${(dy + hy) / 2 - lift}px) scale(1.1)`, offset: .55 },
+      { transform: hit },
+    ], { duration: FLY, easing: 'ease-in', fill: 'forwards' });
+    return hit;
+  }
+  // ぶつかった2枚がはじけ飛び、その場で BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
+  function bang(els: HTMLElement[], hit: string, n: number, gift: string, got: number, bonus: string) {
     if (calm() || !els.length) return;
-    const rs = els.map(e => e.getBoundingClientRect());
-    // トレイの少し下（盤面の側）でぶつける（トレイにはもう次の牌が入ってくるので、重ならないように）
-    const up = -rs[0].height * 1.3;
-    const x = rs.reduce((n, r) => n + r.left + r.width / 2, 0) / rs.length, y = rs[0].top + rs[0].height / 2 - up;
-    els.forEach((e, i) => e.animate([
-      { transform: 'none' },
-      { transform: `translate(${x - rs[i].left - rs[i].width / 2}px, ${-up}px) scale(1.1)`, offset: .55 },
-      { transform: `translate(${x - rs[i].left - rs[i].width / 2}px, ${-up}px) scale(1.5)`, opacity: 0 },
-    ], { duration: HIT, easing: 'ease-in', fill: 'forwards' }));
+    const [ra, rb] = els.map(e => e.getBoundingClientRect());
+    const ax = ra.left + ra.width / 2, ay = ra.top + ra.height / 2, bx = rb.left + rb.width / 2, by = rb.top + rb.height / 2;
+    const x = (ax + bx) / 2, y = (ay + by) / 2, len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len, d = ra.width * 1.6;
+    // ぶつかった向きと逆に、回りながら飛んで消える（トレイの牌は奥へ、取った牌は来た方へ）
+    els[0].animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${-ux * d}px, ${-uy * d - d * .4}px) rotate(${-40 - n * 4}deg) scale(.6)`, opacity: 0 }], { duration: HIT + 100, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
+    els[1].animate([{ transform: hit, opacity: 1 }, { transform: `${hit} translate(${ux * d}px, ${uy * d - d * .4}px) rotate(${40 + n * 4}deg) scale(.6)`, opacity: 0 }], { duration: HIT + 100, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
     const fx = div('bang-fx'), c = Math.min(n, 10), sparks = 10 + c * 2;
     fx.classList.add(n >= 10 ? 'c10' : n >= 6 ? 'c6' : n >= 3 ? 'c3' : 'c1');
     fx.style.cssText = `left:${x}px;top:${y}px;--c:${c}`;
