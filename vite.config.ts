@@ -3,12 +3,15 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'node:child_process';
 
+// develop ブランチ（ステージング）のビルドか。Workers Builds がブランチ名を入れてくれる
+const staging = process.env.WORKERS_CI_BRANCH === 'develop';
+
 // メニューに出すバージョン（コミット・ビルド日時）。index.html の %VITE_VERSION% に入る
 function version(dev: boolean) {
   if (dev) return 'dev';
   const sha = execSync('git rev-parse --short HEAD').toString().trim();
   const at = new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', dateStyle: 'short', timeStyle: 'short' });
-  return `${sha} · ${at}`;
+  return `${staging ? 'dev · ' : ''}${sha} · ${at}`;
 }
 
 export default defineConfig(({ command }) => {
@@ -16,6 +19,11 @@ export default defineConfig(({ command }) => {
   return {
     plugins: [
       cloudflare(),
+      // ステージングは名前とアイコンを dev 用（public/pwa-dev）にして、ホーム画面で本番と見分けられるようにする
+      staging && {
+        name: 'staging-pwa',
+        transformIndexHtml: (html: string) => html.replaceAll('/pwa/', '/pwa-dev/').replace('<title>パズル箱</title>', '<title>パズル箱 dev</title>'),
+      },
       VitePWA({
           injectRegister: false, // src/main.js で登録する
         manifest: false, // public/pwa/manifest.json を使う（Access の bypass 対象）
