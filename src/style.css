@@ -155,9 +155,10 @@ button:active { transform: translateY(2px); box-shadow: none; }
 @keyframes spark { from { opacity: 1; transform: rotate(var(--a)) translateX(4px) scale(1); } to { opacity: 0; transform: rotate(var(--a)) translateX(calc(40px + var(--c, 1) * 6px)) scale(.4); } }
 
 #tray { position: relative; z-index: 1; }
-#tray, .traybox { display: flex; gap: 3px; justify-content: center; padding: 8px; margin-top: 8px;
-  background: #e6dcc9; border-radius: 14px; }
-.slot { width: var(--tw); height: var(--th); border-radius: 8px; background: #0000000d; }
+/* トレイの余白・すき間・角の丸みはパイの幅に比例させる（遊び方の小さいトレイでも本物と同じ比率になる） */
+#tray, .traybox { display: flex; gap: calc(var(--tw) * .06); justify-content: center; padding: calc(var(--tw) * .16); margin-top: 8px;
+  background: #e6dcc9; border-radius: calc(var(--tw) * .28); }
+.slot { width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * .16); background: #0000000d; }
 
 dialog { border: 0; border-radius: 18px; padding: 22px; text-align: center; min-width: 240px; color: var(--ink); }
 dialog::backdrop { background: #0005; }
@@ -237,7 +238,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
   #help .page p { font-size: 13px; line-height: 1.55; margin-bottom: 10px; } #help .tabs { margin-bottom: 8px; } #help .dots { margin: 8px 0; } }
 .tabs[hidden] { display: none; }
 .tabs button { flex: 1; }
-.demo .traybox { margin: 0; padding: 6px; --tw: 34px; --th: 43px; }
+.demo .traybox { margin: 0; --tw: 34px; --th: 43px; }
 .demo .mini .cell { width: 34px; height: 34px; }
 @media (max-width: 360px) { .demo .mini .cell { width: 29px; height: 29px; } } /* 小さい画面：人の周りの項目を横に並べる幅を残す */
 .dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0; }
