@@ -141,8 +141,7 @@ export const Help = (() => {
   }
   const put = (c: HTMLElement, what: 'x' | 'p' | 'bad' | 'tip' | '') => {
     c.classList.toggle('bad', what === 'bad'); c.classList.toggle('tip', what === 'tip');
-    c.innerHTML = what === 'p' ? img(smileUrl) : what === 'bad' ? img(closeUrl) : what === 'x' || what === 'tip' ? X_SVG : '';
-    if (what) void pop(c.firstElementChild ?? c, 250);
+    c.innerHTML = what === 'p' ? img(smileUrl) : what === 'bad' ? img(closeUrl) : what === 'x' || what === 'tip' ? X_SVG : ''; // 本番と同じく、ぱっと切り替えるだけ
   };
   // 4×4・4色。人は (0,1) (1,3) (2,0) (3,2) に置くと正解
   const REG4 = [0, 0, 0, 1, 2, 0, 1, 1, 2, 2, 3, 1, 2, 3, 3, 3];
@@ -219,7 +218,7 @@ export const Help = (() => {
             await w(300); await f.tap(side[1], w); await shake(side[1]);
             await w(200); await f.tap(under, w); await shake(under);
             await w(300); await f.tap(top, w); await moveTo(top, emptySlot(t));
-            under.classList.remove('blocked'); await pop(under, 250); await w(1200);
+            under.classList.remove('blocked'); await w(1200);
           };
         }) },
       { title: 'トレイがいっぱい', text: 'トレイの4マスが埋まると負けです。1手戻すが残っていれば、取り消して続けられます。',
@@ -317,10 +316,11 @@ export const Help = (() => {
       await w(400);
       for (const [k, [text, cells, focus]] of steps.entries()) {
         if (list) items.forEach((e, j) => e.classList.toggle('on', j === k));
-        else { cap.textContent = text; void pop(cap, 250); }
-        if (focus) for (const i of cells) m.cells[i].animate([{ scale: 1 }, { scale: 1.18, filter: 'brightness(1.15)' }, { scale: 1 }], { duration: 700, iterations: 2 });
+        else cap.textContent = text;
+        if (focus) { m.board.classList.add('focusing'); for (const i of cells) m.cells[i].classList.add('focus'); } // 根拠のマスだけ残して、ほかを薄くする
         else for (const i of cells) { put(m.cells[i], 'tip'); await w(120); }
         await w(focus ? 1400 : 700);
+        if (focus) { m.board.classList.remove('focusing'); for (const i of cells) m.cells[i].classList.remove('focus'); }
       }
       await w(1500);
     };
