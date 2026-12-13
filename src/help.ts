@@ -30,7 +30,8 @@ export const Help = (() => {
     el.style.cssText = style;
     const reset = () => { el.replaceChildren(); return build(el); };
     reset();
-    return { el, play: async w => { const go = reset(); if (go) await go(w); } };
+    // 始めるたびに、前の回の消える動き（途中でページを移った場合も）を取り消し、組み直した場面をふわっと出す
+    return { el, play: async w => { el.getAnimations().forEach(a => a.cancel()); const go = reset(); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); if (go) await go(w); } };
   }
   let ctl: AbortController | null = null, demos: (Demo | null)[] = [];
   function run(i: number) {
@@ -42,7 +43,8 @@ export const Help = (() => {
       c.signal.addEventListener('abort', () => { clearTimeout(t); rej(new Error('stop')); }, { once: true });
     });
     void (async () => {
-      try { do { await d.play(wait); await wait(1200); } while (!calm()); } // 動きを減らす設定なら1回だけ
+      // 1回分が終わったら、最後の場面を少し見せてからふわっと消して、次の回へ（いきなり最初に戻らない）
+      try { do { await d.play(wait); await wait(900); if (calm()) break; d.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); await wait(450); } while (true); }
       catch { /* ページを移った・閉じた */ }
     })();
   }
