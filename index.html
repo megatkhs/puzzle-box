@@ -57,10 +57,12 @@
 </dialog>
 <dialog id="help" class="sheet">
   <button class="icon help-close" id="helpClose" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+  <div class="help-card">
   <div class="seg tabs" id="helpTabs" hidden><button data-tab="rules">遊び方</button><button data-tab="tips">Tips</button></div>
   <div class="pages" id="helpPages"></div>
   <div class="dots" id="helpDots"></div>
   <div class="help-nav"><button id="helpPrev"></button><button id="helpNext" class="primary"></button></div>
+  </div>
 </dialog>
 
 <script type="module" src="/src/main.ts"></script>
