@@ -189,13 +189,14 @@ export function bangDeal(tiles: Tile[], lv: number): Tile[] {
   return order;
 }
 
-// 鍵パイ（そろえると鍵がもらえる）。ふつうの絵柄（0〜33）とは別の番号
-export const KEY = 34;
-// 取る順で組になる2枚（先にトレイで待っていたパイと、それをそろえるパイ）を1組選んで鍵パイにする。組ごと替えるので解ける順番は変わらない
-export function bangAddKey(order: Tile[]) {
+// 特別なパイ（そろえると鍵・宝箱がもらえる）。ふつうの絵柄（0〜33）とは別の番号
+export const KEY = 34, CHEST = 35;
+// 取る順で組になる2枚（先にトレイで待っていたパイと、それをそろえるパイ）を、ふつうの組から1組選んで特別なパイにする
+// 組ごと替えるので解ける順番は変わらない
+export function bangAddSpecial(order: Tile[], k: number) {
   const open = new Map<number, Tile>(), pairs: Tile[][] = [];
-  for (const t of order) { const o = open.get(t.k); if (o) { pairs.push([o, t]); open.delete(t.k); } else open.set(t.k, t); }
-  for (const t of pairs[rnd(pairs.length)]) t.k = KEY;
+  for (const t of order) { const o = open.get(t.k); if (o) { if (t.k < KEY) pairs.push([o, t]); open.delete(t.k); } else open.set(t.k, t); }
+  for (const t of pairs[rnd(pairs.length)]) t.k = k;
 }
 // トレイに cap 枚までしかためずに解けるか。true / false / null（調べきれなかった）
 // 待っている絵柄に合う取れるパイはすぐ取ってよい（遅らせて得をすることはない）ので、分かれ道は「新しく1枚ためる」ときだけ
@@ -233,10 +234,10 @@ export function bangSolvable(tiles: Tile[], cap: number, budget = 50000): boolea
 
 // 盤面を作る。ひりつかせる盤面は、どう取っても目標の枚数をためる場面が来るものが出るまで作り直す
 // 3枚は出にくいので時間を区切り、見つからなければ2枚の盤面で妥協する。need は実際に確かめた枚数（1 は確かめていない）
-export function bangGenerate(lv: number, key = false) {
+export function bangGenerate(lv: number, specials: number[] = []) {
   const { must2, must3 } = bangLevel(lv);
   const target = Math.random() < must3 ? 3 : Math.random() < must2 ? 2 : 1;
-  const make = () => { const L = bangLayout(lv), order = bangDeal(L.tiles, lv); if (key) bangAddKey(order); return L; };
+  const make = () => { const L = bangLayout(lv), order = bangDeal(L.tiles, lv); for (const k of specials) bangAddSpecial(order, k); return L; };
   const t0 = performance.now();
   let two: ReturnType<typeof bangLayout> | null = null;
   for (let i = 0; ; i++) {

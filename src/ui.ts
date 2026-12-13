@@ -81,15 +81,17 @@ export function innerSize(e: HTMLElement) {
 export const flash = (e: HTMLElement, cls: string) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 
 // パイの絵柄（k：0〜8 萬子、9〜17 筒子、18〜26 索子、27〜33 東南西北白發中）。白は絵柄なし
-const FACES = import.meta.glob<string>('./assets/tiles/*.svg', { eager: true, query: '?url', import: 'default' });
-const FILE = [...['Man', 'Pin', 'Sou'].flatMap(s => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => s + n)), 'Ton', 'Nan', 'Shaa', 'Pei', '', 'Hatsu', 'Chun', 'Key'];
-export const NAME = [...['萬', '筒', '索'].flatMap(s => [...'一二三四五六七八九'].map(n => n + s)), ...'東南西北白發中', '鍵'];
+const FACES = import.meta.glob<string>('./assets/tiles/*.{svg,png}', { eager: true, query: '?url', import: 'default' });
+const FILE = [...['Man', 'Pin', 'Sou'].flatMap(s => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => s + n)), 'Ton', 'Nan', 'Shaa', 'Pei', '', 'Hatsu', 'Chun', 'Key', 'Chest'];
+export const NAME = [...['萬', '筒', '索'].flatMap(s => [...'一二三四五六七八九'].map(n => n + s)), ...'東南西北白發中', '鍵', '宝箱'];
 export function setFace(e: HTMLElement, k: number) {
   e.dataset.k = String(k);
   e.setAttribute('aria-label', NAME[k]);
-  const url = FACES[`./assets/tiles/${FILE[k]}.svg`];
+  const url = faceUrl(k);
   e.style.setProperty('--face', url ? `url("${url}")` : 'none');
 }
+// 絵柄の画像の URL（鍵は Fluent Emoji の PNG、ほかは SVG）。白は絵がないので undefined
+export const faceUrl = (k: number): string | undefined => FACES[`./assets/tiles/${FILE[k]}.svg`] ?? FACES[`./assets/tiles/${FILE[k]}.png`];
 export const tileEl = (k: number) => { const e = div('tile'); setFace(e, k); return e; };
 
 export interface Game { start(): void; resume(): boolean; layout(): void }

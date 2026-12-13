@@ -22,14 +22,6 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 #bang .chips { position: absolute; top: 4px; left: 60px; right: 60px; z-index: 5000; /* 左上の持ち物・右上のコンボと重ならないよう、その間で中央寄せ */ display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
 #bang .reward { position: static; transform: none; }
 #bang .chips > * { max-width: 100%; white-space: normal; text-align: center; } /* 狭い画面では折り返す */
-.chest { white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: #3b3346; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 #0002; }
-.chest[hidden] { display: none; }
-.chest .meter { display: block; height: 6px; margin: 4px 0 1px; border-radius: 3px; background: #ffffff33; overflow: hidden; }
-.chest .meter i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #f2b632, #ffd34d); transition: width .35s cubic-bezier(.3, 1.4, .5, 1); }
-.chest.got .meter { background: #3b334622; } .chest.got .meter i { background: #3b3346; }
-.chest.got { background: #f2b632; color: #3b3346; animation: reward-in .7s cubic-bezier(.3, 1.6, .5, 1); }
-.chest.failed { background: #cfc7bd; color: #fff; }
-.chest.new { animation: reward-in .7s cubic-bezier(.3, 1.6, .5, 1); }
 /* 盤面の右上のコンボ。色は付けず、大きさで目立たせる */
 .combo-badge { position: absolute; top: 2px; right: 6px; z-index: 5000; display: flex; flex-direction: column; align-items: center; line-height: 1; pointer-events: none; color: var(--ink); }
 .combo-badge b { font-size: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
@@ -38,12 +30,12 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 .treasure { position: absolute; top: 4px; left: 6px; z-index: 5000; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
 .treasure span { display: flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 900; }
 .treasure span.none { opacity: .35; }
-.treasure svg { width: 28px; height: 25px; }
+.treasure img { width: 28px; height: 28px; object-fit: contain; }
 /* 開封の演出（画面の真ん中。操作はさえぎらない） */
 .open-fx { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;
   background: #3b334655; animation: open-bg 2.3s both; }
 .open-fx .chest-big { width: 150px; overflow: visible; animation: chest-in .4s cubic-bezier(.3, 1.6, .5, 1) both, chest-shake .5s .4s; }
-.open-fx .lid { transform-box: view-box; transform-origin: 10px 50px; animation: lid-open .45s cubic-bezier(.3, 1.6, .5, 1) .95s both; }
+.open-fx .lid { transform-box: view-box; transform-origin: 16px 58px; animation: lid-open .45s cubic-bezier(.3, 1.6, .5, 1) .95s both; }
 .open-fx .rays { position: absolute; width: 420px; height: 420px; border-radius: 50%;
   background: repeating-conic-gradient(#ffe17a99 0 10deg, transparent 10deg 30deg); mask: radial-gradient(#000 20%, transparent 70%);
   animation: rays-in .5s .95s both, rays-spin 6s linear infinite; }
@@ -117,6 +109,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
   border: 1px solid #cbbf9f;
   box-shadow: inset 0 0 0 1px #fff8, calc(var(--tw) * .03) calc(var(--tw) * .04) 0 #e6dcc2, calc(var(--tw) * .06) calc(var(--tw) * .09) 0 #2e7a57;
   transition: opacity .2s, transform .15s, filter .2s; }
+.tile[data-k="34"], .tile[data-k="35"] { background-size: 92% auto, auto; } /* 鍵・宝箱の絵は正方形なので幅に合わせる */
 .tile.blocked { filter: brightness(.68) saturate(.5); }
 .board.nohint .tile.blocked { filter: none; } /* Lv5〜：取れるかどうかは見た目では教えない */
 .tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); transition: none; } /* 取った牌はトレイへ飛ぶ写しが動くので、盤面のほうはすぐ消す（1手戻すで戻るときはふわっと出る） */

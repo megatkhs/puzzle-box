@@ -1,11 +1,10 @@
-import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, KEY, type Tile } from '../gen.ts';
+import CHEST_SVG from '../assets/tiles/Chest.svg?raw';
+import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, KEY, CHEST, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { praise, result, goHome, confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+import { faceUrl, praise, result, goHome, confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
-// 宝箱と鍵の絵（左上の持ち物と、開封の演出）
-const CHEST_ICON = '<svg viewBox="0 0 32 28" aria-label="宝箱"><path d="M3 12h26v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="#a8652e"/><path d="M3 12a13 9 0 0 1 26 0Z" fill="#c47b3a"/><path d="M3 12h26v4H3ZM14 12h4v15h-4Z" fill="#f2b632"/><rect x="13" y="14" width="6" height="6" rx="1" fill="#8a5a00"/></svg>';
-const KEY_ICON = '<svg viewBox="0 0 32 28" aria-label="鍵"><g fill="#f2b632" stroke="#8a5a00" stroke-width="1.5"><path fill-rule="evenodd" d="M10 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14Zm0 4a3 3 0 1 0 0 6a3 3 0 1 0 0-6Z"/><path d="M15 9.5h14v3h-3v4h-3v-4h-2v3h-3v-3h-3Z"/></g></svg>';
-const CHEST_BIG = '<svg class="chest-big" viewBox="0 0 120 110" aria-hidden="true"><g class="body"><path d="M10 50h100v48a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6Z" fill="#a8652e"/><path d="M10 50h100v10H10ZM52 50h16v54H52Z" fill="#f2b632"/><rect x="50" y="56" width="20" height="18" rx="3" fill="#8a5a00"/></g><g class="lid"><path d="M10 50a50 34 0 0 1 100 0Z" fill="#c47b3a"/><path d="M10 50a50 34 0 0 1 100 0h-8a42 28 0 0 0-84 0Z" fill="#f2b632"/><path d="M52 17h16v33H52Z" fill="#f2b632"/></g></svg>';
+// 宝箱の絵（開封の演出では、ふた（.lid）だけを動かす）
+const CHEST_BIG = CHEST_SVG.replace('<svg ', '<svg class="chest-big" aria-hidden="true" ');
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
@@ -22,30 +21,14 @@ export const Bang: Game = (() => {
   let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
   // コンボ：そろえるたびに +1、取れない牌をタップしたら 0。盤面ごとに 0 から
   let combo = 0;
-  // 宝箱チャレンジ：新しい盤面の約 1/5 で発生。ペアの 9 割のコンボに届いたら宝箱を1つ
-  // done は 0 挑戦中・1 成功・-1 失敗（残りを全部そろえても届かなくなった）
-  const CHEST_RATE = 1 / 5, CHEST_SHARE = .9;
-  type Chest = { need: number; done: 0 | 1 | -1 } | null;
-  let chest: Chest = null;
-  const chestEl = $('#bangChest');
-  function showChest(fresh = false) {
-    chestEl.hidden = !chest;
-    if (!chest) return;
-    chestEl.className = 'chest' + (chest.done > 0 ? ' got' : chest.done < 0 ? ' failed' : fresh ? ' new' : '');
-    // 文字の下に、目標までの進み具合のバー
-    const rate = chest.done > 0 ? 1 : chest.done < 0 ? 0 : Math.min(combo / chest.need, 1);
-    chestEl.innerHTML = (chest.done > 0 ? '🎉 宝箱ゲット！' : chest.done < 0 ? '宝箱チャレンジ失敗…'
-      : `🗝️ 宝箱チャレンジ ${chest.need}コンボ`) /* 今のコンボは右上に出ているので、ここは目標だけ */ + `<span class="meter"><i style="width:${rate * 100}%"></i></span>`;
-  }
-
   // 宝箱と鍵：盤面をまたいでためておける（連勝が途切れても消えない）。1つずつそろうと開いて、お助けアイテムが1個出る
-  // 鍵は、約 1/5 の盤面に混ざる鍵パイ（1組）をそろえるともらえる
-  const KEY_RATE = 1 / 5;
+  // 鍵・宝箱は、それぞれ約 1/5 の盤面に混ざる鍵パイ・宝箱パイ（1組）をそろえるともらえる
+  const KEY_RATE = 1 / 5, CHEST_RATE = 1 / 5;
   const treasures = kv('puzzle-box:treasure:');
   const loot = { chest: 0, key: 0, ...treasures.load<{ chest: number; key: number }>('bang') };
   const lootEl = $('#bangTreasure');
   function showLoot(got?: 'chest' | 'key') {
-    lootEl.innerHTML = `<span class="${loot.chest ? '' : 'none'}">${CHEST_ICON}<b>×${loot.chest}</b></span><span class="${loot.key ? '' : 'none'}">${KEY_ICON}<b>×${loot.key}</b></span>`;
+    lootEl.innerHTML = `<span class="${loot.chest ? '' : 'none'}"><img src="${faceUrl(CHEST)}" alt="宝箱"><b>×${loot.chest}</b></span><span class="${loot.key ? '' : 'none'}"><img src="${faceUrl(KEY)}" alt="鍵"><b>×${loot.key}</b></span>`;
     if (got && !calm()) lootEl.children[got === 'chest' ? 0 : 1].animate([{ scale: 1.8 }, { scale: 1 }], { duration: 450, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
   }
   showLoot();
@@ -90,14 +73,13 @@ export const Bang: Game = (() => {
   }
 
   // tiles の k は今の絵柄（シャッフル後）
-  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[]; combo?: number; chest?: Chest }
+  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[]; combo?: number }
 
   function start() {
     lose();
-    const L = bangGenerate(lv, Math.random() < KEY_RATE);
+    const L = bangGenerate(lv, [...(Math.random() < KEY_RATE ? [KEY] : []), ...(Math.random() < CHEST_RATE ? [CHEST] : [])]);
     setup(L.tiles, L.C, L.R);
-    chest = Math.random() < CHEST_RATE ? { need: Math.max(2, Math.ceil(tiles.length / MATCH * CHEST_SHARE)), done: 0 } : null;
-    mount(); showChest(true);
+    mount();
     deal();
   }
   // 新しい盤面：下の段から順に、牌が上から落ちてきて積まれる
@@ -113,15 +95,14 @@ export const Bang: Game = (() => {
     for (const t of pick(tiles, d.gone)) t.alive = false;
     tray = pick(tiles, d.tray); stack = pick(tiles, d.stack);
     combo = d.combo ?? 0;
-    chest = d.chest && Number.isInteger(d.chest.need) ? d.chest : null;
-    mount(); showChest();
+    mount();
     check(); // 満杯で閉じていたら同じ画面を出す
   });
   function setup(ts: Tile[], c: number, r: number) {
     C = c; R = r;
     tiles = ts.map(t => Object.assign(t, { el: div('tile'), alive: true, pop: false }));
     maxZ = Math.max(...tiles.map(t => t.z));
-    tray = []; stack = []; busy = false; combo = 0; chest = null;
+    tray = []; stack = []; busy = false; combo = 0;
   }
   function mount() {
     for (const t of tiles) {
@@ -167,7 +148,7 @@ export const Bang: Game = (() => {
     if (!busy) store.save('bang', {
       C, R, tiles: packTiles(tiles),
       gone: indexes(tiles, tiles.filter(t => !t.alive)),
-      tray: indexes(tiles, tray), stack: indexes(tiles, stack), combo, chest,
+      tray: indexes(tiles, tray), stack: indexes(tiles, stack), combo,
     } satisfies Save);
   }
   function check() {
@@ -199,11 +180,7 @@ export const Bang: Game = (() => {
     if (busy || !t.alive) return;
     if (!bangFree(t, aliveTiles())) {
       buzz('error'); flash(t.el, 'no');
-      if (combo) { // コンボが切れる。残りを全部そろえても届かなければ、宝箱チャレンジも失敗
-        combo = 0;
-        if (chest?.done === 0 && (aliveTiles().length + tray.length) / MATCH < chest.need) chest.done = -1;
-        showChest(); update();
-      }
+      if (combo) { combo = 0; update(); } // コンボが切れる
       return;
     }
     // 動かす前の位置を覚えておき、描き直したあと、そこから今の位置へ動かす（FLIP）
@@ -224,10 +201,8 @@ export const Bang: Game = (() => {
       busy = true; return void setTimeout(() => { busy = false; check(); }, calm() ? 0 : FLY); // 満杯の案内は飛び終わってから
     }
     combo++;
-    const gotChest = chest?.done === 0 && combo >= chest.need, gotKey = t.k === KEY;
-    if (gotChest) chest!.done = 1;
-    showChest();
-    const gift = [gotChest ? '🎉 宝箱ゲット！' : '', gotKey ? '🔑 鍵ゲット！' : ''].filter(Boolean).join(' ');
+    const gotChest = t.k === CHEST, gotKey = t.k === KEY;
+    const gift = [gotChest ? '🎉 宝箱ゲット！' : '', gotKey ? '🗝️ 鍵ゲット！' : ''].filter(Boolean).join(' ');
     setTimeout(() => {
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
       buzz(combo >= 10 ? [60, 30, 60, 30, 60, 30, 120] : combo >= 6 ? [50, 30, 50, 30, 80] : combo >= 3 ? [40, 30, 60] : THUD);
