@@ -31,8 +31,9 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
 .combo-badge .score { margin-top: 6px; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
 /* BANG の下に出て、得点へ飛んでいく「+300」 */
-.pts { position: fixed; z-index: 55; transform: translateX(-50%); /* 動きは translate・scale で別に付けるので、中央寄せは transform で */ pointer-events: none; font-size: 22px; font-weight: 900; color: var(--accent); white-space: nowrap;
+.pts { position: fixed; z-index: 55; transform: translateX(-50%); text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で */ pointer-events: none; font-size: 22px; font-weight: 900; color: var(--accent); white-space: nowrap;
   text-shadow: 0 2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 -2px 0 #fff; }
+.pts small { display: block; text-align: center; font-size: 13px; color: var(--ink); } /* ボーナスの名前（トレイすっきり・ピンチ脱出！） */
 /* クリアの得点の札。ベストを更新したら右上にシールが貼られる */
 .score-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 26px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #0002; color: var(--ink);
   animation: result-rise .4s calc(.5s + var(--n) * .13s + var(--i) * .15s) both; }

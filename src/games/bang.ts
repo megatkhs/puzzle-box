@@ -23,6 +23,7 @@ export const Bang: Game = (() => {
   // コンボ：そろえるたびに +1、取れない牌をタップしたら 0。盤面ごとに 0 から
   let combo = 0;
   // 得点：そろえるたびに 100 × その時のコンボ数。つなぐほど伸びる。盤面ごとに 0 から
+  // ボーナス（その BANG の点に倍率）：トレイが空になったら ×1.5、あと1枚で満杯（3枚）の状態からそろえたら「ピンチ脱出」×2
   // 記録はクリアしたときだけ。全体の最高と、その日の最高（日付が変わったら数え直す）
   let score = 0, flying = 0; // flying：BANG から得点へ飛んでいる途中の点（着くまで表示に足さない）
   const POINT = 100;
@@ -215,6 +216,7 @@ export const Bang: Game = (() => {
     const last = tray.findLastIndex(x => x.k === t.k);
     tray.splice(last < 0 ? tray.length : last + 1, 0, t);
     stack.push(t);
+    const pinch = tray.length === TRAY; // この牌で最後のマスが埋まった：そろえば「ピンチ脱出」
     const same = tray.filter(x => x.k === t.k);
     if (same.length < MATCH) {
       update(); fly(from, t);
@@ -228,8 +230,10 @@ export const Bang: Game = (() => {
     tray = tray.filter(x => !same.includes(x));
     stack = stack.filter(x => !same.includes(x));
     combo++;
-    score += POINT * combo;
-    if (!calm()) flying += POINT * combo; // BANG の「+300」が得点に吸い込まれたときに足す
+    const bonus = pinch ? 'ピンチ脱出！' : !tray.length ? 'トレイすっきり' : '';
+    const got = POINT * combo * (pinch ? 2 : !tray.length ? 1.5 : 1);
+    score += got;
+    if (!calm()) flying += got; // BANG の「+300」が得点に吸い込まれたときに足す
     update(); fly(from); // 残ったトレイの牌は詰める
     if (ghosts.length) flyEl(ghosts[same.indexOf(t)], from.get(t)!, true);
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
@@ -238,7 +242,7 @@ export const Bang: Game = (() => {
     setTimeout(() => {
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
       buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
-      bang(ghosts, n, gift);
+      bang(ghosts, n, gift, got, bonus);
       setTimeout(() => {
         for (const g of ghosts) g.remove();
         if (gotChest) gain('chest');
@@ -273,8 +277,8 @@ export const Bang: Game = (() => {
     ], { duration: FLY, easing: 'ease-out' });
   }
   // BANG の下に「+300」を出し、少し止まってから得点へ飛んで吸い込まれる。着いたら得点に足して弾ませる
-  function points(n: number, x: number, y: number) {
-    const e = div('pts'); e.textContent = `+${pts(n)}`;
+  function points(n: number, bonus: string, x: number, y: number) {
+    const e = div('pts'); e.innerHTML = (bonus ? `<small>${bonus}</small>` : '') + `+${pts(n)}`;
     e.style.cssText = `left:${x}px;top:${y}px`;
     document.body.append(e);
     const to = $('#bangCombo .score').getBoundingClientRect(), dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
@@ -290,7 +294,7 @@ export const Bang: Game = (() => {
     };
   }
   // そろった牌が寄ってぶつかり、BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
-  function bang(els: HTMLElement[], n: number, gift: string) {
+  function bang(els: HTMLElement[], n: number, gift: string, got: number, bonus: string) {
     if (calm() || !els.length) return;
     const rs = els.map(e => e.getBoundingClientRect());
     // トレイの少し下（盤面の側）でぶつける（トレイにはもう次の牌が入ってくるので、重ならないように）
@@ -308,7 +312,7 @@ export const Bang: Game = (() => {
       + range(sparks).map(i => `<i style="--a:${i * 360 / sparks}deg"></i>`).join('');
     document.body.append(fx);
     setTimeout(() => fx.remove(), gift ? 1600 : 1000);
-    points(POINT * n, x, y + (n >= 2 ? 40 : 18)); // 「N COMBO」の下
+    points(got, bonus, x, y + (n >= 2 ? 40 : 18)); // 「N COMBO」の下
   }
   function undo() {
     if (busy) return;
