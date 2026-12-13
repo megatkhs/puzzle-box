@@ -32,6 +32,7 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 .treasure span { display: flex; align-items: center; gap: 5px; padding: 5px 12px 5px 9px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
 .treasure span.none { opacity: .45; }
 .treasure img { width: 18px; height: 18px; object-fit: contain; }
+.treasure img[alt="宝箱"] { width: 23px; height: 23px; margin: -3px -2px -2px; } /* 宝箱の絵は周りの余白が広いので、鍵と同じ大きさに見えるよう大きめに（ラベルの高さは変えない） */
 /* 開封の演出（画面の真ん中。操作はさえぎらない） */
 .open-fx { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;
   background: #3b334655; animation: open-bg 2.3s both; }
