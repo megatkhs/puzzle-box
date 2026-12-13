@@ -54,19 +54,33 @@ export const Help = (() => {
       { transform: 'none' },
     ], { duration: ms, easing: 'ease-out' }).finished;
   }
-  // 指（丸い印）。対象の上へ動いて、押し込む
+  // 指（丸い印）。移動中は見せず、操作する場所にふわっと現れて、少しためてから押す（これから操作する、という間）。押したら消える
   function finger(root: HTMLElement) {
     const f = div('finger');
     root.append(f);
-    f.style.translate = `${root.clientWidth - 30}px ${root.clientHeight - 20}px`;
-    const to = (e: Element) => { const c = center(e, root); f.style.translate = `${c.x}px ${c.y + 6}px`; };
+    const at = (e: Element) => { const c = center(e, root); f.style.translate = `${c.x}px ${c.y + 6}px`; };
+    const show = async (e: Element, w: Wait) => {
+      at(e);
+      f.animate([{ scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+      await w(450); // 現れてから押すまでの余韻
+    };
+    const press = async (w: Wait) => { f.animate([{ scale: 1 }, { scale: .7 }, { scale: 1 }], { duration: 200, composite: 'add' }); await w(200); };
+    const hide = () => f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
     return {
-      async tap(e: Element, w: Wait) {
-        to(e); await w(420);
-        f.animate([{ scale: 1 }, { scale: .7 }, { scale: 1 }], { duration: 200 });
-        await w(120);
+      // times 回タップ（2回なら、消えずに続けて押す）
+      async tap(e: Element, w: Wait, times = 1) {
+        await show(e, w);
+        for (let i = 0; i < times; i++) { await press(w); if (i < times - 1) await w(60); }
+        hide(); await w(150);
       },
-      to, el: f,
+      // なぞる：最初のマスで現れて押し、指を見せたまま順にマスを通る。通るたびに onPass
+      async drag(path: Element[], w: Wait, onPass: (e: Element) => void) {
+        await show(path[0], w); await press(w); onPass(path[0]);
+        f.style.transition = 'translate .28s linear';
+        for (const e of path.slice(1)) { at(e); await w(280); onPass(e); }
+        f.style.transition = '';
+        await w(150); hide(); await w(150);
+      },
     };
   }
   const pop = (e: Element, ms = 300) => e.animate([{ scale: 0, opacity: 0 }, { scale: 1.15, opacity: 1, offset: .6 }, { scale: 1 }], { duration: ms, easing: 'ease-out' }).finished;
@@ -147,11 +161,8 @@ export const Help = (() => {
           const m = mini(5, [3, 3, 3, 3, 3]); root.append(m.board); const f = finger(root);
           return async w => {
             await w(300); await f.tap(m.cells[0], w); put(m.cells[0], 'x');
-            await w(400); await f.tap(m.cells[2], w); await f.tap(m.cells[2], w); put(m.cells[2], 'p');
-            await w(400); f.to(m.cells[3]); await w(420);
-            f.el.style.transition = 'translate .5s linear';
-            put(m.cells[3], 'x'); f.to(m.cells[4]); await w(250); put(m.cells[4], 'x'); await w(300);
-            f.el.style.transition = '';
+            await w(400); await f.tap(m.cells[2], w, 2); put(m.cells[2], 'p');
+            await w(400); await f.drag([m.cells[3], m.cells[4]], w, c => put(c as HTMLElement, 'x'));
             await w(800);
           };
         }) },
@@ -160,7 +171,7 @@ export const Help = (() => {
           const m = mini(4, REG4); root.append(m.board); const f = finger(root);
           return async w => {
             await w(300); put(m.cells[1], 'p');
-            await w(500); await f.tap(m.cells[6], w); await f.tap(m.cells[6], w); put(m.cells[6], 'p');
+            await w(500); await f.tap(m.cells[6], w, 2); put(m.cells[6], 'p');
             await w(300); put(m.cells[1], 'bad'); put(m.cells[6], 'bad'); await w(1500);
           };
         }) },
@@ -169,7 +180,7 @@ export const Help = (() => {
           const lives = h('lives'); lives.innerHTML = '<i>♥</i><i>♥</i><i>♥</i><span>ミスあと3回</span>';
           const m = mini(4, REG4); root.append(lives, m.board); const f = finger(root);
           return async w => {
-            await w(400); await f.tap(m.cells[0], w); await f.tap(m.cells[0], w); put(m.cells[0], 'p');
+            await w(400); await f.tap(m.cells[0], w, 2); put(m.cells[0], 'p');
             await w(250); m.cells[0].classList.add('bad'); await w(400); put(m.cells[0], 'x');
             lives.children[2].classList.add('lost'); lives.querySelector('span')!.textContent = 'ミスあと2回';
             void lives.animate([{ translate: '-4px' }, { translate: '4px' }, { translate: '0' }], { duration: 300 });
