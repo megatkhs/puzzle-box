@@ -107,15 +107,13 @@ button:active { transform: translateY(2px); box-shadow: none; }
 .board { position: relative; z-index: 0; } /* 牌の z-index を盤面の中に閉じこめ、トレイへ飛ぶ牌が盤面の上を通れるようにする */
 .tile { position: absolute; width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * .12);
   /* 本物の牌のように、アイボリーの表面の下に白い層と緑の背が重なって見える */
-  /* 下の段ほど光が届かず少し暗い（--depth は一番上の段からの段数）。いちばん上に重ねる半透明の黒で表す */
-  --shade: calc(var(--depth, 0) * .07);
-  background: linear-gradient(rgb(0 0 0 / var(--shade)), rgb(0 0 0 / var(--shade))), var(--face, none) no-repeat center / auto 84%, linear-gradient(160deg, #fffdf6, #f1ead8);
+  background: var(--face, none) no-repeat center / auto 84%, linear-gradient(160deg, #fffdf6, #f1ead8);
   border: 1px solid #cbbf9f;
   /* 光は左上から。右下へ落ちる影が、下の段のパイの上にかかる（同じ段の右・下のパイは手前に描かれるので影はかからない） */
   box-shadow: inset 0 0 0 1px #fff8, calc(var(--tw) * .03) calc(var(--tw) * .04) 0 #e6dcc2, calc(var(--tw) * .06) calc(var(--tw) * .09) 0 #2e7a57,
-    calc(var(--tw) * .12) calc(var(--tw) * .17) calc(var(--tw) * .16) #00000042;
+    calc(var(--tw) * .1) calc(var(--tw) * .14) calc(var(--tw) * .14) #3b334630;
   transition: opacity .2s, transform .15s, filter .2s; }
-.tile[data-k="34"], .tile[data-k="35"] { background-size: auto, 92% auto, auto; } /* 鍵・宝箱の絵は正方形なので幅に合わせる */
+.tile[data-k="34"], .tile[data-k="35"] { background-size: 92% auto, auto; } /* 鍵・宝箱の絵は正方形なので幅に合わせる */
 .tile.blocked { filter: brightness(.68) saturate(.5); }
 .board.nohint .tile.blocked { filter: none; } /* Lv5〜：取れるかどうかは見た目では教えない */
 .tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); transition: none; } /* 取った牌はトレイへ飛ぶ写しが動くので、盤面のほうはすぐ消す（1手戻すで戻るときはふわっと出る） */
