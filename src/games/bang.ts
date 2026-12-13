@@ -311,10 +311,11 @@ export const Bang: Game = (() => {
     const e = div('pts'); e.innerHTML = (bonus ? `<small>${bonus}</small>` : '') + `+${pts(n)}`;
     e.style.cssText = `left:${x}px;top:${y}px`;
     document.body.append(e);
+    const below = bonus ? 44 : 34; // BANG! の真ん中から、文字のすぐ下（ボーナス名があればその分も）まで
     const to = $('#bangCombo .score').getBoundingClientRect(), dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
     // 1秒のうち、前半は BANG の下で止まり、後半で右上へ飛ぶ。届いてから得点を数え上げる
     e.animate([
-      { scale: 0, opacity: 0 }, { scale: 1.15, opacity: 1, offset: .12 }, { scale: 1, translate: '0 0', offset: .5 },
+      { scale: 0, opacity: 0, translate: '0 0' }, { scale: 1.15, opacity: 1, translate: `0 ${below + 4}px`, offset: .12 }, { scale: 1, translate: `0 ${below}px`, offset: .5 },
       { scale: .5, translate: `${dx}px ${dy}px`, opacity: .9 },
     ], { duration: 1000, easing: 'ease-in' }).onfinish = () => {
       e.remove();
@@ -373,7 +374,7 @@ export const Bang: Game = (() => {
       + range(sparks).map(i => `<i style="--a:${i * 360 / sparks}deg"></i>`).join('');
     document.body.append(fx);
     setTimeout(() => fx.remove(), gift ? 1600 : 1000);
-    points(got, bonus, x, y + 18); // BANG! のすぐ下
+    points(got, bonus, x, y); // BANG! の真ん中から出て、すぐ下に止まる
   }
   function undo() {
     if (busy) return;

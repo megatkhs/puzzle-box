@@ -65,7 +65,7 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 .combo-badge .score { margin-top: 6px; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
 /* 白い縁取りは text-stroke（線の内側半分は paint-order で文字の下に回すので、見える縁は線の太さの半分） */
 /* BANG の下に出て、得点へ飛んでいく「+300」 */
-.pts { position: fixed; z-index: 55; transform: translateX(-50%); text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で */ pointer-events: none; font-size: 22px; font-weight: 900; color: var(--accent); white-space: nowrap;
+.pts { position: fixed; z-index: 55; transform: translate(-50%, -50%); transform-origin: 0 0; text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で。拡大縮小の軸（origin）を見た目の真ん中に合わせる */ pointer-events: none; font-size: 22px; font-weight: 900; color: var(--accent); white-space: nowrap;
   -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }
 .pts small { display: block; text-align: center; font-size: 13px; color: var(--ink); } /* ボーナスの名前（トレイすっきり・ピンチ脱出！） */
 /* クリアの得点の札。ベストを更新したら右上にシールが貼られる */
