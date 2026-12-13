@@ -213,9 +213,9 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo .lives { height: 26px; }
 .demo-cap { min-height: 22px; padding: 2px 12px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; color: var(--ink); } /* Tips：いま塗っている×の理由 */
 .demo-cap:empty { visibility: hidden; }
-.demo-steps { display: flex; flex-direction: column; gap: 6px; }
-.demo-steps div { white-space: nowrap; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #0005; transition: background .2s, color .2s; }
-.demo-steps div.on { background: #fff; color: var(--ink); }
+.demo-steps { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; } /* 項目の幅は文字の長さに合わせる */
+.demo-steps div { white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 500; color: var(--ink); opacity: .35; transition: opacity .2s; }
+.demo-steps div.on { opacity: 1; }
 .mini .cell { transition: opacity .25s; }
 .mini.focusing .cell:not(.focus) { opacity: .3; } /* Tips：根拠になるマスだけ残して、ほかを薄く */
 .mini { display: grid; gap: 3px; padding: 5px; background: #fff; border-radius: 12px; }
