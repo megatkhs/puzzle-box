@@ -222,7 +222,9 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .mini.focusing .cell:not(.focus) { opacity: .3; } /* Tips：根拠になるマスだけ残して、ほかを薄く */
 .mini { display: grid; gap: 3px; padding: 5px; background: #fff; border-radius: 12px; }
 .mini .cell { width: 30px; height: 30px; border-radius: 8px; }
-.tabs { margin: 0 22px 14px; }
+.tabs { margin: 0 70px 14px 22px; } /* 右上の閉じるボタンの分を空ける */
+.help-close { position: absolute; top: 14px; right: 18px; z-index: 1; font-size: 16px; }
+#help .page h3 { padding-right: 52px; } /* タブがないとき、見出しが閉じるボタンにかからない */
 .tabs[hidden] { display: none; }
 .tabs button { flex: 1; }
 .demo .traybox { margin: 0; padding: 6px; --tw: 34px; --th: 43px; }

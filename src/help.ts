@@ -387,6 +387,7 @@ export const Help = (() => {
   }
   const go = (i: number) => pages.scrollTo({ left: i * pages.clientWidth, behavior: 'smooth' });
   pages.onscroll = () => { const i = Math.round(pages.scrollLeft / pages.clientWidth); if (i !== idx) sync(i); };
+  $('#helpClose').onclick = () => dlg.close(); // どのページからでも閉じられる
   prev.onclick = () => idx === 0 ? dlg.close() : go(idx - 1);
   next.onclick = () => idx === count - 1 ? dlg.close() : go(idx + 1);
   dlg.onclose = () => { ctl?.abort(); seen.save(id, 1); }; // 閉じ方によらず、一度見たら次から自動では出さない
