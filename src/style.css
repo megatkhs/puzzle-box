@@ -62,7 +62,8 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 @keyframes ember { from { opacity: 1; translate: 0 0; scale: 1; } to { opacity: 0; translate: 6px -46px; scale: .3; } }
 @media (prefers-reduced-motion: reduce) { .combo-badge .aura::before, .combo-badge .aura i { animation: none; } }
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
-.combo-badge .score { margin-top: 6px; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+/* トレイの上の得点。「+N」が届いて弾む（scale）ので、真ん中を軸に */
+.scoreline { align-self: center; margin: 2px 0 4px; font-size: 24px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
 /* 白い縁取りは text-stroke（線の内側半分は paint-order で文字の下に回すので、見える縁は線の太さの半分） */
 /* BANG の下に出て、得点へ飛んでいく「+300」 */
 .pts { position: fixed; z-index: 55; transform: translate(-50%, -50%); transform-origin: 0 0; text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で。拡大縮小の軸（origin）を見た目の真ん中に合わせる */ pointer-events: none; font-size: 22px; font-weight: 900; color: var(--accent); white-space: nowrap;
@@ -250,7 +251,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo-score { width: 64px; display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--ink); }
 .demo-score b { font-size: 28px; font-weight: 900; }
 .demo-score small { font-size: 9px; font-weight: 900; opacity: .7; letter-spacing: .06em; }
-.demo-score span { margin-top: 4px; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.demo-scoreline { margin-bottom: -6px; font-size: 18px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
 .demo-pills { display: flex; flex-direction: column; gap: 5px; }
 .demo-pill { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; font-weight: 800; }
 .demo-pill img { width: 18px; height: 18px; }
@@ -407,9 +408,9 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 @media (prefers-reduced-motion: reduce) { .result, .result * { animation: none !important; } }
 
 /* 演出の文字（BANG!・得点・コンボ・結果のリボンなど）。Baloo 2 は 800、Mochiy Pop One は 1 種類の太さだけなので、足りない太さを機械的に太らせない */
-.bang-fx b, .bang-fx .gift, .pts, .combo-badge b, .combo-badge small, .combo-badge .score,
+.bang-fx b, .bang-fx .gift, .pts, .combo-badge b, .combo-badge small, .scoreline,
 .score-card b, .score-card .new, .gift .get, .rb-ch, .full-msg,
-.demo-bang, .demo-label, .demo-pts, .demo-score b, .demo-score small, .demo-score span {
+.demo-bang, .demo-label, .demo-pts, .demo-score b, .demo-score small, .demo-scoreline {
   font-family: var(--fx-font); font-weight: 800; font-synthesis-weight: none; }
 
 /* ── ボムスコ ── フラスコ（ガラス）とボール。大きさ --d は ball.ts の layout が決める */

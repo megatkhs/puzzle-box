@@ -162,20 +162,20 @@ export const Help = (() => {
     label(root, 'BANG!', x, y, 'demo-bang');
     return { x, y };
   }
-  // 得点欄（コンボ・得点）。点は BANG の場所から飛んできて、着いたら足す
+  // コンボ（トレイの右）と得点（トレイの上）。点は BANG の場所から飛んできて、着いたら足す
   function scoreBox() {
-    const e = h('demo-score'); let combo = 0, score = 0;
-    const draw = () => { e.innerHTML = `<b>${combo}</b><small>COMBO</small><span>${score.toLocaleString('ja-JP')}</span>`; };
+    const e = h('demo-score'), line = h('demo-scoreline'); let combo = 0, score = 0;
+    const draw = () => { e.innerHTML = `<b>${combo}</b><small>COMBO</small>`; line.textContent = score.toLocaleString('ja-JP'); };
     draw();
     return {
-      el: e,
+      el: e, line,
       async add(root: HTMLElement, n: number, at: { x: number; y: number }, bonus = '') {
         combo++; draw();
         const p = label(root, (bonus ? `<small>${bonus}</small>` : '') + `+${n}`, at.x, at.y + 30, 'demo-pts', 1100);
-        const to = center(e.querySelector('span')!, root);
+        const to = center(line, root);
         p.animate([{ translate: '0 0' }, { translate: '0 0', offset: .5 }, { translate: `${to.x - at.x}px ${to.y - at.y - 30}px` }], { duration: 1100, easing: 'ease-in', composite: 'add' });
         await new Promise(r => setTimeout(r, 1050));
-        score += n; draw(); e.querySelector('span')!.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 300 });
+        score += n; draw(); line.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 300 });
       },
     };
   }
@@ -319,7 +319,7 @@ export const Help = (() => {
       { title: 'コンボと得点', text: '続けてそろえるとコンボが伸び、そろえるたびに「100 × コンボ数」の得点が入ります。取れないパイをタップすると切れます。',
         demo: () => scene(root => {
           const t = tray(), sc = scoreBox(), s = spots([4, 4, 22, 22, 33, 33]);
-          root.append(h('demo-row', t.box, sc.el), s.row); const f = finger(root);
+          root.append(sc.line, h('demo-row', t.box, sc.el), s.row); const f = finger(root);
           return async w => {
             for (let i = 0; i < 6; i += 2) {
               await w(150); await f.tap(s.tiles[i], w); await moveTo(s.tiles[i], emptySlot(t), 250);
@@ -338,7 +338,7 @@ export const Help = (() => {
             const t = tray(ks), sc = scoreBox(), s = spots(stacked ? [5] : [33, 33]);
             // 下の段のもう1枚（18）はトレイの東とも盤面の萬とも組まないので、上をどけてもピンチのまま
             const under = tileEl(stacked?.[1] ?? 0), under2 = tileEl(18), top = tileEl(stacked?.[0] ?? 0); under.classList.add('blocked'); under2.classList.add('blocked');
-            root.append(h('demo-row', t.box, sc.el), h('demo-row', ...(stacked ? [h('demo-stack', under, under2, top)] : []), s.row));
+            root.append(sc.line, h('demo-row', t.box, sc.el), h('demo-row', ...(stacked ? [h('demo-stack', under, under2, top)] : []), s.row));
             return { t, sc, s, under, under2, top, f: finger(root) };
           };
           part([]);

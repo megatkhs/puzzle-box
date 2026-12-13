@@ -279,15 +279,15 @@ export const Bang: Game = (() => {
       { transform: 'none' },
     ], { duration: FLY, easing: 'ease-out' });
   }
-  // トレイの右横に今のコンボと得点（常に出す）。コンボが続くほど賑やかに：
+  // トレイの右横に今のコンボ、トレイの上に得点（常に出す）。コンボが続くほど賑やかに：
   // 数字が大きくなり、色が BANG! と同じ段階（3・6・10）で変わる。増えた瞬間は強く弾んで傾き、火花が散る。10〜 は後ろでほのかに炎がゆらめき、20〜 は大きく燃えて火の粉が上がり続ける
   function comboBadge() {
     const cb = $('#bangCombo'), was = Number(cb.dataset.n ?? -1), c = Math.min(combo, 10);
-    if (!cb.firstChild) cb.innerHTML = `<div class="aura">${'<i></i>'.repeat(6)}</div><b></b><small>COMBO</small><span class="score"></span>`;
+    if (!cb.firstChild) cb.innerHTML = `<div class="aura">${'<i></i>'.repeat(6)}</div><b></b><small>COMBO</small>`;
     const b = cb.querySelector('b')!;
     cb.dataset.n = b.dataset.n = b.textContent = String(combo);
     if (!counting && !pending) shown = score; // 新しい盤面・再開・1手戻すなどは、数えずにそのまま出す
-    cb.querySelector('.score')!.textContent = pts(shown);
+    $('#bangScore').textContent = pts(shown);
     cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}${combo >= 20 ? ' c20' : ''}`;
     cb.style.setProperty('--c', String(c));
     if (was < 0 || combo <= was || calm()) return;
@@ -312,7 +312,7 @@ export const Bang: Game = (() => {
     e.style.cssText = `left:${x}px;top:${y}px`;
     document.body.append(e);
     const below = bonus ? 44 : 34; // BANG! の真ん中から、文字のすぐ下（ボーナス名があればその分も）まで
-    const to = $('#bangCombo .score').getBoundingClientRect(), dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
+    const to = $('#bangScore').getBoundingClientRect(), dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
     // 1秒のうち、前半は BANG の下で止まり、後半で右上へ飛ぶ。届いてから得点を数え上げる
     e.animate([
       { scale: 0, opacity: 0, translate: '0 0' }, { scale: 1.15, opacity: 1, translate: `0 ${below + 4}px`, offset: .12 }, { scale: 1, translate: `0 ${below}px`, offset: .5 },
@@ -320,14 +320,14 @@ export const Bang: Game = (() => {
     ], { duration: 1000, easing: 'ease-in' }).onfinish = () => {
       e.remove();
       pending = Math.max(0, pending - n); countUp(450); // 着いた分を数え上げる
-      const s = $('#bangCombo .score');
+      const s = $('#bangScore');
       s.animate([{ scale: 1.5, color: 'var(--accent)' }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
     };
   }
   // 右上の得点を、いま出している数から「届いた分まで」（score − まだ飛んでいない分）D ms で数え上げる。BANG が続いたら、そこから続けて数える
   function countUp(D: number) {
     cancelAnimationFrame(counting);
-    const el = $('#bangCombo .score'), from = shown, t0 = performance.now();
+    const el = $('#bangScore'), from = shown, t0 = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / D), to = score - pending;
       shown = Math.round(from + (to - from) * (1 - (1 - k) ** 3)); el.textContent = pts(shown); // 届いた瞬間に勢いよく増え、ゆっくり止まる
