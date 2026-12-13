@@ -68,6 +68,9 @@ interface Step { t: Tubes; m: Move } // 動かす前の盤面と、その手（�
 export const Ball: Game = (() => {
   const el = $('#ballBoard'), screen = $('#ball');
   let tubes: Tubes = [], hist: Step[] = [], sel = -1, busy = false, picking = false;
+  // 爆発中のフラスコ（中身の配列 → 要素）。爆発の間も盤面は触れるので、描き直しても同じ要素を使い続け、消えるまで中身は tubes に残す
+  const booming = new Map<number[], HTMLElement>();
+  const full = (t: number[]) => t.length === BALL_CAP && t.every(c => c === t[0]);
   interface Save { tubes: Tubes; hist: Step[] }
 
   // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（雀牌BANG と同じ）
@@ -103,16 +106,16 @@ export const Ball: Game = (() => {
     mount();
     check(); // 詰んだまま閉じていたら同じ画面にする
   });
-  function mount() { sel = -1; busy = false; setPicking(false); screen.classList.remove('full'); render(); layout(); }
+  function mount() { sel = -1; busy = false; booming.clear(); setPicking(false); screen.classList.remove('full'); render(); layout(); }
   const save = () => store.save('ball', { tubes, hist } satisfies Save);
 
   // ── 描く ──
   function render() {
     el.replaceChildren(...tubes.map((t, i) => {
-      const f = flaskEl(t);
+      const f = booming.get(t) ?? flaskEl(t);
       f.dataset.i = String(i);
       f.onclick = () => tap(i);
-      if (i === sel) {
+      if (i === sel && !booming.has(t)) {
         // 選んだフラスコは、上に続く同じ色のボールをフラスコの口の上まで持ち上げる
         f.classList.add('sel');
         const run = topRun(t);
@@ -140,7 +143,7 @@ export const Ball: Game = (() => {
 
   // ── 操作 ──
   function tap(i: number) {
-    if (busy) return;
+    if (busy || booming.has(tubes[i])) return;
     if (picking) return erase(i);
     if (screen.classList.contains('full')) return;
     if (sel < 0) { if (tubes[i].length) { sel = i; buzz(TAP); render(); } return; }
@@ -180,20 +183,26 @@ export const Ball: Game = (() => {
   }
   // 揃ったか・詰んだかを見る。そろったフラスコは爆発して消え、ボールがなくなればクリア
   function check() {
-    const k = tubes.findIndex(t => t.length === BALL_CAP && t.every(c => c === t[0]));
-    if (k >= 0) return explode(k);
+    for (const t of tubes) if (full(t) && !booming.has(t)) void explode(t);
+    if (booming.size) return; // クリア・詰みは、爆発が終わってから見る
     if (ballDone(tubes)) return win();
     if (ballAnyMove(tubes)) { screen.classList.remove('full'); return; }
     // 詰み：アイテムが残っていれば、盤面を暗くしてアイテムだけ押せるようにする（雀牌BANG の満杯と同じ）
     if (items.count('undo') > 0 && hist.length || items.count('tube') > 0 || items.count('erase') > 0) { buzz('error'); screen.classList.add('full'); }
     else defeat();
   }
-  async function explode(k: number) {
-    busy = true; buzz(THUD);
-    await boomFx(el.children[k] as HTMLElement);
+  async function explode(t: number[]) {
+    const f = el.children[tubes.indexOf(t)] as HTMLElement;
+    booming.set(t, f); buzz(THUD);
+    await boomFx(f);
+    if (booming.get(t) !== f) return; // 爆発の間に盤面を捨てた
+    booming.delete(t);
+    const k = tubes.indexOf(t);
     buzz([40, 30, 90]);
+    // 爆発の間に動かした手の記録からも、このフラスコを抜く（1手戻したときに、爆発したはずのフラスコが出てこないように）
+    for (const h of hist) if (h.t.length === tubes.length && full(h.t[k])) { h.t.splice(k, 1); h.m = h.m.map((x, j) => j < 2 && x > k ? x - 1 : x) as Move; }
+    if (sel > k) sel--;
     reflow(el, k, () => { tubes.splice(k, 1); render(); layout(); });
-    busy = false;
     check();
   }
   function win() {
@@ -219,7 +228,7 @@ export const Ball: Game = (() => {
 
   // ── アイテム ──
   function undo() {
-    if (busy || !hist.length || !items.use('undo')) return;
+    if (busy || booming.size || !hist.length || !items.use('undo')) return; // アイテムは爆発が終わってから
     const { t, m: [from, to, n] } = hist.pop()!;
     setPicking(false);
     if (t.length === tubes.length) return move(to, from, n, false);
@@ -229,7 +238,7 @@ export const Ball: Game = (() => {
     check();
   }
   function addTube() {
-    if (busy || !items.use('tube')) return;
+    if (busy || booming.size || !items.use('tube')) return;
     setPicking(false); sel = -1;
     tubes.push([]); for (const h of hist) h.t.push([]); // 1手戻しても、足したフラスコは残す
     render(); layout();
@@ -255,7 +264,7 @@ export const Ball: Game = (() => {
 
   $('#ballUndo').onclick = undo;
   $('#ballTube').onclick = addTube;
-  $('#ballErase').onclick = () => { if (busy || items.count('erase') <= 0) return; sel = -1; render(); setPicking(!picking); };
+  $('#ballErase').onclick = () => { if (busy || booming.size || items.count('erase') <= 0) return; sel = -1; render(); setPicking(!picking); };
   $('#ballNew').onclick = () => screen.classList.contains('full') && !picking ? defeat() : confirmNew('ball', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
   return { start, resume, layout };
 })();

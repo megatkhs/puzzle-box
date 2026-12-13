@@ -75,6 +75,29 @@ const assert = require('assert');
   const lost = await res(); console.log('詰み・アイテムなし:', lost); assert.match(lost, /失敗…/); assert.match(lost, /1連勝でストップ・Lv\.1 に下がります/);
   assert.strictEqual(await get('level:ball'), 1);
 
+  // 爆発の間も動かせる（動きありで確かめる）
+  const q = await (await b.newContext({ ...devices['Pixel 7'] })).newPage(); q.on('pageerror', e => errs.push(e.message));
+  await q.goto(U); await q.evaluate(() => { localStorage.clear(); localStorage.setItem('puzzle-box:seen:ball', '1'); localStorage.setItem('puzzle-box:v1:ball', JSON.stringify({ tubes: [[0, 0, 0], [1, 1, 1], [0], [1]], hist: [] })); });
+  await q.goto('about:blank'); await q.goto(U); await q.click('[data-go=ball]'); await q.waitForTimeout(300);
+  const qtap = i => q.click(`#ballBoard .flask >> nth=${i}`);
+  await qtap(2); await qtap(0); await q.waitForTimeout(450); // 1本目がそろって爆発中
+  assert(await q.isVisible('#ballBoard .flask.done'));
+  await qtap(3); await qtap(1); await q.waitForTimeout(100);
+  assert.strictEqual(await q.locator('#ballBoard .flask.done').count(), 2, '爆発中に2本目をそろえられない');
+  await q.waitForTimeout(2000);
+  assert.match(await q.textContent('#result'), /1連勝/, '両方の爆発のあとにクリアにならない');
+  // 爆発中に動かした手も、爆発のあとで順に1手戻せる（爆発したフラスコは、それをそろえた手を戻したときだけ戻る）
+  const T = [[0, 0, 0], [1, 1, 2], [0], [2, 2, 2, 1], [1], []];
+  await q.evaluate(T => { localStorage.setItem('puzzle-box:v1:ball', JSON.stringify({ tubes: T, hist: [] })); localStorage.removeItem('puzzle-box:items:ball'); }, T);
+  await q.goto('about:blank'); await q.goto(U); await q.click('[data-go=ball]'); await q.waitForTimeout(300);
+  await qtap(2); await qtap(0); await q.waitForTimeout(450);
+  await qtap(1); await qtap(5); await q.waitForTimeout(1500);
+  const qb = () => q.evaluate(() => [...document.querySelectorAll('#ballBoard .flask')].map(f => [...f.children].filter(b => b.classList.contains('ball')).map(b => +b.dataset.c)));
+  assert.deepStrictEqual(await qb(), [[1, 1], [], [2, 2, 2, 1], [1], [2]]);
+  await q.click('#ballUndo'); await q.waitForTimeout(500); assert.deepStrictEqual(await qb(), [[1, 1, 2], [], [2, 2, 2, 1], [1], []]);
+  await q.click('#ballUndo'); await q.waitForTimeout(500); assert.deepStrictEqual(await qb(), T);
+  console.log('爆発中も動かせる・1手戻す OK');
+
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();
 })();
