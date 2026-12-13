@@ -417,3 +417,34 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo-flasks { --d: 28px; }
 .demo-flasks .ball { transition: translate .2s ease-out; }
 .demo-stuck { padding: 4px 14px; border-radius: 999px; background: #e0554a; color: #fff; font-size: 13px; font-family: var(--fx-font); font-weight: 800; font-synthesis-weight: none; }
+
+/* ── ダイナマイト駐車場 ── アスファルトに白い区画線。マスの大きさ --cs は park.ts の layout が決める */
+#park .stage { flex-direction: column; }
+#park .above { display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; margin-bottom: 14px; }
+#park .lives, #park .reward { box-sizing: border-box; height: 26px; display: flex; align-items: center; }
+#park .reward { position: static; transform: none; padding: 0 12px; font-size: 12px; }
+#park .reward[hidden] { display: none; }
+.lot { position: relative; box-sizing: content-box; padding: 6px; border-radius: 14px; background-color: #555360; box-shadow: 0 0 0 4px #c9c2b6, 0 4px 0 4px #b3ab9e;
+  background-image: linear-gradient(90deg, #ffffff30 2px, transparent 2px), linear-gradient(#ffffff14 1px, transparent 1px);
+  background-size: var(--cs) var(--cs); background-position: 5px 6px; background-origin: content-box; }
+.stick { position: absolute; left: calc(6px + var(--x) * var(--cs)); top: calc(6px + var(--y) * var(--cs)); width: calc(var(--w) * var(--cs)); height: calc(var(--h) * var(--cs)); cursor: pointer; }
+/* 中身は右向き（幅 len マス×高さ1マス）で描いて、向きに合わせて回す */
+.tnt { position: absolute; left: 50%; top: 50%; width: calc(var(--len) * var(--cs) - var(--cs) * .16); height: calc(var(--cs) * .66); translate: -50% -50%; rotate: var(--rot);
+  border-radius: calc(var(--cs) * .2); background: linear-gradient(#b52a2a, #ec5a4a 30%, #ff8a72 45%, #e2483b 60%, #a32424);
+  box-shadow: inset 0 0 0 1.5px #0003, 0 2px 0 #0004; }
+.tnt::before { content: ''; position: absolute; inset: 0 auto 0 34%; width: 8%; background: #4a3a30cc; } /* 帯 */
+.tnt::after { content: ''; position: absolute; inset: 0 auto 0 58%; width: 8%; background: #4a3a30cc; }
+.tnt b { position: absolute; right: 4%; top: 50%; translate: 0 -50%; width: calc(var(--cs) * .44); height: calc(var(--cs) * .44); color: #fff; filter: drop-shadow(0 1px 0 #0004); z-index: 1; }
+.tnt b svg { display: block; width: 100%; height: 100%; }
+.fuse { position: absolute; right: 100%; top: 50%; width: calc(var(--cs) * .2); height: 3px; margin-top: -1.5px; border-radius: 2px; background: #f1e6cf; transform-origin: 100% 50%; rotate: 28deg; } /* 後ろの真ん中から斜めに出る導火線 */
+.fuse::after { content: ''; position: absolute; left: -2px; top: -.5px; width: 4px; height: 4px; border-radius: 50%; background: #f1e6cf; } /* 先端 */
+.stick.lit .fuse { background: #ffb020; }
+.stick.lit .fuse::after { width: 8px; height: 8px; left: -4px; top: -2.5px; background: #fff3b0; box-shadow: 0 0 4px 2px #ffcc33, 0 0 10px 4px #ff8a00; animation: fuse .12s steps(2) infinite; } /* 火花 */
+.stick.lit { pointer-events: none; z-index: 5; }
+.stick.hint .tnt { animation: beckon 1.2s ease-in-out infinite; }
+.edge-boom { position: fixed; z-index: 50; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 10%, #ffd23f 24%, #ff8a2b 42%, #ff5a2a99 56%, #ff5a2a00 70%); }
+#park .full-msg { display: none; }
+#park.picking .if-pick { display: block; animation: result-fade .25s; background: var(--accent); box-shadow: 0 2px 0 #b5563d; }
+#parkToss.on { background: var(--ink); color: #fff; }
+.demo-boom { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; }

@@ -310,3 +310,58 @@ export function ballGenerate(lv: number): Tubes {
     if (ballSolve(tubes)) return tubes;
   }
 }
+
+// ── ダイナマイト駐車場：C×R マスの駐車場に、長さ2〜3マスのダイナマイトが向き（矢印）つきで並ぶ ──
+// タップすると矢印の向きへ走り、前が空いていれば駐車場の外へ出る。ふさがっていればぶつかって戻る（ミス）
+export interface Stick { x: number; y: number; len: number; dir: number } // (x, y) は左上のマス。dir 0:上 1:右 2:下 3:左
+export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
+export const PARK_MAX_LV = 20;
+export const parkSize = (lv: number) => ({ C: Math.min(8, 4 + Math.floor(lv / 4)), R: Math.min(11, 5 + Math.floor(lv / 3)) });
+/** ダイナマイトが占めるマス */
+export const stickCells = (s: Stick) => range(s.len).map(k => s.dir % 2 ? [s.x + k, s.y] : [s.x, s.y + k]);
+/** 前のマスを順に（駐車場の端まで）。ぶつかる相手がいればその番号と、そこまでのマス数を返す。いなければ hit = -1 */
+export function stickPath(s: Stick, all: Stick[], C: number, R: number) {
+  const occ = new Map<number, number>();
+  all.forEach((o, i) => { if (o !== s) for (const [x, y] of stickCells(o)) occ.set(y * C + x, i); });
+  const [dx, dy] = DIRS[s.dir];
+  // 先頭のマス：右・下向きは最後のマス、上・左向きは最初のマス
+  let [x, y] = s.dir === 1 || s.dir === 2 ? stickCells(s)[s.len - 1] : [s.x, s.y], gap = 0;
+  for (;;) {
+    x += dx; y += dy;
+    if (x < 0 || y < 0 || x >= C || y >= R) return { hit: -1, gap };
+    const o = occ.get(y * C + x);
+    if (o !== undefined) return { hit: o, gap };
+    gap++;
+  }
+}
+/** 抜ける順番（どの順でも、抜けるものから抜いていけば全部抜けるか）。全部抜けなければ null */
+export function parkOrder(sticks: Stick[], C: number, R: number): number[] | null {
+  const left = sticks.map((_, i) => i), order: number[] = [];
+  while (left.length) {
+    const k = left.findIndex(i => stickPath(sticks[i], left.map(j => sticks[j]), C, R).hit === -1);
+    if (k < 0) return null;
+    order.push(left[k]); left.splice(k, 1);
+  }
+  return order;
+}
+/** Lv の盤面。マスの 60%（Lv.1）〜 85%（Lv.20）をダイナマイトで埋める。必ず全部抜ける */
+export function parkGenerate(lv: number): { C: number; R: number; sticks: Stick[] } {
+  const { C, R } = parkSize(lv), fill = .6 + .25 * (lv - 1) / (PARK_MAX_LV - 1);
+  for (;;) {
+    const sticks: Stick[] = [], used = new Set<number>();
+    const cand = shuffle(range(C * R).flatMap(i => [0, 1].flatMap(h => [2, 2, 3].map(len => ({ x: i % C, y: i / C | 0, h, len })))));
+    for (const { x, y, h, len } of cand) {
+      if (used.size >= C * R * fill) break;
+      const cells = range(len).map(k => h ? [x + k, y] : [x, y + k]);
+      if (cells.some(([cx, cy]) => cx >= C || cy >= R || used.has(cy * C + cx))) continue;
+      const dirs = h ? [1, 3] : [0, 2];
+      if (Math.random() < .5) dirs.reverse();
+      for (const dir of dirs) {
+        sticks.push({ x, y, len, dir });
+        if (parkOrder(sticks, C, R)) { for (const [cx, cy] of cells) used.add(cy * C + cx); break; }
+        sticks.pop();
+      }
+    }
+    if (used.size >= C * R * fill * .9) return { C, R, sticks };
+  }
+}

@@ -4,6 +4,8 @@ import { range } from './gen.ts';
 import { $, div, kv, tileEl, giftEl, faceUrl, ribbon, ITEM_ICON } from './ui.ts';
 import { DIST_COLORS, X_SVG } from './games/dist.ts';
 import { flaskEl, boomFx, reflow } from './games/ball.ts';
+import { stickEl } from './games/park.ts';
+import { DIRS, type Stick } from './gen.ts';
 
 // ── 遊び方（初回は自動で、？ボタンでいつでも出す） ──
 // 1ページ・1つの話題。短い説明の下に、そのページの内容を実際の操作のように見せる図（デモ）を置き、開いているページのデモだけをループ再生する
@@ -112,6 +114,25 @@ export const Help = (() => {
     b.classList.toggle('done', cs.length === 4 && cs.every(c => c === cs[0]));
   }
   const flasks = (...ts: number[][]) => { const fs = ts.map(t => flaskEl(t)); return { row: h('flasks demo-flasks', ...fs), fs }; };
+  // ダイナマイト駐車場の部品：小さな駐車場・図の外まで走って端で爆発・ぶつかって戻る
+  const CS = 34;
+  const lot = (C: number, R: number, ss: Stick[]) => { const l = h('lot'); l.style.cssText = `--cs:${CS}px;width:${C * CS}px;height:${R * CS}px`; const es = ss.map(s => stickEl(s)); l.append(...es); return { l, es }; };
+  function boomAt(root: HTMLElement, x: number, y: number) {
+    const b = h('edge-boom demo-boom'); b.style.cssText = `left:${x}px;top:${y}px`; root.append(b);
+    b.animate([{ scale: .2, opacity: 1 }, { scale: 1.2, opacity: 1, offset: .3 }, { scale: 1.8, opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
+  }
+  async function runOut(root: HTMLElement, e: HTMLElement, dir: number, keys?: Keyframe[]) {
+    const r = root.getBoundingClientRect(), a = e.getBoundingClientRect(), [dx, dy] = DIRS[dir];
+    const dist = [a.bottom - r.top + 10, r.right - a.left + 10, r.bottom - a.top + 10, a.right - r.left + 10][dir];
+    const cx = a.left - r.left + a.width / 2, cy = a.top - r.top + a.height / 2;
+    e.classList.add('lit');
+    await e.animate(keys ?? [{ transform: 'none' }, { transform: `translate(${dx * dist}px, ${dy * dist}px)` }], { duration: keys ? 760 : 420, easing: keys ? 'ease-in' : 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' }).finished;
+    boomAt(root, [cx, r.width, cx, 0][dir], [0, cy, r.height, cy][dir]);
+  }
+  const bump = (e: HTMLElement, dir: number, gap: number) => {
+    const [dx, dy] = DIRS[dir], d = gap * CS + CS * .12;
+    return e.animate([{ transform: 'none', easing: 'ease-in' }, { transform: `translate(${dx * d}px, ${dy * d}px)`, offset: .35, easing: 'cubic-bezier(.3, 1.4, .5, 1)' }, { transform: 'none' }], { duration: 420 }).finished;
+  };
   // 文字を出して消す（BANG! やボーナスの名前）
   function label(root: HTMLElement, text: string, x: number, y: number, cls = 'demo-label', ms = 900) {
     const e = div(cls); e.innerHTML = text;
@@ -405,6 +426,49 @@ export const Help = (() => {
           };
         }) },
       { title: 'レベル', text: 'クリアするとレベルが1つ上がり（Lv.20まで）、色の数が増えていきます。動かした盤面を「新しい盤面」で捨てると1つ下がります。',
+        demo: () => scene(root => {
+          root.append(h('demo-lv', 'Lv.2 へ'));
+          return async w => { await w(3000); };
+        }) },
+    ],
+    park: [
+      { title: 'ルール', text: 'ダイナマイトをタップすると、矢印の向きへ走ります。前が空いていれば駐車場の外へ出て、画面の外でドカン！全部出すとクリアです。',
+        demo: () => scene(root => {
+          const { l, es } = lot(3, 3, [{ x: 0, y: 1, len: 2, dir: 1 }, { x: 2, y: 0, len: 3, dir: 0 }, { x: 0, y: 2, len: 2, dir: 3 }]); root.append(l); const f = finger(root);
+          return async w => {
+            await w(300);
+            for (const [k, d] of [[1, 0], [0, 1], [2, 3]]) { await f.tap(es[k], w); await runOut(root, es[k], d); await w(250); }
+            await w(1000);
+          };
+        }) },
+      { title: 'ぶつかるとミス', text: '前がふさがっていると、ぶつかって戻ってきます。これがミスで、ミスが3回（ハート3つ）で失敗です。',
+        demo: () => scene(root => {
+          const lives = h('lives'); lives.innerHTML = '<i>♥</i><i>♥</i><i>♥</i><span>ミスあと3回</span>';
+          const { l, es } = lot(4, 3, [{ x: 0, y: 1, len: 2, dir: 1 }, { x: 3, y: 0, len: 3, dir: 0 }]); root.append(lives, l); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(es[0], w); await bump(es[0], 1, 1);
+            lives.querySelectorAll('i')[2].classList.add('lost'); lives.querySelector('span')!.textContent = 'ミスあと2回';
+            lives.classList.remove('hit'); void lives.offsetWidth; lives.classList.add('hit');
+            await w(600); await f.tap(es[1], w); await runOut(root, es[1], 0);
+            await w(200); await f.tap(es[0], w); await runOut(root, es[0], 1);
+            await w(1000);
+          };
+        }) },
+      { title: 'お助けアイテム', text: 'ヒント：いま出られる1本が光ります。放り投げ：押してからダイナマイトをタップすると、ふさがっていても画面の外へ放り投げます。最初は3個ずつ。3連勝ごとに1つもらえます。',
+        demo: () => scene(root => {
+          const { l, es } = lot(4, 3, [{ x: 0, y: 1, len: 2, dir: 1 }, { x: 3, y: 0, len: 3, dir: 0 }]);
+          const btn = itemBtn(ITEM_ICON.toss, '放り投げ', 3); root.append(l, btn.el); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(btn.el, w); btn.el.classList.add('on'); await w(300);
+            await f.tap(es[0], w); btn.el.classList.remove('on'); btn.set(2);
+            await runOut(root, es[0], 0, [
+              { transform: 'none' }, { transform: 'translateY(-12%) scale(1.15)', offset: .25 },
+              { transform: 'translate(20px, -80px) rotate(200deg) scale(1.1)', offset: .6 }, { transform: 'translate(40px, -200px) rotate(420deg) scale(.9)' },
+            ]);
+            await w(1400);
+          };
+        }) },
+      { title: 'レベル', text: 'クリアするとレベルが1つ上がり（Lv.20まで）、駐車場が広く、ダイナマイトが多くなります。動かした盤面を捨てたり、失敗したりすると1つ下がります。',
         demo: () => scene(root => {
           root.append(h('demo-lv', 'Lv.2 へ'));
           return async w => { await w(3000); };
