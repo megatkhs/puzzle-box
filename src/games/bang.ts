@@ -15,9 +15,20 @@ export const Bang: Game = (() => {
   const FLY = 230, HIT = 300;
   let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
   // コンボ：そろえるたびに +1、取れない牌をタップしたら 0。盤面ごとに 0 から
-  // COMBO_ITEM ごとに、持っている数が少ないほうのアイテムを1個もらえる
-  const COMBO_ITEM = 10;
   let combo = 0;
+  // 宝箱チャレンジ：新しい盤面の約 1/3 で発生。ペアの 9 割のコンボに届いたら、少ないほうのアイテムを1個
+  // done は 0 挑戦中・1 成功・-1 失敗（残りを全部そろえても届かなくなった）
+  const CHEST_RATE = 1 / 3, CHEST_SHARE = .9;
+  type Chest = { need: number; done: 0 | 1 | -1 } | null;
+  let chest: Chest = null;
+  const chestEl = $('#bangChest');
+  function showChest(fresh = false) {
+    chestEl.hidden = !chest;
+    if (!chest) return;
+    chestEl.className = 'chest' + (chest.done > 0 ? ' got' : chest.done < 0 ? ' failed' : fresh ? ' new' : '');
+    chestEl.innerHTML = chest.done > 0 ? '🎉 宝箱ゲット！' : chest.done < 0 ? '宝箱チャレンジ失敗…'
+      : `🗝️ 宝箱チャレンジ <b>${combo}</b> / ${chest.need} コンボ`;
+  }
 
   // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（連勝が途切れるのと同じ条件）
   const levels = kv('puzzle-box:level:');
@@ -39,13 +50,14 @@ export const Bang: Game = (() => {
   }
 
   // tiles の k は今の絵柄（シャッフル後）
-  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[]; combo?: number }
+  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[]; combo?: number; chest?: Chest }
 
   function start() {
     lose();
     const L = bangGenerate(lv);
     setup(L.tiles, L.C, L.R);
-    mount();
+    chest = Math.random() < CHEST_RATE ? { need: Math.max(2, Math.ceil(tiles.length / MATCH * CHEST_SHARE)), done: 0 } : null;
+    mount(); showChest(true);
     deal();
     items.plan();
   }
@@ -62,14 +74,15 @@ export const Bang: Game = (() => {
     for (const t of pick(tiles, d.gone)) t.alive = false;
     tray = pick(tiles, d.tray); stack = pick(tiles, d.stack);
     combo = d.combo ?? 0;
-    mount();
+    chest = d.chest && Number.isInteger(d.chest.need) ? d.chest : null;
+    mount(); showChest();
     check(); // 満杯で閉じていたら同じ画面を出す
   });
   function setup(ts: Tile[], c: number, r: number) {
     C = c; R = r;
     tiles = ts.map(t => Object.assign(t, { el: div('tile'), alive: true, pop: false }));
     maxZ = Math.max(...tiles.map(t => t.z));
-    tray = []; stack = []; busy = false; combo = 0;
+    tray = []; stack = []; busy = false; combo = 0; chest = null;
   }
   function mount() {
     for (const t of tiles) {
@@ -109,7 +122,7 @@ export const Bang: Game = (() => {
     if (!busy) store.save('bang', {
       C, R, tiles: packTiles(tiles),
       gone: indexes(tiles, tiles.filter(t => !t.alive)),
-      tray: indexes(tiles, tray), stack: indexes(tiles, stack), combo,
+      tray: indexes(tiles, tray), stack: indexes(tiles, stack), combo, chest,
     } satisfies Save);
   }
   function check() {
@@ -141,7 +154,11 @@ export const Bang: Game = (() => {
     if (busy || !t.alive) return;
     if (!bangFree(t, aliveTiles())) {
       buzz('error'); flash(t.el, 'no');
-      if (combo) { combo = 0; update(); } // コンボが切れる
+      if (combo) { // コンボが切れる。残りを全部そろえても届かなければ、宝箱チャレンジも失敗
+        combo = 0;
+        if (chest?.done === 0 && (aliveTiles().length + tray.length) / MATCH < chest.need) chest.done = -1;
+        showChest(); update();
+      }
       return;
     }
     // 動かす前の位置を覚えておき、描き直したあと、そこから今の位置へ動かす（FLIP）
@@ -162,8 +179,11 @@ export const Bang: Game = (() => {
       busy = true; return void setTimeout(() => { busy = false; check(); }, calm() ? 0 : FLY); // 満杯の案内は飛び終わってから
     }
     combo++;
-    const gift = combo % COMBO_ITEM === 0 ? (items.count('undo') <= items.count('shuffle') ? 'undo' : 'shuffle') : '';
-    if (gift) items.give(gift);
+    let gift = '';
+    if (chest?.done === 0 && combo >= chest.need) {
+      chest.done = 1; gift = items.count('undo') <= items.count('shuffle') ? 'undo' : 'shuffle'; items.give(gift);
+    }
+    showChest();
     setTimeout(() => {
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
       buzz(combo >= 10 ? [60, 30, 60, 30, 60, 30, 120] : combo >= 6 ? [50, 30, 50, 30, 80] : combo >= 3 ? [40, 30, 60] : THUD);
@@ -204,7 +224,7 @@ export const Bang: Game = (() => {
     const fx = div('bang-fx'), c = Math.min(n, 10), sparks = 10 + c * 2;
     fx.classList.add(n >= 10 ? 'c10' : n >= 6 ? 'c6' : n >= 3 ? 'c3' : 'c1');
     fx.style.cssText = `left:${x}px;top:${y}px;--c:${c}`;
-    fx.innerHTML = '<b>BANG!</b>' + (n >= 2 ? `<span class="combo">${n} COMBO</span>` : '') + (gift ? `<span class="gift">🎁 ${gift} +1</span>` : '')
+    fx.innerHTML = '<b>BANG!</b>' + (n >= 2 ? `<span class="combo">${n} COMBO</span>` : '') + (gift ? `<span class="gift">🎉 宝箱 ${gift} +1</span>` : '')
       + range(sparks).map(i => `<i style="--a:${i * 360 / sparks}deg"></i>`).join('');
     document.body.append(fx);
     setTimeout(() => fx.remove(), gift ? 1600 : 1000);
