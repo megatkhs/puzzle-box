@@ -281,7 +281,7 @@ export const Bang: Game = (() => {
   }
   // トレイの右横に今のコンボ、トレイの上に得点（常に出す）。コンボが続くほど賑やかに：
   // 数字が大きくなり、色が BANG! と同じ段階（3・6・10）で変わる。増えた瞬間は強く弾んで傾き、火花が散る。
-  // つながっている間（2〜）は、COMBO の文字が1文字ずつうねり、数字の後ろでカラフルな後光が回りながら膨らんだり縮んだりする（コンボ数に応じて大きく）
+  // つながっている間（2〜）は、COMBO の文字が1文字ずつうねり、10〜 は数字の後ろでカラフルな後光が回りながら膨らんだり縮んだりする（コンボ数に応じて大きく）
   function comboBadge() {
     const cb = $('#bangCombo'), was = Number(cb.dataset.n ?? -1), c = Math.min(combo, 10);
     if (!cb.firstChild) cb.innerHTML = `<div class="aura"></div><b></b><small>${[...'COMBO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</small>`;
