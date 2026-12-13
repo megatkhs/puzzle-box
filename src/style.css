@@ -47,7 +47,7 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 .combo-badge.c6 .sparks i:nth-child(odd) { background: #c78bff; }
 .combo-badge.c10 .sparks i { background: hsl(var(--a) 85% 60%); }
 /* 10〜（数字が虹色になったら）：数字の後ろでカラフルな後光が回り、膨らんだり縮んだりする。大きさはコンボ数（--h、20 まで）に応じて */
-.combo-badge .aura { position: absolute; left: 50%; top: 32%; width: 0; height: 0; }
+.combo-badge .aura { position: absolute; left: 50%; top: 42%; width: 0; height: 0; }
 .combo-badge.c10 .aura::before { content: ''; position: absolute; --s: calc(30px + var(--h, 10) * 4.6px); left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s); border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, #ff6b6b 0 10deg, #ff6b6b00 10deg 20deg, #ffd23f 20deg 30deg, #ffd23f00 30deg 40deg, #4cd88a 40deg 50deg, #4cd88a00 50deg 60deg,
     #4aa3e8 60deg 70deg, #4aa3e800 70deg 80deg, #b77cf0 80deg 90deg, #b77cf000 90deg 100deg, #ff8fc8 100deg 110deg, #ff8fc800 110deg 120deg);
