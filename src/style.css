@@ -74,17 +74,14 @@ button:active { transform: translateY(2px); box-shadow: none; }
 /* ソーシャルディスタンス */
 #distBoard { touch-action: none; /* なぞってもスクロールしない */ display: grid;
   grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); /* 中身で行・列の幅を変えない */
-  gap: 3px; padding: 6px; width: min(100%, calc(100cqh - 34px)); aspect-ratio: 1; box-sizing: border-box;
+  gap: 3px; padding: 6px; width: min(100%, calc(100cqh - 64px)); aspect-ratio: 1; box-sizing: border-box;
   background: #fff; border-radius: 16px; box-shadow: 0 2px 0 #d8cfbf; container-type: inline-size; }
 #dist .stage { container-type: size; flex-direction: column; }
-/* 盤面のすぐ上の行：ハートとごほうびの帯を真ん中に並べる（盤面と同じ幅。帯が出ても盤面の大きさは変わらない） */
-#dist .above { display: flex; justify-content: center; align-items: center; gap: 8px; width: min(100%, calc(100cqh - 34px)); height: 28px; margin-bottom: 6px; }
-#dist .reward { position: static; transform: none; padding: 5px 10px; font-size: 12px; }
-/* 狭い画面ではハートと帯が横に並びきらないので、2段にして（どちらも真ん中）その分だけ盤面を小さくする */
-@container (max-width: 330px) {
-  #dist .above { flex-wrap: wrap; height: 62px; align-content: space-between; }
-  #dist .above, #distBoard { width: min(100%, calc(100cqh - 68px)); }
-}
+/* 盤面のすぐ上：ごほうびの帯とハートを縦に積む（どちらも真ん中・同じ高さ）。帯が出ても出なくても盤面の大きさは変わらない
+   高さ 58 = 札 26 × 2 ＋ すき間 6、その下に盤面までの余白 6 → 盤面は 100cqh − 64px */
+#dist .above { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; width: min(100%, calc(100cqh - 64px)); height: 58px; margin-bottom: 6px; }
+#dist .reward, #dist .lives { box-sizing: border-box; height: 26px; display: flex; align-items: center; }
+#dist .reward { position: static; transform: none; padding: 0 12px; font-size: 12px; }
 /* 1マス1枚のパネル。色は --c（領域の色）、下に同じ色の濃い影 */
 .cell { display: flex; align-items: center; justify-content: center; line-height: 1; border-radius: 22%;
   padding-bottom: 3px; /* 下の影の分だけ中身を上げて、見える面の真ん中に置く */
@@ -220,7 +217,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 @keyframes reward-in { 0% { scale: .3; opacity: 0; } 60% { scale: 1.15; opacity: 1; } 100% { scale: 1; } } /* scale だけ動かすので、置き方（transform）に関係なく使える */
 
 /* ミスの残り（ハート） */
-.lives { flex: none; display: flex; align-items: center; gap: 1px; padding: 4px 10px 4px 8px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0002; line-height: 1; white-space: nowrap; }
+.lives { flex: none; display: flex; align-items: center; gap: 1px; padding: 0 12px 0 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0002; line-height: 1; white-space: nowrap; }
 .lives i { font-style: normal; color: #e0554a; font-size: 16px; }
 .lives i.lost { color: #0002; }
 .lives span { margin-left: 5px; font-size: 12px; font-weight: 800; color: #6b6170; }
