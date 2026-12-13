@@ -1,4 +1,4 @@
-import { $, kv, streak } from './ui.ts';
+import { $, kv, streak, giftEl, ITEM_ICON } from './ui.ts';
 
 // ── お助けアイテム。最初は3個ずつ。連勝が3の倍数になる盤面をクリアするともらえる（上限なし） ──
 // 盤面の始まりに「この盤面をクリアすると何がもらえるか」を決めて保存し、帯で知らせる
@@ -39,13 +39,13 @@ export function makeItems(id: string, labels: Record<string, string>, choose: (t
       save();
       if (bag.plan) { chip.classList.remove('get'); void chip.offsetWidth; chip.classList.add('get'); } // 出てくる演出
     },
-    /** クリアしたときに呼ぶ。決めてあった物を渡し、ポップアップに添える文を返す */
+    /** クリアしたときに呼ぶ。決めてあった物を渡し、結果に添える表示（アイコン＋名前と「ゲット！」）を返す */
     claim() {
       const p = bag.plan;
       if (!p) return '';
       for (const k of p) bag.n[k]++;
       bag.turn++; bag.plan = null; save();
-      return `🎁 ${names2text(p)} ゲット！`;
+      return giftEl(p.map(k => ({ icon: ITEM_ICON[k], label: labels[k] })));
     },
     /** コンボのごほうびなど、その場で1個渡す */
     give(k: string) { bag.n[k]++; save(); },

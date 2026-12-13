@@ -1,7 +1,7 @@
 import CHEST_SVG from '../assets/tiles/Chest.svg?raw';
 import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, KEY, CHEST, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { faceUrl, praise, result, goHome, confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+import { faceUrl, giftEl, ITEM_ICON, praise, result, goHome, confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // 宝箱の絵（開封の演出では、ふた（.lid）だけを動かす）
 const CHEST_BIG = CHEST_SVG.replace('<svg ', '<svg class="chest-big" aria-hidden="true" ');
@@ -40,13 +40,14 @@ export const Bang: Game = (() => {
     const it = items.count('undo') <= items.count('shuffle') ? 'undo' : 'shuffle';
     items.give(it);
     setTimeout(() => showLoot(), calm() ? 0 : 900);
-    openChest(it === 'undo' ? '1手戻す' : 'シャッフル');
+    openChest(it);
   }
   // 開封：宝箱が出てきて揺れ、ふたが開いて光が差し、アイテムの名前が出る
-  function openChest(name: string) {
+  function openChest(it: string) {
     buzz([30, 40, 30, 40, 30, 120, 60, 200]);
     const fx = div('open-fx');
-    fx.innerHTML = `<div class="rays"></div>${CHEST_BIG}<p>🎁 ${name} +1</p>`;
+    fx.innerHTML = `<div class="rays"></div>${CHEST_BIG}`;
+    fx.append(giftEl([{ icon: ITEM_ICON[it], label: it === 'undo' ? '1手戻す' : 'シャッフル' }]));
     document.body.append(fx);
     const ms = calm() ? 1200 : 2300;
     openUntil = Date.now() + ms;

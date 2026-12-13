@@ -1,5 +1,8 @@
 import { WebHaptics } from 'web-haptics';
 import type { Tile } from './gen.ts';
+import hintIcon from './assets/icons/hint.png';
+import undoIcon from './assets/icons/undo.png';
+import shuffleIcon from './assets/icons/shuffle.png';
 
 // index.html にある要素だけを引く。なければ書き間違いなので即落とす
 export function $<T extends HTMLElement = HTMLElement>(s: string): T {
@@ -47,7 +50,16 @@ function ribbon(word: string) {
 const PRAISE = ['クリア！', '凄すぎる！', '天才！？！', 'お見事！', '完璧！', 'やったね！'];
 export const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 // 盤面が終わったとき（クリア・失敗）の表示。盤面は見せたまま、大きな見出しと結果を重ね、ボタンは画面の下に出す
-export function result(win: boolean, title: string, lines: string[], btns: Btn[]) {
+// お助けアイテムのアイコン（下のボタンと同じ Fluent Emoji 3D）
+export const ITEM_ICON: Record<string, string> = { hint: hintIcon, undo: undoIcon, shuffle: shuffleIcon };
+// もらったアイテムの表示：アイコン＋名前の札を並べ、少し遅れて「ゲット！」のシールが貼られる
+export function giftEl(got: { icon: string; label: string }[]) {
+  const e = div('gift');
+  e.innerHTML = got.map(g => `<span class="gift-item"><img src="${g.icon}" alt="">${g.label}</span>`).join('') + '<b class="get">ゲット！</b>';
+  return e;
+}
+
+export function result(win: boolean, title: string, lines: (string | HTMLElement)[], btns: Btn[]) {
   const e = $('#result');
   e.classList.toggle('lose', !win);
   const h = document.createElement('h2'), r = ribbon(title);
@@ -56,7 +68,7 @@ export function result(win: boolean, title: string, lines: string[], btns: Btn[]
   e.style.setProperty('--n', String(r.n)); // 文字数。結果の行は文字が出そろってから出す
   $('#resultBody').replaceChildren(
     h,
-    ...lines.filter(Boolean).map((t, i) => { const l = div('line'); l.textContent = t; l.style.setProperty('--i', String(i)); return l; }),
+    ...lines.filter(Boolean).map((t, i) => { const l = typeof t === 'string' ? div('line') : t; if (typeof t === 'string') l.textContent = t; l.style.setProperty('--i', String(i)); return l; }),
   );
   $('#resultBtns').replaceChildren(...btns.map(([label, fn, cls]) => {
     const b = document.createElement('button');
