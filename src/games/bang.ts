@@ -167,13 +167,9 @@ export const Bang: Game = (() => {
       store.clear('bang'); buzz(CLEAR);
       const c = streak.won('bang'), up = lv < BANG_MAX_LV, rec = record();
       setLv(lv + 1);
-      // トレイのマスが左から順に跳ねる波のあとで、結果を出す
-      if (!calm()) [...trayEl.children].forEach((e, i) => e.animate(
-        [{ transform: 'none' }, { transform: 'translateY(-45%) scale(1.15)', background: '#e07a5f55', offset: .35 }, { transform: 'translateY(6%) scale(.97)', offset: .65 }, { transform: 'none' }],
-        { duration: 550, delay: i * 70, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
       // 最後の BANG や宝箱の開封を見終わってから結果を出す（開封は BANG のあとで始まるので、出す直前に確かめ直す）
       const show = () => { const wait = Math.max(fxUntil, openUntil) - Date.now(); if (wait > 0) return void setTimeout(show, wait); result(true, praise(), [rec, `${c}連勝`, up ? `Lv.${lv} へ` : ''], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]); };
-      setTimeout(show, calm() ? 0 : 650);
+      show();
     }
     else if (tray.length >= TRAY) {
       buzz('error');
