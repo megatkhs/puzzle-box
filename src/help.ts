@@ -58,9 +58,10 @@ export const Help = (() => {
   function finger(root: HTMLElement) {
     const f = div('finger');
     root.append(f);
-    const at = (e: Element) => { const c = center(e, root); f.style.translate = `${c.x}px ${c.y + 6}px`; };
-    const show = async (e: Element, w: Wait) => {
-      at(e);
+    // dx：真ん中から横にずらす量（幅に対する割合）。半分隠れたパイは見えている側を押す
+    const at = (e: Element, dx = 0) => { const c = center(e, root); f.style.translate = `${c.x + e.getBoundingClientRect().width * dx}px ${c.y + 6}px`; };
+    const show = async (e: Element, w: Wait, dx = 0) => {
+      at(e, dx);
       f.animate([{ scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
       await w(450); // 現れてから押すまでの余韻
     };
@@ -68,8 +69,8 @@ export const Help = (() => {
     const hide = () => f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
     return {
       // times 回タップ（2回なら、消えずに続けて押す）
-      async tap(e: Element, w: Wait, times = 1) {
-        await show(e, w);
+      async tap(e: Element, w: Wait, times = 1, dx = 0) {
+        await show(e, w, dx);
         for (let i = 0; i < times; i++) { await press(w); if (i < times - 1) await w(60); }
         hide(); await w(150);
       },
@@ -243,16 +244,16 @@ export const Help = (() => {
       { title: '取れないパイ', text: '上に重なっているパイや、左右の両方をはさまれたパイは取れません。Lv.4 までは暗く表示されます（設定でずっと暗くもできます）。',
         demo: () => scene(root => {
           const t = tray();
-          const under = tileEl(9), top = tileEl(5); under.classList.add('blocked');
-          const stack = h('demo-stack', under, top);
+          const under = tileEl(9), under2 = tileEl(13), top = tileEl(5); under.classList.add('blocked'); under2.classList.add('blocked');
+          const stack = h('demo-stack', under, under2, top);
           const side = [tile(18), tile(27, 'blocked'), tile(22)];
-          root.append(t.box, h('demo-row', stack, h('demo-row tight', ...side)));
+          root.append(t.box, h('demo-row wide', stack, h('demo-row tight', ...side)));
           const f = finger(root);
           return async w => {
             await w(300); await f.tap(side[1], w); await shake(side[1]);
-            await w(200); await f.tap(under, w); await shake(under);
+            await w(200); await f.tap(under, w, 1, -.25); await shake(under);
             await w(300); await f.tap(top, w); await moveTo(top, emptySlot(t));
-            under.classList.remove('blocked'); await w(1200);
+            under.classList.remove('blocked'); under2.classList.remove('blocked'); await w(1200);
           };
         }) },
       { title: 'トレイがいっぱい', text: 'トレイの4マスが埋まると負けです。1手戻すが残っていれば、取り消して続けられます。',
@@ -288,9 +289,10 @@ export const Help = (() => {
           const part = (ks: number[], stacked?: [number, number]) => {
             root.replaceChildren();
             const t = tray(ks), sc = scoreBox(), s = spots(stacked ? [5] : [33, 33]);
-            const under = tileEl(stacked?.[1] ?? 0), top = tileEl(stacked?.[0] ?? 0); under.classList.add('blocked');
-            root.append(h('demo-row', t.box, sc.el), h('demo-row', ...(stacked ? [h('demo-stack', under, top)] : []), s.row));
-            return { t, sc, s, under, top, f: finger(root) };
+            // 下の段のもう1枚（18）はトレイの東とも盤面の萬とも組まないので、上をどけてもピンチのまま
+            const under = tileEl(stacked?.[1] ?? 0), under2 = tileEl(18), top = tileEl(stacked?.[0] ?? 0); under.classList.add('blocked'); under2.classList.add('blocked');
+            root.append(h('demo-row', t.box, sc.el), h('demo-row', ...(stacked ? [h('demo-stack', under, under2, top)] : []), s.row));
+            return { t, sc, s, under, under2, top, f: finger(root) };
           };
           part([]);
           return async w => {
@@ -302,7 +304,7 @@ export const Help = (() => {
             // ピンチ：トレイの東は盤面になく、筒をどけても出てくるのは萬。2手ではそろわない
             p = part([27], [9, 5]);
             await w(300); label(root, 'ピンチ！', center(p.t.box, root).x, center(p.t.box, root).y - 34, 'demo-label', 1200); await w(1000);
-            await p.f.tap(p.top, w); await moveTo(p.top, emptySlot(p.t), 250); p.under.classList.remove('blocked');
+            await p.f.tap(p.top, w); await moveTo(p.top, emptySlot(p.t), 250); p.under.classList.remove('blocked'); p.under2.classList.remove('blocked');
             await p.f.tap(p.under, w); await moveTo(p.under, emptySlot(p.t), 250);
             await p.f.tap(p.s.tiles[0], w); await moveTo(p.s.tiles[0], emptySlot(p.t), 250);
             await p.sc.add(root, 200, await bang(root, p.under, p.s.tiles[0]), 'ピンチを回避！');
