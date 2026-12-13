@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangFree, MATCH, BANG_MAX_LV } from './src/gen.ts';
+import { distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddKey, bangFree, MATCH, BANG_MAX_LV, KEY } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -20,6 +20,7 @@ for (let lv = 1; lv <= BANG_MAX_LV; lv++) for (let i = 0; i < 100; i++) {
   const { tiles } = bangLayout(lv);
   assert(tiles.length % MATCH === 0 && tiles.length >= 20, 'tiles ' + tiles.length);
   const order = bangDeal(tiles, lv), alive = [...tiles];
+  if (i % 2) { bangAddKey(order); assert.strictEqual(tiles.filter(t => t.k === KEY).length, MATCH, '鍵パイは1組'); } // 半分の盤面は鍵パイ入りで確かめる
   let tray: number[] = [];
   for (const t of order) {
     assert(bangFree(t, alive), `Lv${lv}: 順番どおりに取れない`);

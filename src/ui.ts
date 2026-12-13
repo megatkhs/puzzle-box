@@ -82,8 +82,8 @@ export const flash = (e: HTMLElement, cls: string) => { e.classList.remove(cls);
 
 // パイの絵柄（k：0〜8 萬子、9〜17 筒子、18〜26 索子、27〜33 東南西北白發中）。白は絵柄なし
 const FACES = import.meta.glob<string>('./assets/tiles/*.svg', { eager: true, query: '?url', import: 'default' });
-const FILE = [...['Man', 'Pin', 'Sou'].flatMap(s => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => s + n)), 'Ton', 'Nan', 'Shaa', 'Pei', '', 'Hatsu', 'Chun'];
-export const NAME = [...['萬', '筒', '索'].flatMap(s => [...'一二三四五六七八九'].map(n => n + s)), ...'東南西北白發中'];
+const FILE = [...['Man', 'Pin', 'Sou'].flatMap(s => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => s + n)), 'Ton', 'Nan', 'Shaa', 'Pei', '', 'Hatsu', 'Chun', 'Key'];
+export const NAME = [...['萬', '筒', '索'].flatMap(s => [...'一二三四五六七八九'].map(n => n + s)), ...'東南西北白發中', '鍵'];
 export function setFace(e: HTMLElement, k: number) {
   e.dataset.k = String(k);
   e.setAttribute('aria-label', NAME[k]);

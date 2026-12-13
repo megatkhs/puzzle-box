@@ -19,7 +19,7 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 :root[data-edge=normal] .stage { padding: 0; }
 .stage { position: relative; padding: 0 16px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 /* 雀牌BANG の上の帯：連勝のごほうびと宝箱チャレンジを縦に並べる */
-#bang .chips { position: absolute; top: 4px; left: 6px; right: 60px; z-index: 5000; /* 右上のコンボと重ならないよう、その左の幅で中央寄せ */ display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+#bang .chips { position: absolute; top: 4px; left: 60px; right: 60px; z-index: 5000; /* 左上の持ち物・右上のコンボと重ならないよう、その間で中央寄せ */ display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
 #bang .reward { position: static; transform: none; }
 #bang .chips > * { max-width: 100%; white-space: normal; text-align: center; } /* 狭い画面では折り返す */
 .chest { white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: #3b3346; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 #0002; }
@@ -34,6 +34,29 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 .combo-badge { position: absolute; top: 2px; right: 6px; z-index: 5000; display: flex; flex-direction: column; align-items: center; line-height: 1; pointer-events: none; color: var(--ink); }
 .combo-badge b { font-size: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
+/* 盤面の左上：持っている宝箱と鍵。0個のものは薄く */
+.treasure { position: absolute; top: 4px; left: 6px; z-index: 5000; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+.treasure span { display: flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 900; }
+.treasure span.none { opacity: .35; }
+.treasure svg { width: 28px; height: 25px; }
+/* 開封の演出（画面の真ん中。操作はさえぎらない） */
+.open-fx { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;
+  background: #3b334655; animation: open-bg 2.3s both; }
+.open-fx .chest-big { width: 150px; overflow: visible; animation: chest-in .4s cubic-bezier(.3, 1.6, .5, 1) both, chest-shake .5s .4s; }
+.open-fx .lid { transform-box: view-box; transform-origin: 10px 50px; animation: lid-open .45s cubic-bezier(.3, 1.6, .5, 1) .95s both; }
+.open-fx .rays { position: absolute; width: 420px; height: 420px; border-radius: 50%;
+  background: repeating-conic-gradient(#ffe17a99 0 10deg, transparent 10deg 30deg); mask: radial-gradient(#000 20%, transparent 70%);
+  animation: rays-in .5s .95s both, rays-spin 6s linear infinite; }
+.open-fx p { margin: 14px 0 0; padding: 8px 20px; border-radius: 999px; background: #fff; color: var(--accent); font-size: 20px; font-weight: 900; box-shadow: 0 3px 0 #0002;
+  animation: open-name .5s cubic-bezier(.3, 1.6, .5, 1) 1.1s both; }
+@keyframes open-bg { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes chest-in { from { scale: 0; } }
+@keyframes chest-shake { 20% { rotate: -8deg; } 40% { rotate: 8deg; } 60% { rotate: -6deg; } 80% { rotate: 5deg; } }
+@keyframes lid-open { to { transform: translate(-6px, -26px) rotate(-28deg); } }
+@keyframes rays-in { from { scale: 0; opacity: 0; } }
+@keyframes rays-spin { to { rotate: 1turn; } }
+@keyframes open-name { 0% { scale: 0; opacity: 0; } 60% { scale: 1.15; opacity: 1; } 100% { scale: 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .open-fx *, .open-fx { animation: none !important; } }
 #bang .stage { padding: 0; } /* 雀牌BANG はパイを大きく見せたいので、設定に関係なく横の余白を取らない */
 .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-top: 10px; }
 button { font: inherit; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ink);

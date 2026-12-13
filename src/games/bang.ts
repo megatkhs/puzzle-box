@@ -1,6 +1,11 @@
-import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, type Tile } from '../gen.ts';
+import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, KEY, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { praise, result, goHome, confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+
+// 宝箱と鍵の絵（左上の持ち物と、開封の演出）
+const CHEST_ICON = '<svg viewBox="0 0 32 28" aria-label="宝箱"><path d="M3 12h26v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="#a8652e"/><path d="M3 12a13 9 0 0 1 26 0Z" fill="#c47b3a"/><path d="M3 12h26v4H3ZM14 12h4v15h-4Z" fill="#f2b632"/><rect x="13" y="14" width="6" height="6" rx="1" fill="#8a5a00"/></svg>';
+const KEY_ICON = '<svg viewBox="0 0 32 28" aria-label="鍵"><g fill="#f2b632" stroke="#8a5a00" stroke-width="1.5"><path fill-rule="evenodd" d="M10 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14Zm0 4a3 3 0 1 0 0 6a3 3 0 1 0 0-6Z"/><path d="M15 9.5h14v3h-3v4h-3v-4h-2v3h-3v-3h-3Z"/></g></svg>';
+const CHEST_BIG = '<svg class="chest-big" viewBox="0 0 120 110" aria-hidden="true"><g class="body"><path d="M10 50h100v48a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6Z" fill="#a8652e"/><path d="M10 50h100v10H10ZM52 50h16v54H52Z" fill="#f2b632"/><rect x="50" y="56" width="20" height="18" rx="3" fill="#8a5a00"/></g><g class="lid"><path d="M10 50a50 34 0 0 1 100 0Z" fill="#c47b3a"/><path d="M10 50a50 34 0 0 1 100 0h-8a42 28 0 0 0-84 0Z" fill="#f2b632"/><path d="M52 17h16v33H52Z" fill="#f2b632"/></g></svg>';
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
@@ -16,7 +21,7 @@ export const Bang: Game = (() => {
   let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
   // コンボ：そろえるたびに +1、取れない牌をタップしたら 0。盤面ごとに 0 から
   let combo = 0;
-  // 宝箱チャレンジ：新しい盤面の約 1/3 で発生。ペアの 9 割のコンボに届いたら、少ないほうのアイテムを1個
+  // 宝箱チャレンジ：新しい盤面の約 1/3 で発生。ペアの 9 割のコンボに届いたら宝箱を1つ
   // done は 0 挑戦中・1 成功・-1 失敗（残りを全部そろえても届かなくなった）
   const CHEST_RATE = 1 / 3, CHEST_SHARE = .9;
   type Chest = { need: number; done: 0 | 1 | -1 } | null;
@@ -30,6 +35,38 @@ export const Bang: Game = (() => {
     const rate = chest.done > 0 ? 1 : chest.done < 0 ? 0 : Math.min(combo / chest.need, 1);
     chestEl.innerHTML = (chest.done > 0 ? '🎉 宝箱ゲット！' : chest.done < 0 ? '宝箱チャレンジ失敗…'
       : `🗝️ 宝箱チャレンジ ${chest.need}コンボ`) /* 今のコンボは右上に出ているので、ここは目標だけ */ + `<span class="meter"><i style="width:${rate * 100}%"></i></span>`;
+  }
+
+  // 宝箱と鍵：盤面をまたいでためておける（連勝が途切れても消えない）。1つずつそろうと開いて、お助けアイテムが1個出る
+  // 鍵は、約 1/3 の盤面に混ざる鍵パイ（1組）をそろえるともらえる
+  const KEY_RATE = 1 / 3;
+  const treasures = kv('puzzle-box:treasure:');
+  const loot = { chest: 0, key: 0, ...treasures.load<{ chest: number; key: number }>('bang') };
+  const lootEl = $('#bangTreasure');
+  function showLoot(got?: 'chest' | 'key') {
+    lootEl.innerHTML = `<span class="${loot.chest ? '' : 'none'}">${CHEST_ICON}<b>×${loot.chest}</b></span><span class="${loot.key ? '' : 'none'}">${KEY_ICON}<b>×${loot.key}</b></span>`;
+    if (got && !calm()) lootEl.children[got === 'chest' ? 0 : 1].animate([{ scale: 1.8 }, { scale: 1 }], { duration: 450, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+  }
+  showLoot();
+  let openUntil = 0; // 開封の演出が終わる時刻（クリアの結果はそのあとに出す）
+  function gain(k: 'chest' | 'key') {
+    loot[k]++; treasures.save('bang', loot); showLoot(k);
+    if (!loot.chest || !loot.key) return;
+    loot.chest--; loot.key--; treasures.save('bang', loot);
+    const it = items.count('undo') <= items.count('shuffle') ? 'undo' : 'shuffle';
+    items.give(it);
+    setTimeout(() => showLoot(), calm() ? 0 : 900);
+    openChest(it === 'undo' ? '1手戻す' : 'シャッフル');
+  }
+  // 開封：宝箱が出てきて揺れ、ふたが開いて光が差し、アイテムの名前が出る
+  function openChest(name: string) {
+    buzz([30, 40, 30, 40, 30, 120, 60, 200]);
+    const fx = div('open-fx');
+    fx.innerHTML = `<div class="rays"></div>${CHEST_BIG}<p>🎁 ${name} +1</p>`;
+    document.body.append(fx);
+    const ms = calm() ? 1200 : 2300;
+    openUntil = Date.now() + ms;
+    setTimeout(() => fx.remove(), ms);
   }
 
   // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（連勝が途切れるのと同じ条件）
@@ -56,7 +93,7 @@ export const Bang: Game = (() => {
 
   function start() {
     lose();
-    const L = bangGenerate(lv);
+    const L = bangGenerate(lv, Math.random() < KEY_RATE);
     setup(L.tiles, L.C, L.R);
     chest = Math.random() < CHEST_RATE ? { need: Math.max(2, Math.ceil(tiles.length / MATCH * CHEST_SHARE)), done: 0 } : null;
     mount(); showChest(true);
@@ -142,7 +179,8 @@ export const Bang: Game = (() => {
       if (!calm()) [...trayEl.children].forEach((e, i) => e.animate(
         [{ transform: 'none' }, { transform: 'translateY(-45%) scale(1.15)', background: '#e07a5f55', offset: .35 }, { transform: 'translateY(6%) scale(.97)', offset: .65 }, { transform: 'none' }],
         { duration: 550, delay: i * 70, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
-      setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : '', got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), calm() ? 0 : 650);
+      setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : '', got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]),
+        Math.max(calm() ? 0 : 650, openUntil - Date.now())); // 宝箱を開けている最中なら、見終わってから
     }
     else if (tray.length >= TRAY) {
       buzz('error');
@@ -186,16 +224,17 @@ export const Bang: Game = (() => {
       busy = true; return void setTimeout(() => { busy = false; check(); }, calm() ? 0 : FLY); // 満杯の案内は飛び終わってから
     }
     combo++;
-    let gift = '';
-    if (chest?.done === 0 && combo >= chest.need) {
-      chest.done = 1; gift = items.count('undo') <= items.count('shuffle') ? 'undo' : 'shuffle'; items.give(gift);
-    }
+    const gotChest = chest?.done === 0 && combo >= chest.need, gotKey = t.k === KEY;
+    if (gotChest) chest!.done = 1;
     showChest();
+    const gift = [gotChest ? '🎉 宝箱ゲット！' : '', gotKey ? '🔑 鍵ゲット！' : ''].filter(Boolean).join(' ');
     setTimeout(() => {
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
       buzz(combo >= 10 ? [60, 30, 60, 30, 60, 30, 120] : combo >= 6 ? [50, 30, 50, 30, 80] : combo >= 3 ? [40, 30, 60] : THUD);
-      bang(same.map(x => trayEls.get(x)!), combo, gift ? (gift === 'undo' ? '1手戻す' : 'シャッフル') : '');
+      bang(same.map(x => trayEls.get(x)!), combo, gift);
       setTimeout(() => {
+        if (gotChest) gain('chest');
+        if (gotKey) gain('key');
         tray = tray.filter(x => !x.pop);
         stack = stack.filter(x => !x.pop);
         same.forEach(x => x.pop = false);
@@ -231,7 +270,7 @@ export const Bang: Game = (() => {
     const fx = div('bang-fx'), c = Math.min(n, 10), sparks = 10 + c * 2;
     fx.classList.add(n >= 10 ? 'c10' : n >= 6 ? 'c6' : n >= 3 ? 'c3' : 'c1');
     fx.style.cssText = `left:${x}px;top:${y}px;--c:${c}`;
-    fx.innerHTML = '<b>BANG!</b>' + (n >= 2 ? `<span class="combo">${n} COMBO</span>` : '') + (gift ? `<span class="gift">🎉 宝箱 ${gift} +1</span>` : '')
+    fx.innerHTML = '<b>BANG!</b>' + (n >= 2 ? `<span class="combo">${n} COMBO</span>` : '') + (gift ? `<span class="gift">${gift}</span>` : '')
       + range(sparks).map(i => `<i style="--a:${i * 360 / sparks}deg"></i>`).join('');
     document.body.append(fx);
     setTimeout(() => fx.remove(), gift ? 1600 : 1000);
