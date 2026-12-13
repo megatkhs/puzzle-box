@@ -51,6 +51,13 @@ const assert = require('assert');
   const dNormal = await left('#distBoard');
   console.log(`ソーシャルディスタンスの盤面の左端: 広め ${dWide}px → 標準 ${dNormal}px`);
   assert(dNormal < dWide);
+  // 雀牌BANG：取れないパイを暗くする。既定はオフ（Lv.5 からは暗くしない）、オンにすると Lv.5 からも暗い
+  await p.evaluate(() => { localStorage.setItem('puzzle-box:level:bang', '8'); localStorage.removeItem('puzzle-box:v1:bang'); }); await p.goto('about:blank'); await p.goto('http://localhost:5173/');
+  await p.click('[data-go=bang]'); await p.waitForTimeout(500);
+  const dim = () => p.evaluate(() => getComputedStyle(document.querySelector('#bangBoard .tile.blocked')).filter);
+  assert.strictEqual(await dim(), 'none');
+  await p.click('#bang [data-settings]'); await p.click('#settings [data-key=dim] [data-v=on]'); await p.click('#settingsClose'); await p.waitForTimeout(400);
+  assert.match(await dim(), /brightness\(0\.68\)/); console.log('取れないパイを暗くする: オフ → 暗くない、オン → Lv.8 でも暗い OK');
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();
 })();

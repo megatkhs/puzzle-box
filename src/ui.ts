@@ -121,12 +121,13 @@ export function kv(prefix: string) {
   };
 }
 // 設定（端末に保存。決まった値以外が入っていたら初期値を使う）
-export interface Settings { edge: 'normal' | 'wide'; haptics: 'on' | 'off' }
+export interface Settings { edge: 'normal' | 'wide'; haptics: 'on' | 'off'; dim: 'on' | 'off' }
 const prefs = kv('puzzle-box:');
 const saved = prefs.load<Partial<Settings>>('settings') ?? {};
 export const settings: Settings = {
   edge: saved.edge === 'normal' ? 'normal' : 'wide',
   haptics: saved.haptics === 'off' ? 'off' : 'on',
+  dim: saved.dim === 'on' ? 'on' : 'off', // 雀牌BANG：Lv.5 からも取れないパイを暗くする
 };
 export const saveSettings = () => prefs.save('settings', settings);
 

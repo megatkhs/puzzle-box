@@ -6,6 +6,7 @@ const segs = [...dlg.querySelectorAll<HTMLElement>('.seg')];
 
 function apply() {
   document.documentElement.dataset.edge = settings.edge;
+  document.documentElement.dataset.dim = settings.dim;
   for (const seg of segs) for (const b of seg.querySelectorAll<HTMLElement>('button'))
     b.classList.toggle('on', settings[seg.dataset.key as keyof Settings] === b.dataset.v);
   dispatchEvent(new Event('resize')); // 余白が変わったので盤面を置き直す

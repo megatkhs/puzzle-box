@@ -111,7 +111,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
   transition: opacity .2s, transform .15s, filter .2s; }
 .tile[data-k="34"], .tile[data-k="35"] { background-size: 92% auto, auto; } /* 鍵・宝箱の絵は正方形なので幅に合わせる */
 .tile.blocked { filter: brightness(.68) saturate(.5); }
-.board.nohint .tile.blocked { filter: none; } /* Lv5〜：取れるかどうかは見た目では教えない */
+:root:not([data-dim=on]) .board.nohint .tile.blocked { filter: none; } /* Lv5〜：取れるかどうかは見た目では教えない（設定でオンにすれば暗くする） */
 .tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); transition: none; } /* 取った牌はトレイへ飛ぶ写しが動くので、盤面のほうはすぐ消す（1手戻すで戻るときはふわっと出る） */
 .tile.no { animation: no .25s; }
 .tile.flat { position: static; }
