@@ -184,13 +184,14 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
   padding: 14px; box-sizing: border-box; background: var(--bg); border-radius: 14px; --tw: 46px; --th: 58px; }
 .demo-row { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .demo-row.tight { gap: 0; }
+.demo-row.tight > .tile { position: relative; } /* 暗いパイ（filter 付き）だけが前に出ないよう、並び順どおり右のパイを上に重ねる */
 .demo-row.wide { gap: 20px; }
 .spot { width: var(--tw); height: var(--th); }
 /* 本物の盤面と同じ重なり方：下の段に2枚並べ、上の段の1枚が半分ずつかかる。上の段は 0.1 枚ぶん左上にずれる */
 .demo-stack { --d: calc(var(--tw) * .1); position: relative; width: calc(var(--tw) * 2 + var(--d)); height: calc(var(--th) + var(--d)); }
 .demo-stack .tile { top: var(--d); left: var(--d); }
 .demo-stack .tile:nth-child(2) { left: calc(var(--tw) + var(--d)); }
-.demo-stack .tile:last-child { left: calc(var(--tw) / 2); top: 0; }
+.demo-stack .tile:nth-child(3) { left: calc(var(--tw) / 2); top: 0; } /* 3枚目が上の段（取ったあとに残りの1枚が上へ動かないよう、last-child にしない） */
 .finger { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; z-index: 10; pointer-events: none;
   background: #ffffffb0; box-shadow: 0 0 0 2px #3b3346a0, 0 3px 8px #0003; opacity: 0; } /* 出し入れは help.ts の finger が動かす */
 .demo-bang, .demo-label, .demo-pts { position: absolute; z-index: 9; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; font-weight: 900; text-align: center;
