@@ -4,7 +4,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
   font-family: var(--ui-font);
-  overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  overflow-x: clip; } /* 画面の端で弾む演出（コンボ・得点の拡大など）が数 px はみ出しても、横スクロールバー（Windows）を出さない */
 /* 高さは 100dvh ではなく親（html/body の 100%）に合わせる。ホーム画面のアプリで「更新する」の再読み込み直後、
    100dvh だけが実際の画面より大きく計算されて、ヘッダー分くらいスクロールできてしまうことがあったため */
 .screen { display: flex; flex-direction: column; height: 100%;
