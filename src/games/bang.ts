@@ -332,14 +332,14 @@ export const Bang: Game = (() => {
     };
     counting = requestAnimationFrame(step);
   }
-  // 取った牌（picked）が、トレイにある同じ牌（target）めがけて飛ぶ。target もトレイのすぐ下へ飛び出して迎え撃ち、そこでぶつかる
+  // 取った牌（picked）が、トレイにある同じ牌（target）めがけて飛ぶ。target も picked へまっすぐ飛び出して迎え撃ち、トレイの外でぶつかる
   // （トレイの中でぶつけると、詰めてくる右の牌や次に取った牌と重なるため）。ぶつかった位置の transform を [target, picked] で返す
   function crash(target: HTMLElement, picked: HTMLElement, a: DOMRect): [string, string] {
     const r = target.getBoundingClientRect();
     picked.style.left = r.left + 'px'; picked.style.top = r.top + 'px'; // target と同じ位置から、ずらして描く
     const dx = a.left + a.width / 2 - r.left - r.width / 2, dy = a.top + a.height / 2 - r.top - r.height / 2;
-    // 迎え撃つ位置：トレイのすぐ下、少しだけ取った牌の側へ
-    const mx = Math.max(-r.width, Math.min(r.width, dx * .2)), my = r.height * 1.1;
+    // 迎え撃つ位置：取った牌へまっすぐ向かって、トレイを出たところ
+    const d0 = Math.hypot(dx, dy) || 1, mx = dx / d0 * r.height * 1.1, my = dy / d0 * r.height * 1.1;
     const vx = dx - mx, vy = dy - my, len = Math.hypot(vx, vy) || 1;
     const hx = mx + vx / len * r.width * .8, hy = my + vy / len * r.height * .8; // 飛んできた向きの側で、迎えた牌の縁にちょうど触れる位置
     const hitT = `translate(${mx}px, ${my}px)`, hitP = `translate(${hx}px, ${hy}px)`;

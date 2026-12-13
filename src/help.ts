@@ -153,11 +153,11 @@ export const Help = (() => {
     return { row: h('demo-row', ...ts.map(t => h('spot', t))), tiles: ts };
   };
   const emptySlot = (t: ReturnType<typeof tray>) => t.slots.find(s => !s.firstChild)!;
-  // ゲームと同じ：取ったパイ（b、盤面のまま）がトレイのパイ（a）めがけて飛び、a もトレイのすぐ下へ飛び出して迎え撃つ。
+  // ゲームと同じ：取ったパイ（b、盤面のまま）がトレイのパイ（a）めがけて飛び、a も b へまっすぐ飛び出して迎え撃つ。
   // ぶつかったら左右にはじけ飛び、その場に BANG! が出る
   async function bang(root: HTMLElement, a: HTMLElement, b: HTMLElement) {
     const ca = center(a, root), cb = center(b, root), r = a.getBoundingClientRect(), d = r.width * 1.6;
-    const mx = ca.x + Math.max(-r.width, Math.min(r.width, (cb.x - ca.x) * .2)), my = ca.y + r.height * 1.1; // 迎え撃つ位置
+    const d0 = Math.hypot(cb.x - ca.x, cb.y - ca.y) || 1, mx = ca.x + (cb.x - ca.x) / d0 * r.height * 1.1, my = ca.y + (cb.y - ca.y) / d0 * r.height * 1.1; // 迎え撃つ位置：b へまっすぐ、トレイを出たところ
     const len = Math.hypot(cb.x - mx, cb.y - my) || 1, hx = mx + (cb.x - mx) / len * r.width * .8, hy = my + (cb.y - my) / len * r.height * .8;
     const ta = `translate(${mx - ca.x}px, ${my - ca.y}px)`, tb = `translate(${hx - cb.x}px, ${hy - cb.y}px)`;
     b.style.cssText += ';position:relative;z-index:5';
