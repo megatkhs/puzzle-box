@@ -394,6 +394,7 @@ export const Bang: Game = (() => {
     if (busy || !items.use('shuffle')) return;
     const al = aliveTiles(), ks = shuffle(al.map(t => t.k));
     al.forEach((t, i) => { t.k = ks[i]; });
+    buzz([20, 40, 20, 40, 20, 40, 50]); // ガラガラと混ざる手ごたえ
     update();
     if (calm()) return void al.forEach(t => setFace(t.el, t.k));
     busy = true;
