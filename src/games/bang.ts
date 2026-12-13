@@ -180,7 +180,8 @@ export const Bang: Game = (() => {
     if (calm()) return;
     for (const [t, e] of trayEls) {
       const a = from.get(t); if (!a) continue;
-      const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top, s = a.width / b.width;
+      // 拡大縮小は要素の中心を軸にかかるので、ずらす量も中心どうしの差で測る（左上の差だと、大きさが違う分だけずれて見える）
+      const b = e.getBoundingClientRect(), dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2, s = a.width / b.width;
       if (Math.abs(dx) + Math.abs(dy) < 1) continue;
       const lift = t === picked ? Math.min(60, Math.abs(dy) * .4) : 0; // 盤面から飛ぶ牌は弧を描く
       e.animate([
