@@ -63,7 +63,7 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 @media (prefers-reduced-motion: reduce) { .combo-badge .aura::before, .combo-badge small span { animation: none !important; } }
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
 /* トレイの上の得点。「+N」が届いて弾む（scale）ので、真ん中を軸に */
-.scoreline { align-self: center; margin: 2px 0 4px; font-size: 24px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
+.scoreline { align-self: center; margin: 12px 0 4px; font-size: 24px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
 /* 白い縁取りは text-stroke（線の内側半分は paint-order で文字の下に回すので、見える縁は線の太さの半分） */
 /* BANG の下に出て、得点へ飛んでいく「+300」 */
 .pts { position: fixed; z-index: 55; transform: translate(-50%, -50%); transform-origin: 0 0; text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で。拡大縮小の軸（origin）を見た目の真ん中に合わせる */ pointer-events: none; font-size: 22px; font-weight: 900; color: var(--accent); white-space: nowrap;
