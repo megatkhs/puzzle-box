@@ -180,7 +180,12 @@ export const Bang: Game = (() => {
     else if (tray.length >= TRAY) {
       buzz('error');
       const n = items.count('undo');
-      if (n > 0) popup('トレイがいっぱい…', [['あきらめる', defeat], [`1手戻す（残り ${n}）`, undo, 'primary']]);
+      if (n > 0) {
+        // 1手戻すは、画面下のアイテムと同じアイコンと残り数を添える
+        const label = document.createDocumentFragment(), ico = Object.assign(document.createElement('img'), { className: 'ico', src: ITEM_ICON.undo, alt: '' });
+        label.append(ico, '1手戻す', Object.assign(document.createElement('span'), { className: 'count', textContent: String(n) }));
+        popup('トレイがいっぱい…', [['あきらめる', defeat], [label, undo, 'primary item-btn']]);
+      }
       else defeat();
     }
   }

@@ -165,6 +165,9 @@ dialog::backdrop { background: #0005; }
 dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
 #dlgMsg { white-space: pre-line; } /* 2行目にごほうびや注意を出す */
 #dlgBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.item-btn { display: inline-flex; align-items: center; gap: 6px; } /* アイコン・名前・残り数を横に並べたボタン */
+.item-btn .ico { width: 22px; height: 22px; }
+.item-btn .count { margin: 0; background: #fff; color: var(--accent); font-weight: 900; }
 
 /* 遊び方（下からせり上がるシート。ページは横スワイプ） */
 /* 戻る・？・⚙ などのアイコンボタンはすべて 40×40 の正方形にそろえる */
