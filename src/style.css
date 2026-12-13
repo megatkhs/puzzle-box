@@ -222,11 +222,14 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .mini.focusing .cell:not(.focus) { opacity: .3; } /* Tips：根拠になるマスだけ残して、ほかを薄く */
 .mini { display: grid; gap: 3px; padding: 5px; background: #fff; border-radius: 12px; }
 .mini .cell { width: 30px; height: 30px; border-radius: 8px; }
-.tabs { margin: 0 70px 14px 22px; } /* 右上の閉じるボタンの分を空ける */
-.help-close { position: absolute; top: 14px; right: 18px; z-index: 1; border-radius: 50%; background: var(--bg); box-shadow: none; } /* 白いシートの上なので、白いボタンにせず地の色の丸にする */
-.help-close svg { width: 18px; height: 18px; fill: none; stroke: #6b6170; stroke-width: 2.6; stroke-linecap: round; } /* 文字の✕は端末で形や位置が変わるので線で描く */
-#help:has(#helpTabs:not([hidden])) .help-close { top: 21px; } /* タブがあるときは、タブの行の真ん中にそろえる */
-#help .page h3 { padding-right: 52px; } /* タブがないとき、見出しが閉じるボタンにかからない */
+.tabs { margin: 0 22px 14px; }
+ /* 遊び方：シートを画面の下から浮かせ、その下の真ん中に閉じるボタン（親指で押しやすい） */
+#help.sheet { overflow: visible; width: calc(100% - 24px); margin-bottom: calc(env(safe-area-inset-bottom) + 76px); border-radius: 22px; padding-bottom: 14px; }
+.help-close { position: absolute; left: 50%; bottom: -62px; translate: -50% 0; width: 48px; height: 48px; border-radius: 50%; box-shadow: 0 2px 8px #0003; }
+.help-close svg { width: 20px; height: 20px; fill: none; stroke: #6b6170; stroke-width: 2.6; stroke-linecap: round; } /* 文字の✕は端末で形や位置が変わるので線で描く */
+@media (max-height: 700px) { /* 背の低い画面：シートが上で切れないよう、図・文字・すき間を詰める */
+  #help .demo { height: 186px; --tw: 38px; --th: 48px; gap: 8px; } #help .demo .mini .cell { width: 24px; height: 24px; }
+  #help .page p { font-size: 13px; line-height: 1.55; margin-bottom: 10px; } #help .tabs { margin-bottom: 8px; } #help .dots { margin: 8px 0; } }
 .tabs[hidden] { display: none; }
 .tabs button { flex: 1; }
 .demo .traybox { margin: 0; padding: 6px; --tw: 34px; --th: 43px; }
