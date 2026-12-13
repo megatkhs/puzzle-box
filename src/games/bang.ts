@@ -21,6 +21,13 @@ export const Bang: Game = (() => {
   let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
   // コンボ：そろえるたびに +1、取れない牌をタップしたら 0。盤面ごとに 0 から
   let combo = 0;
+  // 得点：そろえるたびに 100 × その時のコンボ数。つなぐほど伸びる。盤面ごとに 0 から
+  // 記録はクリアしたときだけ。全体の最高と、その日の最高（日付が変わったら数え直す）
+  let score = 0;
+  const POINT = 100;
+  const records = kv('puzzle-box:best:');
+  const today = () => new Date().toLocaleDateString('sv'); // 端末の日付で YYYY-MM-DD
+  const pts = (n: number) => n.toLocaleString('ja-JP');
   // 宝箱と鍵：盤面をまたいでためておける（連勝が途切れても消えない）。1つずつそろうと開いて、お助けアイテムが1個出る
   // 鍵・宝箱は、それぞれ約 1/5 の盤面に混ざる鍵パイ・宝箱パイ（1組）をそろえるともらえる
   const KEY_RATE = 1 / 5, CHEST_RATE = 1 / 5;
@@ -74,7 +81,7 @@ export const Bang: Game = (() => {
   }
 
   // tiles の k は今の絵柄（シャッフル後）
-  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[]; combo?: number }
+  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[]; combo?: number; score?: number }
 
   function start() {
     lose();
@@ -95,7 +102,7 @@ export const Bang: Game = (() => {
     setup(unpackTiles(d.tiles), d.C, d.R);
     for (const t of pick(tiles, d.gone)) t.alive = false;
     tray = pick(tiles, d.tray); stack = pick(tiles, d.stack);
-    combo = d.combo ?? 0;
+    combo = d.combo ?? 0; score = d.score ?? 0;
     mount();
     check(); // 満杯で閉じていたら同じ画面を出す
   });
@@ -103,7 +110,7 @@ export const Bang: Game = (() => {
     C = c; R = r;
     tiles = ts.map(t => Object.assign(t, { el: div('tile'), alive: true }));
     maxZ = Math.max(...tiles.map(t => t.z));
-    tray = []; stack = []; busy = false; combo = 0;
+    tray = []; stack = []; busy = false; combo = 0; score = 0;
   }
   function mount() {
     for (const t of tiles) {
@@ -143,26 +150,26 @@ export const Bang: Game = (() => {
     // 盤面の右上に今のコンボを大きく（常に出す）。増えたらポンと弾む
     const cb = $('#bangCombo'), was = cb.dataset.n;
     cb.dataset.n = String(combo);
-    cb.innerHTML = `<b>${combo}</b><small>COMBO</small>`;
+    cb.innerHTML = `<b>${combo}</b><small>COMBO</small><span class="score">${pts(score)}</span>`;
     if (was !== undefined && Number(was) < combo && !calm()) cb.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
     // 満杯の案内を待っている間（busy）は保存しない
     if (!busy) store.save('bang', {
       C, R, tiles: packTiles(tiles),
       gone: indexes(tiles, tiles.filter(t => !t.alive)),
-      tray: indexes(tiles, tray), stack: indexes(tiles, stack), combo,
+      tray: indexes(tiles, tray), stack: indexes(tiles, stack), combo, score,
     } satisfies Save);
   }
   function check() {
     if (!tray.length && !tiles.some(t => t.alive)) {
       store.clear('bang'); buzz(CLEAR);
-      const c = streak.won('bang'), up = lv < BANG_MAX_LV;
+      const c = streak.won('bang'), up = lv < BANG_MAX_LV, rec = record();
       setLv(lv + 1);
       // トレイのマスが左から順に跳ねる波のあとで、結果を出す
       if (!calm()) [...trayEl.children].forEach((e, i) => e.animate(
         [{ transform: 'none' }, { transform: 'translateY(-45%) scale(1.15)', background: '#e07a5f55', offset: .35 }, { transform: 'translateY(6%) scale(.97)', offset: .65 }, { transform: 'none' }],
         { duration: 550, delay: i * 70, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
       // 最後の BANG や宝箱の開封を見終わってから結果を出す（開封は BANG のあとで始まるので、出す直前に確かめ直す）
-      const show = () => { const wait = Math.max(fxUntil, openUntil) - Date.now(); if (wait > 0) return void setTimeout(show, wait); result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : ''], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]); };
+      const show = () => { const wait = Math.max(fxUntil, openUntil) - Date.now(); if (wait > 0) return void setTimeout(show, wait); result(true, praise(), [rec, `${c}連勝`, up ? `Lv.${lv} へ` : ''], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]); };
       setTimeout(show, calm() ? 0 : 650);
     }
     else if (tray.length >= TRAY) {
@@ -171,6 +178,20 @@ export const Bang: Game = (() => {
       if (n > 0) popup('トレイがいっぱい…', [['あきらめる', defeat], [`1手戻す（残り ${n}）`, undo, 'primary']]);
       else defeat();
     }
+  }
+  // クリアの得点を記録して、結果に出す札を作る。全体の最高を超えたら「自己ベスト更新！」、その日の最高なら「今日のベスト更新！」
+  function record() {
+    const r = { all: 0, day: 0, date: '', ...records.load<{ all: number; day: number; date: string }>('bang') };
+    if (r.date !== today()) Object.assign(r, { day: 0, date: today() });
+    const all = score > r.all, day = score > r.day;
+    if (all) r.all = score;
+    if (day) r.day = score;
+    records.save('bang', r);
+    const e = div('score-card');
+    e.innerHTML = `<small>得点</small><b>${pts(score)}</b>`
+      + (all ? '<i class="new">自己ベスト更新！</i>' : day ? '<i class="new">今日のベスト更新！</i>' : '')
+      + `<span>今日のベスト ${pts(r.day)}・自己ベスト ${pts(r.all)}</span>`;
+    return e;
   }
   function defeat() {
     const s = streak.get('bang'), was = lv;
@@ -206,7 +227,9 @@ export const Bang: Game = (() => {
     tray = tray.filter(x => !same.includes(x));
     stack = stack.filter(x => !same.includes(x));
     combo++;
+    score += POINT * combo;
     update(); fly(from); // 残ったトレイの牌は詰める
+    gainFx(POINT * combo);
     if (ghosts.length) flyEl(ghosts[same.indexOf(t)], from.get(t)!, true);
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
     const n = combo, gotChest = t.k === CHEST, gotKey = t.k === KEY;
@@ -247,6 +270,13 @@ export const Bang: Game = (() => {
       { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(s + 1.15) / 2})`, offset: .5 },
       { transform: 'none' },
     ], { duration: FLY, easing: 'ease-out' });
+  }
+  // 右上の得点の下から「+300」が浮かんで消える
+  function gainFx(n: number) {
+    if (calm()) return;
+    const e = div('gain'); e.textContent = `+${pts(n)}`;
+    $('#bangCombo').append(e);
+    e.animate([{ translate: '0 10px', opacity: 0 }, { translate: '0 0', opacity: 1, offset: .2 }, { translate: '0 0', opacity: 1, offset: .7 }, { translate: '0 -4px', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => e.remove();
   }
   // そろった牌が寄ってぶつかり、BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
   function bang(els: HTMLElement[], n: number, gift: string) {

@@ -26,6 +26,16 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 .combo-badge { position: absolute; top: 2px; right: 0; /* 右端は設定ボタンとそろえる */ z-index: 5000; display: flex; flex-direction: column; align-items: center; line-height: 1; pointer-events: none; color: var(--ink); }
 .combo-badge b { font-size: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
+.combo-badge .score { margin-top: 6px; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.combo-badge .gain { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px; font-size: 13px; font-weight: 900; color: var(--accent); white-space: nowrap; }
+/* クリアの得点の札。ベストを更新したら右上にシールが貼られる */
+.score-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 26px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #0002; color: var(--ink);
+  animation: result-rise .4s calc(.5s + var(--n) * .13s + var(--i) * .15s) both; }
+.score-card small { font-size: 12px; font-weight: 800; opacity: .6; }
+.score-card b { font-size: 34px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.score-card span { font-size: 11px; font-weight: 700; opacity: .6; }
+.score-card .new { position: absolute; top: -14px; right: -34px; rotate: 10deg; padding: 3px 10px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 14px; font-style: normal; font-weight: 900; white-space: nowrap; box-shadow: 0 2px 0 #0003;
+  animation: get-stick .45s cubic-bezier(.3, 1.8, .5, 1) calc(.9s + var(--n) * .13s + var(--i) * .15s) both; }
 /* 盤面の左上：持っている宝箱と鍵。0個のものは薄く */
 .treasure { position: absolute; top: 8px; left: 0; /* 左端は戻るボタン・下のボタンとそろえる */ z-index: 5000; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
 .treasure { align-items: flex-start; gap: 6px; }
