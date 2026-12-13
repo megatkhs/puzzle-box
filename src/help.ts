@@ -211,10 +211,11 @@ export const Help = (() => {
           const lives = h('lives'); lives.innerHTML = '<i>♥</i><i>♥</i><i>♥</i><span>ミスあと3回</span>';
           const m = mini(4, REG4); root.append(lives, m.board); const f = finger(root);
           return async w => {
-            await w(400); await f.tap(m.cells[0], w, 2); put(m.cells[0], 'p');
-            await w(250); m.cells[0].classList.add('bad'); await w(400); put(m.cells[0], 'x');
+            // 本番と同じ：置いた瞬間に困った顔と赤い枠 → 0.45秒後に×になり、ハートが1つ減って札が揺れる
+            await w(400); await f.tap(m.cells[0], w, 2); put(m.cells[0], 'bad');
+            await w(450); put(m.cells[0], 'x');
             lives.children[2].classList.add('lost'); lives.querySelector('span')!.textContent = 'ミスあと2回';
-            void lives.animate([{ translate: '-4px' }, { translate: '4px' }, { translate: '0' }], { duration: 300 });
+            lives.classList.add('hit');
             await w(1400);
           };
         }) },
