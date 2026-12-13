@@ -263,7 +263,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .setting + .group { margin-top: 8px; } /* 前のグループとのあいだは少しだけ空ける */
 #settings .page { margin-bottom: 16px; } /* 閉じるボタンとのあいだを空ける */
 .setting small { display: block; font-size: 12px; font-weight: 400; opacity: .65; margin-top: 2px; line-height: 1.5; }
-.seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px; }
+.seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px 3px 5px; } /* 選んだ側の下の影(2px)の分、下を広げて見た目の上下をそろえる */
 .seg button { padding: 8px 14px; background: none; box-shadow: none; font-size: 14px; opacity: .55; }
 .seg button.on { background: var(--accent); color: #fff; opacity: 1; box-shadow: 0 2px 0 #b5563d; } /* 選ばれている側をはっきり塗る */
 
