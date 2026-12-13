@@ -18,5 +18,10 @@
     "deploy": "pnpm check && cf deploy",
     "e2e": "for f in e2e/*.cjs; do echo \"▶ $f\"; node $f > /dev/null || exit 1; done"
   },
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.23.0",
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/m-plus-rounded-1c": "^5.3.1",
+    "@fontsource/mochiy-pop-one": "^5.3.1"
+  }
 }

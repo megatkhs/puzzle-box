@@ -1,3 +1,13 @@
+// フォント（どれも SIL Open Font License 1.1。ライセンス文は public/licenses/ に同梱）
+// UI は M PLUS Rounded 1c。演出の文字は英数字が Baloo 2、日本語が Mochiy Pop One。
+// 文字の範囲ごとに分かれたファイルなので、画面に出た文字の分だけ読み込まれる
+import '@fontsource/m-plus-rounded-1c/400.css';
+import '@fontsource/m-plus-rounded-1c/500.css';
+import '@fontsource/m-plus-rounded-1c/700.css';
+import '@fontsource/m-plus-rounded-1c/800.css';
+import '@fontsource/m-plus-rounded-1c/900.css';
+import '@fontsource/baloo-2/latin-800.css';
+import '@fontsource/mochiy-pop-one/400.css';
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { $, store, showStreaks, type Game, hideResult } from './ui.ts';

@@ -29,6 +29,8 @@ export default defineConfig(({ command }) => {
         manifest: false, // public/pwa/manifest.json を使う（Access の bypass 対象）
         workbox: {
         globPatterns: ['**/*.{html,js,css,png,svg,json}'],
+        // フォントは文字の範囲ごとに数百ファイルあるので先には全部取らず、使った分をその都度ためておく（次からはオフラインでも出る）
+        runtimeCaching: [{ urlPattern: ({ request }) => request.destination === 'font', handler: 'CacheFirst', options: { cacheName: 'fonts', expiration: { maxEntries: 600 } } }],
       },
       }),
     ],

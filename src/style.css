@@ -1,7 +1,9 @@
-:root { --bg: #f3ede2; --ink: #3b3346; --accent: #e07a5f; }
+:root { --bg: #f3ede2; --ink: #3b3346; --accent: #e07a5f;
+  --ui-font: "M PLUS Rounded 1c", system-ui, sans-serif;
+  --fx-font: "Baloo 2", "Mochiy Pop One", var(--ui-font); } /* 演出の文字：英数字は Baloo 2、それにない日本語は Mochiy Pop One */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-  font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+  font-family: var(--ui-font);
   overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 /* 高さは 100dvh ではなく親（html/body の 100%）に合わせる。ホーム画面のアプリで「更新する」の再読み込み直後、
    100dvh だけが実際の画面より大きく計算されて、ヘッダー分くらいスクロールできてしまうことがあったため */
@@ -372,3 +374,9 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 @keyframes result-rise { from { translate: 0 10px; opacity: 0; } }
 @keyframes result-up { from { translate: 0 40px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .result, .result * { animation: none !important; } }
+
+/* 演出の文字（BANG!・得点・コンボ・結果のリボンなど）。Baloo 2 は 800、Mochiy Pop One は 1 種類の太さだけなので、足りない太さを機械的に太らせない */
+.bang-fx b, .bang-fx .combo, .bang-fx .gift, .pts, .combo-badge b, .combo-badge small, .combo-badge .score,
+.score-card b, .score-card .new, .gift .get, .rb-ch, .full-msg,
+.demo-bang, .demo-label, .demo-pts, .demo-score b, .demo-score small, .demo-score span {
+  font-family: var(--fx-font); font-weight: 800; font-synthesis-weight: none; }
