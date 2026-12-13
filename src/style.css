@@ -224,7 +224,8 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .mini .cell { width: 30px; height: 30px; border-radius: 8px; }
 .tabs { margin: 0 22px 14px; }
  /* 遊び方：シートを画面の下から浮かせ、その下の真ん中に閉じるボタン（親指で押しやすい） */
-#help.sheet { overflow: visible; width: calc(100% - 24px); margin-bottom: calc(env(safe-area-inset-bottom) + 76px); border-radius: 22px; padding-bottom: 14px; }
+#help.sheet { overflow: visible; width: calc(100% - 24px); margin-bottom: calc(env(safe-area-inset-bottom) + 76px); border-radius: 22px; padding: 20px 0; }
+#help .page, #help .help-nav { padding: 0 20px; } #help .tabs { margin-left: 20px; margin-right: 20px; } /* 浮かせたシートは上下左右の余白を 20px でそろえる */
 .help-close { position: absolute; left: 50%; bottom: -62px; translate: -50% 0; width: 48px; height: 48px; border-radius: 50%; box-shadow: 0 2px 8px #0003; }
 .help-close svg { width: 20px; height: 20px; fill: none; stroke: #6b6170; stroke-width: 2.6; stroke-linecap: round; } /* 文字の✕は端末で形や位置が変わるので線で描く */
 @media (max-height: 700px) { /* 背の低い画面：シートが上で切れないよう、図・文字・すき間を詰める */
