@@ -153,11 +153,7 @@ export const Bang: Game = (() => {
     }));
     if (tray.length < TRAY) screen.classList.remove('full'); // 1手戻すで空きができたら、ふだんの画面に戻る
     $('#bangInfo').textContent = `残り ${al.length + tray.length} 枚`;
-    // トレイの右横に今のコンボと得点（常に出す）。コンボが増えたらポンと弾む
-    const cb = $('#bangCombo'), was = cb.dataset.n;
-    cb.dataset.n = String(combo);
-    cb.innerHTML = `<b>${combo}</b><small>COMBO</small><span class="score">${pts(score - flying)}</span>`;
-    if (was !== undefined && Number(was) < combo && !calm()) cb.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+    comboBadge();
     if (al.length && tray.length < TRAY && !tray.some((x, i) => tray.findIndex(y => y.k === x.k) !== i) && !canBang(al)) stuck = true;
     // 満杯の案内を待っている間（busy）は保存しない
     if (!busy) store.save('bang', {
@@ -281,6 +277,24 @@ export const Bang: Game = (() => {
       { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(s + 1.15) / 2})`, offset: .5 },
       { transform: 'none' },
     ], { duration: FLY, easing: 'ease-out' });
+  }
+  // トレイの右横に今のコンボと得点（常に出す）。コンボが続くほど賑やかに：
+  // 数字が大きくなり、色が BANG! と同じ段階（3・6・10）で変わる。増えた瞬間は強く弾んで傾き、火花が散る。10〜 は後ろでほのかに炎がゆらめき、20〜 は大きく燃えて火の粉が上がり続ける
+  function comboBadge() {
+    const cb = $('#bangCombo'), was = Number(cb.dataset.n ?? -1), c = Math.min(combo, 10);
+    if (!cb.firstChild) cb.innerHTML = `<div class="aura">${'<i></i>'.repeat(6)}</div><b></b><small>COMBO</small><span class="score"></span>`;
+    const b = cb.querySelector('b')!;
+    cb.dataset.n = b.dataset.n = b.textContent = String(combo);
+    cb.querySelector('.score')!.textContent = pts(score - flying);
+    cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}${combo >= 20 ? ' c20' : ''}`;
+    cb.style.setProperty('--c', String(c));
+    if (was < 0 || combo <= was || calm()) return;
+    const tilt = (combo % 2 ? 1 : -1) * (4 + c);
+    b.animate([{ scale: 1.3 + c * .07, rotate: `${tilt}deg` }, { scale: 1, rotate: '0deg' }], { duration: 380 + c * 20, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+    const sparks = div('sparks'), k = 6 + c;
+    sparks.innerHTML = range(k).map(i => `<i style="--a:${i * 360 / k + Math.random() * 20}deg"></i>`).join('');
+    cb.append(sparks);
+    setTimeout(() => sparks.remove(), 900);
   }
   // 2手以内に BANG できるか。できなければ窮地（ピンチ）。
   // 1手：取れる牌にトレイと同じ柄がある。2手：トレイに空きがあり、取れる牌 a を取ると、取れる牌の中に a と同じ柄がある（a の下から出てくる牌も含む）
