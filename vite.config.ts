@@ -22,7 +22,7 @@ export default defineConfig(({ command }) => {
       // ステージングは名前とアイコンを dev 用（public/pwa-dev）にして、ホーム画面で本番と見分けられるようにする
       staging && {
         name: 'staging-pwa',
-        transformIndexHtml: (html: string) => html.replaceAll('/pwa/', '/pwa-dev/').replace('<title>パズル箱</title>', '<title>パズル箱 dev</title>'),
+        transformIndexHtml: (html: string) => html.replaceAll('/pwa/', '/pwa-dev/').replace('<title>ばくだんばこ</title>', '<title>ばくだんばこ dev</title>'),
       },
       VitePWA({
           injectRegister: false, // src/main.js で登録する
