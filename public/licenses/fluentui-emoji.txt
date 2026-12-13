@@ -1,5 +1,5 @@
 Microsoft Fluent Emoji (https://github.com/microsoft/fluentui-emoji)
-使用: src/assets/*.png（160px に縮小）、src/assets/icons/*.png（72px に縮小）
+使用: src/assets/*.png（160px に縮小。icon-bomb.png はアプリのアイコン用に元の 256px）、src/assets/icons/*.png（72px に縮小）
 
     MIT License
 
