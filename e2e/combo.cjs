@@ -16,7 +16,7 @@ const assert = require('assert');
   const undo = () => p.textContent('[data-item="bang:undo"] .count');
   const chest = () => p.textContent('#bangChest');
   const tile = n => p.click(`#bangBoard .tile:nth-child(${n})`);
-  assert.strictEqual(await undo(), '3'); assert.match(await chest(), /9 \/ 10/);
+  assert.strictEqual(await undo(), '3'); assert.match(await chest(), /宝箱チャレンジ 10コンボ/); assert.strictEqual(await p.getAttribute('#bangChest .meter i', 'style'), 'width:90%');
   await tile(4); await p.waitForTimeout(300); await tile(5); await p.waitForTimeout(800);
   assert.strictEqual(await combo(), 10); assert.strictEqual(await undo(), '4'); assert.match(await chest(), /宝箱ゲット/); console.log('宝箱チャレンジ成功で 1手戻す +1 OK');
   await tile(2); await p.waitForTimeout(200);

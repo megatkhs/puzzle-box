@@ -19,14 +19,21 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 :root[data-edge=normal] .stage { padding: 0; }
 .stage { position: relative; padding: 0 16px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 /* 雀牌BANG の上の帯：連勝のごほうびと宝箱チャレンジを縦に並べる */
-#bang .chips { position: absolute; top: 4px; left: 50%; translate: -50%; z-index: 5000; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+#bang .chips { position: absolute; top: 4px; left: 6px; right: 60px; z-index: 5000; /* 右上のコンボと重ならないよう、その左の幅で中央寄せ */ display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
 #bang .reward { position: static; transform: none; }
+#bang .chips > * { max-width: 100%; white-space: normal; text-align: center; } /* 狭い画面では折り返す */
 .chest { white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: #3b3346; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 #0002; }
 .chest[hidden] { display: none; }
-.chest b { color: #f2b632; }
+.chest .meter { display: block; height: 6px; margin: 4px 0 1px; border-radius: 3px; background: #ffffff33; overflow: hidden; }
+.chest .meter i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #f2b632, #ffd34d); transition: width .35s cubic-bezier(.3, 1.4, .5, 1); }
+.chest.got .meter { background: #3b334622; } .chest.got .meter i { background: #3b3346; }
 .chest.got { background: #f2b632; color: #3b3346; animation: reward-in .7s cubic-bezier(.3, 1.6, .5, 1); }
 .chest.failed { background: #cfc7bd; color: #fff; }
 .chest.new { animation: reward-in .7s cubic-bezier(.3, 1.6, .5, 1); }
+/* 盤面の右上のコンボ。色は付けず、大きさで目立たせる */
+.combo-badge { position: absolute; top: 2px; right: 6px; z-index: 5000; display: flex; flex-direction: column; align-items: center; line-height: 1; pointer-events: none; color: var(--ink); }
+.combo-badge b { font-size: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
 #bang .stage { padding: 0; } /* 雀牌BANG はパイを大きく見せたいので、設定に関係なく横の余白を取らない */
 .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-top: 10px; }
 button { font: inherit; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ink);

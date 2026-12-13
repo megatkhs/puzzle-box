@@ -26,8 +26,10 @@ export const Bang: Game = (() => {
     chestEl.hidden = !chest;
     if (!chest) return;
     chestEl.className = 'chest' + (chest.done > 0 ? ' got' : chest.done < 0 ? ' failed' : fresh ? ' new' : '');
-    chestEl.innerHTML = chest.done > 0 ? '🎉 宝箱ゲット！' : chest.done < 0 ? '宝箱チャレンジ失敗…'
-      : `🗝️ 宝箱チャレンジ <b>${combo}</b> / ${chest.need} コンボ`;
+    // 文字の下に、目標までの進み具合のバー
+    const rate = chest.done > 0 ? 1 : chest.done < 0 ? 0 : Math.min(combo / chest.need, 1);
+    chestEl.innerHTML = (chest.done > 0 ? '🎉 宝箱ゲット！' : chest.done < 0 ? '宝箱チャレンジ失敗…'
+      : `🗝️ 宝箱チャレンジ ${chest.need}コンボ`) /* 今のコンボは右上に出ているので、ここは目標だけ */ + `<span class="meter"><i style="width:${rate * 100}%"></i></span>`;
   }
 
   // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（連勝が途切れるのと同じ条件）
@@ -118,6 +120,11 @@ export const Bang: Game = (() => {
       return slot;
     }));
     $('#bangInfo').textContent = `残り ${al.length + tray.length} 枚`;
+    // 盤面の右上に今のコンボを大きく（常に出す）。増えたらポンと弾む
+    const cb = $('#bangCombo'), was = cb.dataset.n;
+    cb.dataset.n = String(combo);
+    cb.innerHTML = `<b>${combo}</b><small>COMBO</small>`;
+    if (was !== undefined && Number(was) < combo && !calm()) cb.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
     // そろったパイが消える演出中（busy）は保存しない。演出のあとの update で保存される
     if (!busy) store.save('bang', {
       C, R, tiles: packTiles(tiles),
