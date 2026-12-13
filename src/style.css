@@ -263,9 +263,10 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .setting + .group { margin-top: 8px; } /* 前のグループとのあいだは少しだけ空ける */
 #settings .page { margin-bottom: 16px; } /* 閉じるボタンとのあいだを空ける */
 .setting small { display: block; font-size: 12px; font-weight: 400; opacity: .65; margin-top: 2px; line-height: 1.5; }
-.seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px 3px 5px; } /* 選んだ側の下の影(2px)の分、下を広げて見た目の上下をそろえる */
+.seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px; }
 .seg button { padding: 8px 14px; border-radius: 9px; background: none; box-shadow: none; font-size: 14px; opacity: .55; } /* 枠の角(12px)から内側の余白(3px)を引いた丸みで、枠と同じ中心の角にする */
-.seg button.on { background: var(--accent); color: #fff; opacity: 1; box-shadow: 0 2px 0 #b5563d; } /* 選ばれている側をはっきり塗る */
+.seg button.on { background: var(--accent); color: #fff; opacity: 1; } /* 選ばれている側をはっきり塗る */
+.seg button:active { transform: none; } /* 切り替えは押し込む表現なし（影も付けない） */
 
 /* お助けアイテム：残りの数と、クリアでもらえる物の帯 */
 .count { display: inline-block; min-width: 1.4em; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #0001; font-size: 12px; line-height: 1.5; }
