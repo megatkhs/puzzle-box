@@ -88,7 +88,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
 #menu em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; white-space: nowrap;
   background: var(--accent); color: #fff; padding: 3px 9px; border-radius: 99px; }
 
-/* ソーシャルディスタンス */
+/* BOMB BOOM BANG */
 #distBoard { touch-action: none; /* なぞってもスクロールしない */ display: grid;
   grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); /* 中身で行・列の幅を変えない */
   gap: 3px; padding: 6px; width: min(100%, calc(100cqh - 64px)); aspect-ratio: 1; box-sizing: border-box;
@@ -110,12 +110,10 @@ button:active { transform: translateY(2px); box-shadow: none; }
 .cell.bad { box-shadow: inset 0 0 0 3px #e03030; }
 .cell.bad img { animation: no .3s; }
 /* クリア：左上から右下へ、マスが順に跳ねて色が明るくなる波（ずらし 45ms・1マス 550ms は dist.ts と合わせる） */
-#distBoard.wave .cell { animation: wave 550ms calc(var(--d) * 45ms) cubic-bezier(.3, .7, .4, 1) both; }
-@keyframes wave { 0%, 100% { transform: none; filter: none; } 35% { transform: translateY(-22%) scale(1.12); filter: brightness(1.15); } 65% { transform: translateY(4%) scale(.97); } }
 /* 新しい盤面：マスが小さい状態から、波の順にポンと現れる */
 #distBoard.enter .cell { animation: enter 550ms calc(var(--d) * 45ms) cubic-bezier(.3, 1.5, .5, 1) both; }
 @keyframes enter { from { transform: scale(.2); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #distBoard.wave .cell, #distBoard.enter .cell { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #distBoard.enter .cell { animation: none; } }
 .info img.inline { width: 1.4em; vertical-align: -.35em; }
 
 /* 麻雀パイ */
@@ -448,3 +446,6 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 #park.picking .if-pick { display: block; animation: result-fade .25s; background: var(--accent); box-shadow: 0 2px 0 #b5563d; }
 #parkToss.on { background: var(--ink); color: #fff; }
 .demo-boom { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; }
+/* BOMB BOOM BANG のクリア：爆弾から縦横に走る爆風（--a は帯の向き） */
+.blast { --a: 90deg; position: absolute; z-index: 4; pointer-events: none; border-radius: 999px;
+  background: linear-gradient(var(--a), #ff6a2a00, #ff9a2b 12%, #ffd23f 30%, #fff6c8 50%, #ffd23f 70%, #ff9a2b 88%, #ff6a2a00); box-shadow: 0 0 14px #ff8a00aa; }

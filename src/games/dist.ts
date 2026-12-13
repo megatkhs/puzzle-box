@@ -1,21 +1,22 @@
-import smileUrl from '../assets/face-smile.png';
-import closeUrl from '../assets/face-close.png';
+import bombUrl from '../assets/bomb.png';
+import boomUrl from '../assets/boom.png';
 import { rnd, range, distGenerate } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, store, streak, tryResume, must, CLEAR, type Game } from '../ui.ts';
 
-// ── ソーシャルディスタンス（各行・列・色に1人、斜めも隣接禁止） ──
+// ── BOMB BOOM BANG（各行・列・色に爆弾を1つ。縦横は爆風の通り道、斜めも含めた隣は誘爆するので置けない） ──
 // やわらかめの10色。色の系統がかぶらないように並べてある
 export const DIST_COLORS = ['#f7a39a', '#f6d57a', '#9fd6a0', '#8fbcf0', '#c3a8ec', '#f4b0d2', '#86d3c8', '#d1a57e', '#d3e48a', '#bdbdcb'];
 export const X_SVG = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>'; // 線の端が丸い ×
 export const Dist: Game = (() => {
   const el = $('#distBoard');
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const EMPTY = 0, MARK = 1, PERSON = 2;
   let n = 8, reg: number[] = [], sol: number[] = [], st: number[] = [];
-  // ミス：正解でない場所に人を置くと1回。LIVES 回で失敗
+  // ミス：正解でない場所に爆弾を置くと1回。LIVES 回で失敗
   const LIVES = 3;
   let miss = 0, busy = false;
-  const wrong = new Set<number>(); // ミスの演出中のマス（困った顔を見せてから×にする）
+  const wrong = new Set<number>(); // ミスの演出中のマス（爆発の絵を見せてから×にする）
   interface Save { n: number; reg: number[]; sol: number[]; st: number[]; miss?: number }
 
   const items = makeItems('dist', { hint: 'ヒント' }, () => ['hint']);
@@ -33,36 +34,32 @@ export const Dist: Game = (() => {
     build(d.st);
   });
   const reset = () => { miss = 0; build(Array(n * n).fill(EMPTY)); enter(); };
-  // ── クリアの波。毎回どれかひとつ。各マスの「波の出どころからの距離」の順に跳ねる ──
-  const WAVE_STEP = 45, WAVE_MS = 550; // style.css の .wave と合わせる（距離1あたりの遅れ・1マスの動き）
+  // ── 新しい盤面の波。毎回どれかひとつ。各マスの「波の出どころからの距離」の順にポンと現れる ──
+  const WAVE_STEP = 45, WAVE_MS = 550; // style.css の .enter と合わせる（距離1あたりの遅れ・1マスの動き）
   const dist2 = (r: number, c: number, [r2, c2]: number[]) => Math.hypot(r - r2, c - c2);
-  const WAVES: ((r: number, c: number, faces: number[][]) => number)[] = [
-    (r, c, f) => Math.min(...f.map(p => dist2(r, c, p))), // みんなの顔から波紋
+  const WAVES: ((r: number, c: number) => number)[] = [
     (r, c) => dist2(r, c, [(n - 1) / 2, (n - 1) / 2]), // 真ん中から波紋
     (r, c) => r + c, // 左上から斜めに
     (r, c) => (n - 1 - r) + c, // 左下から斜めに
     r => r * 1.5, // 上から順に（行ごと）
   ];
   // 波を1つ選んで各マスの遅れ（--d）を決め、cls のアニメーションを始める。全部終わるまでの ms を返す
-  function wave(cls = 'wave', from = 0) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-    const faces = range(n * n).filter(i => st[i] === PERSON).map(rc);
-    const f = WAVES[from + rnd(WAVES.length - from)];
+  function wave(cls: string) {
+    if (calm()) return 0;
+    const f = WAVES[rnd(WAVES.length)];
     let max = 0;
     [...el.children].forEach((d, i) => {
-      const v = f(...rc(i) as [number, number], faces);
+      const v = f(...rc(i) as [number, number]);
       max = Math.max(max, v);
       (d as HTMLElement).style.setProperty('--d', v.toFixed(2));
     });
-    el.classList.remove('wave', 'enter'); void el.offsetWidth; // 続けて呼ばれても最初から動かす
+    el.classList.remove('enter'); void el.offsetWidth; // 続けて呼ばれても最初から動かす
     el.classList.add(cls);
     return max * WAVE_STEP + WAVE_MS;
   }
-  // 新しい盤面：マスが波の順にポンと現れる（顔の波紋は顔がないので使わない）
-  function enter() { const ms = wave('enter', 1); setTimeout(() => el.classList.remove('enter'), ms); }
+  function enter() { const ms = wave('enter'); setTimeout(() => el.classList.remove('enter'), ms); }
   function build(state: number[]) {
     st = state; busy = false; wrong.clear();
-    el.classList.remove('wave');
     for (const b of $('#distSizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.n) === n);
     el.style.setProperty('--n', String(n));
     el.replaceChildren(...st.map((_, i) => {
@@ -74,12 +71,12 @@ export const Dist: Game = (() => {
     render();
   }
   const rc = (i: number) => [i / n | 0, i % n];
-  // 人は置いた瞬間に正解か判定され、違えばミスで×になる。なので盤面に残る人は全員正解の場所にいて、ぶつかり合うことはない
+  // 爆弾は置いた瞬間に正解か判定され、違えばミスで×になる。なので盤面に残る爆弾は全部正解の場所にあり、ぶつかり合うことはない
   function render(checkWin = false) { // 揃ったら true
     const people = st.flatMap((v, i) => v === PERSON ? [i] : []);
     [...el.children].forEach((d, i) => {
       if (st[i] === PERSON) {
-        const src = wrong.has(i) ? closeUrl : smileUrl; // ミスの人は焦った顔
+        const src = wrong.has(i) ? boomUrl : bombUrl; // ミスの爆弾は誘爆の絵
         if (d.querySelector('img')?.getAttribute('src') !== src) d.innerHTML = `<img src="${src}" alt="">`;
       } else if (st[i] === MARK) {
         if (!d.querySelector('svg')) d.innerHTML = X_SVG;
@@ -98,12 +95,33 @@ export const Dist: Game = (() => {
       buzz(CLEAR);
       const c = streak.won('dist');
       const got = items.claim();
-      wave(); // 盤面が波打つ。結果は波が動き出してすぐ重ねる（波は裏で最後まで続く）
-      setTimeout(() => result(true, praise(), ['みんな距離を保てた！', `${c}連勝`, got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), 250);
+      const ms = blast(); // 爆弾が順に爆発し、爆風が縦横に走る。結果は最後の爆発が始まったら重ねる
+      setTimeout(() => result(true, praise(), ['ぜんぶ BOOM！', `${c}連勝`, got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), ms);
     }
     return won;
   }
   const right = (i: number) => sol[i / n | 0] === i % n;
+  // クリア：爆弾がひとつずつ爆発し、その行と列に爆風が十字に走る。結果を出すまでの ms を返す
+  function blast() {
+    if (calm()) return 0;
+    const stage = el.parentElement!, s = stage.getBoundingClientRect(), b = el.getBoundingClientRect(), GAP = 130;
+    const bombs = range(n * n).filter(i => st[i] === PERSON);
+    bombs.forEach((i, k) => setTimeout(() => {
+      const cell = el.children[i] as HTMLElement, a = cell.getBoundingClientRect(), cx = a.left + a.width / 2 - s.left, cy = a.top + a.height / 2 - s.top;
+      const img = cell.querySelector('img');
+      if (img) { img.src = boomUrl; img.animate([{ scale: .6, opacity: 1 }, { scale: 1.5, opacity: 1, offset: .3 }, { scale: 1.2, opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' }); }
+      for (const h of [true, false]) {
+        const f = div('blast');
+        f.style.cssText = h
+          ? `left:${b.left - s.left}px;width:${b.width}px;top:${cy - a.height * .3}px;height:${a.height * .6}px;transform-origin:${cx - (b.left - s.left)}px 50%`
+          : `top:${b.top - s.top}px;height:${b.height}px;left:${cx - a.width * .3}px;width:${a.width * .6}px;transform-origin:50% ${cy - (b.top - s.top)}px;--a:0deg`;
+        stage.append(f);
+        f.animate([{ transform: h ? 'scaleX(0)' : 'scaleY(0)', opacity: 1 }, { transform: 'none', opacity: 1, offset: .4 }, { transform: h ? 'scaleY(.3)' : 'scaleX(.3)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.2, .8, .3, 1)' }).finished.then(() => f.remove());
+      }
+      stage.animate([{ translate: '0' }, { translate: '0 4px' }, { translate: '-3px -2px' }, { translate: '0' }], { duration: 200 });
+    }, k * GAP));
+    return (bombs.length - 1) * GAP + 300;
+  }
   // ミス：困った顔を少し見せてから×にする（正解でないと分かったマスなので）。ハートがなくなったら失敗
   function mistake(cells: number[]) {
     if (!cells.length) return;

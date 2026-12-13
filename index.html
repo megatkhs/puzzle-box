@@ -17,7 +17,7 @@
   <header><span class="spacer"></span><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
   <div class="menu-body">
   <h1>ばくだんばこ</h1>
-  <button data-go="dist"><img src="/src/assets/face-smile.png" alt=""><div>ソーシャルディスタンス<small>各行・列・色に1人ずつ、隣り合わない</small><small class="streak" data-streak="dist"></small></div><em hidden>続きから</em></button>
+  <button data-go="dist"><img src="/src/assets/bomb.png" alt=""><div>BOMB BOOM BANG<small>各行・列・色に爆弾を1つずつ、隣は誘爆</small><small class="streak" data-streak="dist"></small></div><em hidden>続きから</em></button>
   <button data-go="bang"><img src="/src/assets/menu-mahjong.png" alt=""><div>雀牌BANG <span class="lv" data-level="bang"></span><small>トレイに同じパイが2枚そろうと消える</small><small class="streak" data-streak="bang"></small></div><em hidden>続きから</em></button>
   <button data-go="ball"><img src="/src/assets/menu-flask.png" alt=""><div>ボムスコ <span class="lv" data-level="ball"></span><small>同じ色の爆弾を4つそろえて爆発させる</small><small class="streak" data-streak="ball"></small></div><em hidden>続きから</em></button>
   <button data-go="park"><img src="/src/assets/menu-dynamite.png" alt=""><div>ダイナマイト駐車場 <span class="lv" data-level="park"></span><small>矢印の向きに走らせて、ぜんぶ外で爆破</small><small class="streak" data-streak="park"></small></div><em hidden>続きから</em></button>
@@ -26,7 +26,7 @@
 </section>
 
 <section class="screen" id="dist" hidden>
-  <header><button class="back">←</button><div class="title"><h2>ソーシャルディスタンス</h2><small class="streak" data-streak="dist"></small></div><button class="help" data-help="dist" aria-label="遊び方">？</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
+  <header><button class="back">←</button><div class="title"><h2>BOMB BOOM BANG</h2><small class="streak" data-streak="dist"></small></div><button class="help" data-help="dist" aria-label="遊び方">？</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
   <div class="stage"><div class="above"><span class="lives" id="distLives" aria-label="残りのミス"></span><div class="reward" data-reward="dist" hidden></div></div><div id="distBoard"></div></div>
   <div class="bar" id="distSizes"></div>
   <div class="bar"><button id="distHint" class="sq" data-item="dist:hint"><img class="ico" src="/src/assets/icons/hint.png" alt="">ヒント<span class="count"></span></button><button class="primary sq" id="distNew"><img class="ico" src="/src/assets/icons/new.png" alt="">新しい盤面</button></div>
@@ -58,7 +58,7 @@
     <h4 class="group">一般</h4>
     <div class="setting"><div>振動</div>
       <div class="seg" data-key="haptics"><button data-v="off">オフ</button><button data-v="on">オン</button></div></div>
-    <h4 class="group">ソーシャルディスタンス専用</h4>
+    <h4 class="group">BOMB BOOM BANG 専用</h4>
     <div class="setting"><div>盤面の左右の余白<small>広めにすると、盤面の端をなぞったときに「戻る」のジェスチャーになりにくくなります</small></div>
       <div class="seg" data-key="edge"><button data-v="normal">標準</button><button data-v="wide">広め</button></div></div>
     <h4 class="group">雀牌BANG専用</h4>

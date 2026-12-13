@@ -3,7 +3,7 @@ export const rnd = (n: number) => Math.random() * n | 0;
 export const shuffle = <T>(a: T[]): T[] => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const range = (n: number) => [...Array(n).keys()];
 
-// ── ソーシャルディスタンス（各行・列・色に1人、斜めも隣接禁止） ──
+// ── BOMB BOOM BANG（各行・列・色に爆弾を1つ、斜めも隣接禁止） ──
 // reg[マス番号] = 色番号、sol[行] = 人のいる列
 
 export function distPlace(n: number): number[] {
