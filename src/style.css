@@ -211,6 +211,8 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo .score-card .new { animation-delay: .8s; right: -12px; } /* 小さい画面でも図の枠からはみ出さない */
 .demo-lv { padding: 6px 18px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0001; font-size: 15px; font-weight: 800; animation: result-rise .4s 1.1s both; }
 .demo .lives { height: 26px; }
+.demo .result { position: absolute; padding: 0; z-index: 8; justify-content: center; } /* 失敗の結果を図の中に出す */
+.demo .result h2 { width: 90%; }
 .demo-cap { min-height: 22px; padding: 2px 12px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; color: var(--ink); } /* Tips：いま塗っている×の理由 */
 .demo-cap:empty { visibility: hidden; }
 .demo-steps { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; } /* 項目の幅は文字の長さに合わせる */

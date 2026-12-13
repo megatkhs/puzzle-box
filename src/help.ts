@@ -1,7 +1,7 @@
 import smileUrl from './assets/face-smile.png';
 import closeUrl from './assets/face-close.png';
 import { range } from './gen.ts';
-import { $, div, kv, tileEl, giftEl, faceUrl, ITEM_ICON } from './ui.ts';
+import { $, div, kv, tileEl, giftEl, faceUrl, ribbon, ITEM_ICON } from './ui.ts';
 import { DIST_COLORS, X_SVG } from './games/dist.ts';
 
 // ── 遊び方（初回は自動で、？ボタンでいつでも出す） ──
@@ -211,12 +211,22 @@ export const Help = (() => {
           const lives = h('lives'); lives.innerHTML = '<i>♥</i><i>♥</i><i>♥</i><span>ミスあと3回</span>';
           const m = mini(4, REG4); root.append(lives, m.board); const f = finger(root);
           return async w => {
-            // 本番と同じ：置いた瞬間に困った顔と赤い枠 → 0.45秒後に×になり、ハートが1つ減って札が揺れる
-            await w(400); await f.tap(m.cells[0], w, 2); put(m.cells[0], 'bad');
-            await w(450); put(m.cells[0], 'x');
-            lives.children[2].classList.add('lost'); lives.querySelector('span')!.textContent = 'ミスあと2回';
-            lives.classList.add('hit');
-            await w(1400);
+            // 本番と同じ：置いた瞬間に困った顔と赤い枠 → 0.45秒後に×になり、ハートが1つ減って札が揺れる。3回で失敗
+            const hearts = [...lives.querySelectorAll('i')], text = lives.querySelector('span')!;
+            for (const [k, cell] of [0, 5, 13].entries()) {
+              await w(400); await f.tap(m.cells[cell], w, 2); put(m.cells[cell], 'bad');
+              await w(450); put(m.cells[cell], 'x');
+              const left = 2 - k;
+              hearts[left].classList.add('lost'); text.textContent = left ? `ミスあと${left}回` : 'ミス';
+              lives.classList.toggle('last', left === 1); // あと1回：赤い札で脈打つ（本番と同じ）
+              lives.classList.remove('hit'); void lives.offsetWidth; lives.classList.add('hit');
+            }
+            await w(700);
+            const r = ribbon('失敗…'), res = h('result lose');
+            res.style.setProperty('--n', String(r.n));
+            const title = document.createElement('h2'); title.innerHTML = r.svg; res.append(title);
+            root.append(res);
+            await w(2200);
           };
         }) },
       { title: 'ヒント', text: 'ヒントを押すと、正解の場所に1人置いてくれます。数に限りがあり、3連勝ごとに1つ増えます。',

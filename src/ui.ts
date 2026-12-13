@@ -32,7 +32,7 @@ const RIBBON_SHAPES = `
   <g class="rb-tail r"><path class="rb-end" d="M294 74 L328 84 L316 109 L328 134 L294 128 Z"/><path class="rb-fold" d="M310 120 L294 128 L294 112 Z"/></g>
   <path class="rb-band" d="M50 58 Q180 26 310 58 L310 120 Q180 88 50 120 Z"/>`;
 const esc = (c: string) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c;
-function ribbon(word: string) {
+export function ribbon(word: string) {
   const { x0, y0, cx, cy, x1, y1 } = TEXT_ARC, chars = [...word];
   const fs = Math.min(42, 230 / chars.length), adv = fs * 1.06; // 長い言葉は文字を小さく
   const at = (t: number) => { const u = 1 - t; return [u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]; };
