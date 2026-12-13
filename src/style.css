@@ -80,6 +80,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
 #dist .above { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; width: min(100%, calc(100cqh - 64px)); height: 58px; margin-bottom: 6px; }
 #dist .reward, #dist .lives { box-sizing: border-box; height: 26px; display: flex; align-items: center; }
 #dist .reward { position: static; transform: none; padding: 0 12px; font-size: 12px; }
+#dist .reward[hidden] { display: none; } /* 上の display: flex に負けないように */
 /* 1マス1枚のパネル。色は --c（領域の色）、下に同じ色の濃い影 */
 .cell { display: flex; align-items: center; justify-content: center; line-height: 1; border-radius: 22%;
   padding-bottom: 3px; /* 下の影の分だけ中身を上げて、見える面の真ん中に置く */

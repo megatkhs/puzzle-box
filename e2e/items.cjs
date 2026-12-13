@@ -50,6 +50,9 @@ const assert = require('assert');
   await p.click('[data-go=bang]'); assert.strictEqual(await msg(), null); assert.strictEqual(await get('level:bang'), 4);
   assert.strictEqual(await p.locator('#bangBoard .tile.gone').count(), 0);
 
+  // ソーシャルディスタンス：ごほうびがない盤面では帯が見えない（空の帯が残らない）
+  await reopen(); await p.click('[data-go=dist]'); assert(await p.isHidden('[data-reward=dist]'), '空の帯が見えている');
+  await p.evaluate(() => localStorage.removeItem('puzzle-box:v1:dist')); // 次は新しい盤面から
   // ソーシャルディスタンス：ヒントも3個から。2連勝中なら帯「ヒント +1」
   await set('streak:dist', { cur: 2, best: 2, playing: false });
   await reopen(); await p.click('[data-go=dist]');
