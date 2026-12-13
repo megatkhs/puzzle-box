@@ -71,7 +71,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
 .info img.inline { width: 1.4em; vertical-align: -.35em; }
 
 /* 麻雀パイ */
-.board { position: relative; }
+.board { position: relative; z-index: 0; } /* 牌の z-index を盤面の中に閉じこめ、トレイへ飛ぶ牌が盤面の上を通れるようにする */
 .tile { position: absolute; width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * .12);
   /* 本物の牌のように、アイボリーの表面の下に白い層と緑の背が重なって見える */
   background: var(--face, none) no-repeat center / auto 84%, linear-gradient(160deg, #fffdf6, #f1ead8);
@@ -82,10 +82,19 @@ button:active { transform: translateY(2px); box-shadow: none; }
 .tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); }
 .tile.no { animation: no .25s; }
 .tile.flat { position: static; }
-.tile.pop { animation: pop .25s forwards; }
 @keyframes no { 25% { translate: -3px; } 75% { translate: 3px; } }
-@keyframes pop { to { transform: scale(1.25); opacity: 0; } }
+/* そろったときの BANG! と火花（位置は bang.ts が画面座標で置く） */
+.bang-fx { position: fixed; z-index: 50; width: 0; height: 0; pointer-events: none; }
+.bang-fx b { position: absolute; translate: -50% -110%; font-size: 26px; font-weight: 900; font-style: italic; color: var(--accent);
+  white-space: nowrap; text-shadow: 0 2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 -2px 0 #fff, 0 3px 6px #0003;
+  animation: bang-word .8s cubic-bezier(.3, 1.6, .5, 1) .15s both; }
+.bang-fx i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #f2b632;
+  transform: rotate(var(--a)) translateX(0); animation: spark .45s ease-out .2s both; }
+.bang-fx i:nth-child(odd) { background: var(--accent); }
+@keyframes bang-word { 0% { scale: 0; opacity: 0; } 30% { scale: 1.2; opacity: 1; } 45%, 75% { scale: 1; opacity: 1; } 100% { scale: 1; opacity: 0; translate: -50% -160%; } }
+@keyframes spark { from { opacity: 1; transform: rotate(var(--a)) translateX(4px) scale(1); } to { opacity: 0; transform: rotate(var(--a)) translateX(46px) scale(.4); } }
 
+#tray { position: relative; z-index: 1; }
 #tray, .traybox { display: flex; gap: 3px; justify-content: center; padding: 8px; margin-top: 8px;
   background: #e6dcc9; border-radius: 14px; }
 .slot { width: var(--tw); height: var(--th); border-radius: 8px; background: #0000000d; }

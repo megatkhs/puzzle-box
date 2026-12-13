@@ -10,6 +10,10 @@ export const Bang: Game = (() => {
   let tiles: BangTile[] = [], tray: BangTile[] = [], stack: BangTile[] = [];
   let C = 0, R = 0, maxZ = 0, busy = false;
   const aliveTiles = () => tiles.filter(t => t.alive);
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 演出の長さ（ms）。牌がトレイへ飛ぶ・そろった2枚がぶつかる
+  const FLY = 230, HIT = 300;
+  let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
 
   // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（連勝が途切れるのと同じ条件）
   const levels = kv('puzzle-box:level:');
@@ -38,8 +42,17 @@ export const Bang: Game = (() => {
     const L = bangGenerate(lv);
     setup(L.tiles, L.C, L.R);
     mount();
+    deal();
     items.plan();
   }
+  // 新しい盤面：下の段から順に、牌が上から落ちてきて積まれる
+  function deal() {
+    if (calm()) return;
+    const order = [...tiles].sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x), step = Math.min(14, 700 / order.length);
+    order.forEach((t, i) => t.el.animate(
+      [{ opacity: 0, transform: 'translateY(-60%) scale(1.15)' }, { opacity: 1, transform: 'none' }],
+      { duration: 320, delay: i * step, easing: 'cubic-bezier(.3, 1.4, .5, 1)', fill: 'backwards' }));
+  } // 配っている間も牌は取れる（待たせない）
   const resume = () => tryResume<Save>('bang', d => {
     setup(unpackTiles(d.tiles), d.C, d.R);
     for (const t of pick(tiles, d.gone)) t.alive = false;
@@ -80,9 +93,10 @@ export const Bang: Game = (() => {
       t.el.classList.toggle('gone', !t.alive);
       t.el.classList.toggle('blocked', t.alive && !bangFree(t, al));
     }
+    trayEls = new Map();
     trayEl.replaceChildren(...range(TRAY).map(i => {
       const slot = div('slot'), t = tray[i];
-      if (t) { const e = tileEl(t.k); e.classList.add('flat'); if (t.pop) e.classList.add('pop'); slot.append(e); }
+      if (t) { const e = tileEl(t.k); e.classList.add('flat'); slot.append(e); trayEls.set(t, e); }
       return slot;
     }));
     $('#bangInfo').textContent = `残り ${al.length + tray.length} 枚`;
@@ -98,7 +112,12 @@ export const Bang: Game = (() => {
       store.clear('bang'); buzz(CLEAR);
       const c = streak.won('bang'), up = lv < BANG_MAX_LV;
       setLv(lv + 1);
-      result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : '', items.claim()], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]);
+      const got = items.claim();
+      // トレイのマスが左から順に跳ねる波のあとで、結果を出す
+      if (!calm()) [...trayEl.children].forEach((e, i) => e.animate(
+        [{ transform: 'none' }, { transform: 'translateY(-45%) scale(1.15)', background: '#e07a5f55', offset: .35 }, { transform: 'translateY(6%) scale(.97)', offset: .65 }, { transform: 'none' }],
+        { duration: 550, delay: i * 70, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
+      setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : '', got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), calm() ? 0 : 650);
     }
     else if (tray.length >= TRAY) {
       buzz('error');
@@ -116,22 +135,62 @@ export const Bang: Game = (() => {
   function tap(t: BangTile) {
     if (busy || !t.alive) return;
     if (!bangFree(t, aliveTiles())) { buzz('error'); return flash(t.el, 'no'); }
+    // 動かす前の位置を覚えておき、描き直したあと、そこから今の位置へ動かす（FLIP）
+    const from = new Map([...trayEls].map(([x, e]) => [x, e.getBoundingClientRect()]));
+    from.set(t, t.el.getBoundingClientRect());
     t.alive = false;
     streak.played('bang');
     const last = tray.findLastIndex(x => x.k === t.k);
     tray.splice(last < 0 ? tray.length : last + 1, 0, t);
     stack.push(t);
     const same = tray.filter(x => x.k === t.k);
-    if (same.length < MATCH) { buzz(TAP); update(); return check(); }
-    buzz(THUD);
-    same.forEach(x => x.pop = true);
-    busy = true; update();
+    const done = same.length >= MATCH;
+    if (done) { same.forEach(x => x.pop = true); busy = true; } // ぶつかって消えるまでは保存も操作もしない
+    update(); fly(from, t);
+    if (!done) {
+      buzz(TAP);
+      if (tray.length < TRAY) return check();
+      busy = true; return void setTimeout(() => { busy = false; check(); }, calm() ? 0 : FLY); // 満杯の案内は飛び終わってから
+    }
     setTimeout(() => {
-      tray = tray.filter(x => !x.pop);
-      stack = stack.filter(x => !x.pop);
-      same.forEach(x => x.pop = false);
-      busy = false; update(); check();
-    }, 250);
+      buzz(THUD); bang(same.map(x => trayEls.get(x)!));
+      setTimeout(() => {
+        tray = tray.filter(x => !x.pop);
+        stack = stack.filter(x => !x.pop);
+        same.forEach(x => x.pop = false);
+        busy = false; update(); check();
+      }, calm() ? 0 : HIT);
+    }, calm() ? 0 : FLY);
+  }
+  function fly(from: Map<BangTile, DOMRect>, picked: BangTile) {
+    if (calm()) return;
+    for (const [t, e] of trayEls) {
+      const a = from.get(t); if (!a) continue;
+      const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top, s = a.width / b.width;
+      if (Math.abs(dx) + Math.abs(dy) < 1) continue;
+      const lift = t === picked ? Math.min(60, Math.abs(dy) * .4) : 0; // 盤面から飛ぶ牌は弧を描く
+      e.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+        { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(s + 1.15) / 2})`, offset: .5 },
+        { transform: 'none' },
+      ], { duration: FLY, easing: 'ease-out' });
+    }
+  }
+  // そろった牌が寄ってぶつかり、BANG! の文字と火花が散る
+  function bang(els: HTMLElement[]) {
+    if (calm() || !els.length) return;
+    const rs = els.map(e => e.getBoundingClientRect());
+    const x = rs.reduce((n, r) => n + r.left + r.width / 2, 0) / rs.length, y = rs[0].top + rs[0].height / 2;
+    els.forEach((e, i) => e.animate([
+      { transform: 'none' },
+      { transform: `translateX(${x - rs[i].left - rs[i].width / 2}px) scale(1.1)`, offset: .55 },
+      { transform: `translateX(${x - rs[i].left - rs[i].width / 2}px) scale(1.5)`, opacity: 0 },
+    ], { duration: HIT, easing: 'ease-in', fill: 'forwards' }));
+    const fx = div('bang-fx');
+    fx.style.cssText = `left:${x}px;top:${y}px`;
+    fx.innerHTML = '<b>BANG!</b>' + range(10).map(i => `<i style="--a:${i * 36}deg"></i>`).join('');
+    document.body.append(fx);
+    setTimeout(() => fx.remove(), 900);
   }
   function undo() {
     if (busy) return;

@@ -36,7 +36,7 @@ const assert = require('assert');
   await reopen(); await p.click('[data-go=bang]');
   console.log('帯:', await chip('bang')); assert.match(await chip('bang'), /1手戻す \+1/);
   for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`);
-  await p.waitForTimeout(400); const m = await msg(); console.log('クリア:', m.replace(/\n/g, ' / ')); assert.match(m, /3連勝[\s\S]*1手戻す \+1 ゲット！/);
+  await p.waitForTimeout(1500); const m = await msg(); console.log('クリア:', m.replace(/\n/g, ' / ')); assert.match(m, /3連勝[\s\S]*1手戻す \+1 ゲット！/);
   assert.strictEqual(await count('bangUndo'), '1'); assert.strictEqual(await chip('bang'), null);
   await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true');
   // 3連勝のあと（次は4連勝目）は帯なし
@@ -50,7 +50,7 @@ const assert = require('assert');
   // 1手戻すがないままトレイが満杯 → 敗退（連勝が途切れ、レベルが下がる）
   await set('streak:bang', { cur: 4, best: 5, playing: true }); await set('level:bang', 5); await set('items:bang', { n: { undo: 0, shuffle: 0 }, plan: null, turn: 1 });
   await set('v1:bang', { C: 7, R: 2, tiles: [[0, 0, 0, 1], [2, 0, 0, 2], [4, 0, 0, 3], [6, 0, 0, 4], [8, 0, 0, 1], [10, 0, 0, 2], [12, 0, 0, 3], [0, 2, 0, 4]], gone: [0, 1, 2], tray: [0, 1, 2], stack: [0, 1, 2] });
-  await reopen(); await p.click('[data-go=bang]'); await p.click('#bangBoard .tile:nth-child(4)'); await p.waitForTimeout(200);
+  await reopen(); await p.click('[data-go=bang]'); await p.click('#bangBoard .tile:nth-child(4)'); await p.waitForTimeout(500);
   const lost = await msg(); console.log('満杯・1手戻すなし:', lost.replace(/\n/g, ' / ')); assert.match(lost, /敗退…[\s\S]*4連勝でストップ・Lv\.4 に下がります/);
   assert.strictEqual((await get('streak:bang')).cur, 0); assert.strictEqual(await get('level:bang'), 4);
   // タイトルへ戻ると「続きから」は出ず、開くと新しい盤面。レベルは二重には下がらない

@@ -44,7 +44,7 @@ const assert = require('assert');
   await p.evaluate(() => localStorage.setItem('puzzle-box:v1:bang', JSON.stringify({ C: 7, R: 8, tiles: [[0, 0, 0, 5], [4, 0, 0, 5]], gone: [], tray: [], stack: [] })));
   await reopen(); await p.click('[data-go=bang]');
   for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`);
-  await p.waitForTimeout(400);
+  await p.waitForTimeout(1500);
   const res = await dlg(); console.log('bang:', res);
   assert.match(res, /\n1連勝/); // 見出しはほめ言葉（毎回変わる）
   // 盤面の保存形式を v2 に上げた想定：v1 の盤面だけ消しても連勝は残る

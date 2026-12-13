@@ -37,7 +37,7 @@ const assert = require('assert');
   await one.click(); out['BANG: トレイへ'] = await last();
   await p.evaluate(() => document.querySelector('#bangBoard .tile.blocked').click()); out['BANG: 暗いパイ'] = await last();
   await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const inTray = new Set([...document.querySelectorAll('#tray .tile')].map(e => e.dataset.k)); const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => !inTray.has(e.dataset.k)); if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
-  out['BANG: 満杯'] = await last();
+  await p.waitForTimeout(400); out['BANG: 満杯'] = await last(); // 満杯の振動は、牌がトレイへ飛び終わってから
   for (const [k, v] of Object.entries(out)) console.log(k.padEnd(16, '　'), v);
   const ERR = '[18,2,18,42,18,2,18,42,18,2,18,2]', SUCCESS = '[80,70,350]';
   assert.deepStrictEqual(out, {
