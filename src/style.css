@@ -158,8 +158,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
 /* トレイの余白・すき間・角の丸みはパイの幅に比例させる（遊び方の小さいトレイでも本物と同じ比率になる） */
 #tray, .traybox { display: flex; gap: calc(var(--tw) * .06); justify-content: center; padding: calc(var(--tw) * .16); margin-top: 8px;
   background: #e6dcc9; border-radius: calc(var(--tw) * .28); }
-.slot { width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * .16); background: #0000000d; }
-.slot > .tile { translate: calc(var(--tw) * -.03) calc(var(--tw) * -.045); } /* パイの厚み（右下へ 6%・9%）の半分だけ左上へ寄せ、見た目をマスの真ん中に置く */
+.slot { width: calc(var(--tw) * 1.06); height: calc(var(--th) + var(--tw) * .09); border-radius: calc(var(--tw) * .16); background: #0000000d; } /* マスは「表面＋厚み（右下へ 6%・9%）」の大きさ。パイを左上に置くと、厚みの角がちょうどマスの右下に合う */
 
 dialog { border: 0; border-radius: 18px; padding: 22px; text-align: center; min-width: 240px; color: var(--ink); }
 dialog::backdrop { background: #0005; }

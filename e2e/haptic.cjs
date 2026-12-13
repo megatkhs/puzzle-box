@@ -13,7 +13,7 @@ const assert = require('assert');
   // ソーシャルディスタンス 8x8
   await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8x8
   const setSol = async pos => { await p.evaluate(pos => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); for (const [r, c] of Object.entries(pos)) s.sol[r] = c; localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); }, pos); await p.reload(); await p.waitForTimeout(300); }; // 人を置く場所を正解にしておく（ミスにならないように）
-  const origSol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol); await setSol({ 0: 2 }); await take();
+  const origSol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol); await setSol({ 0: 2, 1: 6 }); await take(); // 2行目は隣のマス(列3)が偶然正解にならないよう、離れた列を正解にしておく
   const tap = async i => { await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.waitForTimeout(350); return last(); };
   out['× を付ける'] = await tap(0);
   out['× を消す'] = await tap(0);

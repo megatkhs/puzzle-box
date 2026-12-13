@@ -129,7 +129,7 @@ export const Bang: Game = (() => {
   function layout() {
     if (!tiles.length) return;
     const { w, h } = innerSize(el.parentElement!);
-    const sw = Math.min((w - 16 - 3 * (TRAY - 1) - (BADGE_W + 8) * 2) / TRAY, 54); // トレイは中央なので、右横の得点欄の分を左右とも空けて、内側の余白 16・すき間 3px も除いて割る
+    const sw = Math.min((w - 16 - 3 * (TRAY - 1) - (BADGE_W + 8) * 2) / TRAY / 1.06, 54); // トレイは中央なので、右横の得点欄の分を左右とも空けて、内側の余白 16・すき間 3px も除いて割る。マスはパイの厚みの分 1.06 倍
     trayEl.style.cssText = `--tw:${sw}px;--th:${sw * 1.25}px`;
     const tw = Math.min(w / (C + maxZ * .1 + .2), h / (R * 1.25 + maxZ * .1 + .2)), th = tw * 1.25, d = tw * .1;
     el.style.cssText = `--tw:${tw}px;--th:${th}px;width:${C * tw + maxZ * d + tw * .1}px;height:${R * th + maxZ * d + tw * .1}px`;
