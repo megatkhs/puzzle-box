@@ -224,9 +224,9 @@ export const Bang: Game = (() => {
     tray.splice(last < 0 ? tray.length : last + 1, 0, t);
     stack.push(t);
     const same = tray.filter(x => x.k === t.k);
+    buzz(TAP); // 押した手ごたえ。そろったときも、ぶつかる瞬間の振動とは別に、押した瞬間に返す
     if (same.length < MATCH) {
       update(); fly(from, t);
-      buzz(TAP);
       if (tray.length < TRAY) return check();
       busy = true; return void setTimeout(() => { busy = false; check(); }, calm() ? 0 : FLY); // 満杯の案内は飛び終わってから
     }
