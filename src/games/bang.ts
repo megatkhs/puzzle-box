@@ -28,7 +28,7 @@ export const Bang: Game = (() => {
   // そうでなくトレイが空になったら ×1.5。窮地はトレイの枚数ではなく盤面で決めるので、わざとためても稼げない
   // 記録はクリアしたときだけ。全体の最高と、その日の最高（日付が変わったら数え直す）
   let stuck = false; // 前の BANG のあと、窮地になったことがあるか
-  let score = 0, shown = 0, counting = 0; // shown：右上に出している得点。BANG のたびに score までカウントアップする（counting はその requestAnimationFrame）
+  let score = 0, shown = 0, counting = 0, pending = 0; // shown：右上に出している得点。pending：まだ届いていない「+N」の合計。「+N」が右上へ飛び始めたら、届くまでの間に数え上げる（counting はその requestAnimationFrame）
   const POINT = 100;
   const records = kv('puzzle-box:best:');
   const today = () => new Date().toLocaleDateString('sv'); // 端末の日付で YYYY-MM-DD
@@ -107,7 +107,7 @@ export const Bang: Game = (() => {
     setup(unpackTiles(d.tiles), d.C, d.R);
     for (const t of pick(tiles, d.gone)) t.alive = false;
     tray = pick(tiles, d.tray); stack = pick(tiles, d.stack);
-    combo = d.combo ?? 0; score = d.score ?? 0; stuck = d.stuck ?? false;
+    combo = d.combo ?? 0; score = d.score ?? 0; stuck = d.stuck ?? false; pending = 0;
     mount();
     check(); // 満杯で閉じていたら同じ画面を出す
   });
@@ -115,7 +115,7 @@ export const Bang: Game = (() => {
     C = c; R = r;
     tiles = ts.map(t => Object.assign(t, { el: div('tile'), alive: true }));
     maxZ = Math.max(...tiles.map(t => t.z));
-    tray = []; stack = []; busy = false; combo = 0; score = 0; stuck = false;
+    tray = []; stack = []; busy = false; combo = 0; score = 0; stuck = false; pending = 0;
   }
   function mount() {
     for (const t of tiles) {
@@ -236,7 +236,7 @@ export const Bang: Game = (() => {
     const got = POINT * combo * (stuck ? 2 : !tray.length ? 1.5 : 1);
     stuck = false; // 抜け出した。このあとの update で今の盤面を調べ直す
     score += got;
-    countUp(); // 「+300」が飛んでいく間に、右上の得点もカウントアップを始める
+    if (!calm()) pending += got; // 「+300」が右上へ飛んでいく間に数え上げる（それまでは前の得点のまま）
     update(); fly(from); // 残ったトレイの牌は詰める
     const hit = ghosts.length ? crash(ghosts[0], ghosts[1], from.get(t)!) : '';
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
@@ -286,7 +286,7 @@ export const Bang: Game = (() => {
     if (!cb.firstChild) cb.innerHTML = `<div class="aura">${'<i></i>'.repeat(6)}</div><b></b><small>COMBO</small><span class="score"></span>`;
     const b = cb.querySelector('b')!;
     cb.dataset.n = b.dataset.n = b.textContent = String(combo);
-    if (!counting) shown = score; // 新しい盤面・再開・1手戻すなどは、数えずにそのまま出す
+    if (!counting && !pending) shown = score; // 新しい盤面・再開・1手戻すなどは、数えずにそのまま出す
     cb.querySelector('.score')!.textContent = pts(shown);
     cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}${combo >= 20 ? ' c20' : ''}`;
     cb.style.setProperty('--c', String(c));
@@ -312,23 +312,25 @@ export const Bang: Game = (() => {
     e.style.cssText = `left:${x}px;top:${y}px`;
     document.body.append(e);
     const to = $('#bangCombo .score').getBoundingClientRect(), dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
+    // 1秒のうち、前半は BANG の下で止まり、後半で右上へ飛ぶ。飛び始めたら、届くまでの残り時間で得点を数え上げる
+    setTimeout(() => { pending = Math.max(0, pending - n); countUp(500); }, 500);
     e.animate([
       { scale: 0, opacity: 0 }, { scale: 1.15, opacity: 1, offset: .12 }, { scale: 1, translate: '0 0', offset: .5 },
       { scale: .5, translate: `${dx}px ${dy}px`, opacity: .9 },
     ], { duration: 1000, easing: 'ease-in' }).onfinish = () => {
+      // 着いた：ちょうど数え終わる
       e.remove();
       const s = $('#bangCombo .score');
       s.animate([{ scale: 1.5, color: 'var(--accent)' }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
     };
   }
-  // 右上の得点を、いま出している数から score まで数え上げる（BANG が続いたら、そこから続けて数える）
-  function countUp() {
-    if (calm()) { shown = score; return; }
+  // 右上の得点を、いま出している数から「届いた分まで」（score − まだ飛んでいない分）D ms で数え上げる。BANG が続いたら、そこから続けて数える
+  function countUp(D: number) {
     cancelAnimationFrame(counting);
-    const el = $('#bangCombo .score'), from = shown, t0 = performance.now(), D = 900;
+    const el = $('#bangCombo .score'), from = shown, t0 = performance.now();
     const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / D);
-      shown = Math.round(from + (score - from) * (1 - (1 - k) ** 3)); el.textContent = pts(shown);
+      const k = Math.min(1, (now - t0) / D), to = score - pending;
+      shown = Math.round(from + (to - from) * k * k * (3 - 2 * k)); el.textContent = pts(shown); // 届く瞬間にぴったり最後の数になる
       counting = k < 1 ? requestAnimationFrame(step) : 0;
     };
     counting = requestAnimationFrame(step);
