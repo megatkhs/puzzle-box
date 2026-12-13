@@ -235,6 +235,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .dots i.on { background: var(--accent); }
 .help-nav { display: flex; gap: 8px; padding: 0 22px; }
 .help-nav button { flex: 1; }
+.help-nav button:not(.primary) { background: var(--bg); } /* 白いシートの上なので、白いボタンにせず地の色にする（閉じる・戻る） */
 
 /* 更新のお知らせ（画面の下に出す。モーダルにしないので遊びは止めない） */
 .toast { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 496px; margin: 0 auto;
