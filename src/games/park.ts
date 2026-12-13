@@ -5,10 +5,12 @@ import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLE
 // ── ダイナマイト駐車場（矢印の向きへ走らせて、駐車場から全部出す。外に出たダイナマイトは画面の外で爆発する） ──
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l9 8-9 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// ダイナマイトの色。置かれた場所で決まる（保存しなくても、再開すると同じ色になる）
+const COLORS = ['#e5534b', '#f08c3a', '#e9b324', '#4caf6a', '#26a69a', '#4aa3e8', '#5b6be0', '#9b51e0', '#ef6fa6'];
 /** ダイナマイト1本。中身は右向きで描き、向きに合わせて回す（後ろに導火線、前に矢印）。遊び方の図でも使う */
 export function stickEl(s: Stick) {
   const e = div('stick');
-  e.style.cssText = `--x:${s.x};--y:${s.y};--w:${s.dir % 2 ? s.len : 1};--h:${s.dir % 2 ? 1 : s.len};--len:${s.len};--rot:${[-90, 0, 90, 180][s.dir]}deg`;
+  e.style.cssText = `--x:${s.x};--y:${s.y};--w:${s.dir % 2 ? s.len : 1};--h:${s.dir % 2 ? 1 : s.len};--len:${s.len};--rot:${[-90, 0, 90, 180][s.dir]}deg;--c:${COLORS[(s.x * 4 + s.y * 7 + s.len) % COLORS.length]}`;
   e.innerHTML = `<div class="tnt"><i class="fuse"></i><b>${ARROW}</b></div>`;
   return e;
 }

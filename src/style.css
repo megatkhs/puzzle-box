@@ -430,7 +430,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .stick { position: absolute; left: calc(6px + var(--x) * var(--cs)); top: calc(6px + var(--y) * var(--cs)); width: calc(var(--w) * var(--cs)); height: calc(var(--h) * var(--cs)); cursor: pointer; }
 /* 中身は右向き（幅 len マス×高さ1マス）で描いて、向きに合わせて回す */
 .tnt { position: absolute; left: 50%; top: 50%; width: calc(var(--len) * var(--cs) - var(--cs) * .16); height: calc(var(--cs) * .66); translate: -50% -50%; rotate: var(--rot);
-  border-radius: calc(var(--cs) * .2); background: linear-gradient(#b52a2a, #ec5a4a 30%, #ff8a72 45%, #e2483b 60%, #a32424);
+  border-radius: calc(var(--cs) * .2); background: linear-gradient(color-mix(in srgb, var(--c), #000 25%), var(--c) 30%, color-mix(in srgb, var(--c), #fff 35%) 45%, var(--c) 60%, color-mix(in srgb, var(--c), #000 30%));
   box-shadow: inset 0 0 0 1.5px #0003, 0 2px 0 #0004; }
 .tnt::before { content: ''; position: absolute; inset: 0 auto 0 calc(var(--cs) * .36); width: calc(var(--cs) * .13); background: #4a3a30cc; } /* 帯：長さが変わっても、後ろの端から同じ位置 */
 .tnt::after { content: ''; position: absolute; inset: 0 auto 0 calc(var(--cs) * .66); width: calc(var(--cs) * .13); background: #4a3a30cc; }
