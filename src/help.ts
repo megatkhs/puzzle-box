@@ -274,7 +274,7 @@ export const Help = (() => {
             await p.sc.add(root, 200, await bang(root, p.under, p.s.tiles[0]), 'ピンチを回避！');
             await w(1000);
           };
-        }, '--tw:34px;--th:43px') },
+        }, '--tw:38px;--th:48px') },
       { title: '宝箱と鍵', text: 'ときどき混ざる宝箱パイ・鍵パイをそろえると、宝箱と鍵がもらえます。1つずつそろうと開いて、お助けアイテムが出てきます。',
         demo: () => scene(root => {
           const chest = h('demo-pill'), key = h('demo-pill');
@@ -310,7 +310,7 @@ export const Help = (() => {
   const tipScene = (cols: number, reg: number[], steps: Step[], people: number[] = [], list = false) => () => scene(root => {
     const cap = div('demo-cap'), m = mini(cols, reg);
     const items = steps.map(([text]) => h('', text));
-    if (list) root.append(h('demo-row', m.board, h('demo-steps', ...items))); else root.append(cap, m.board);
+    if (list) root.append(h('demo-row', m.board, h('demo-steps', ...items))); else root.append(m.board, cap); // 説明は盤面の下
     for (const i of people) put(m.cells[i], 'p');
     return async w => {
       await w(400);

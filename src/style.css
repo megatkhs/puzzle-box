@@ -179,9 +179,9 @@ dialog.sheet { margin: auto auto 0; width: 100%; max-width: 520px; min-width: 0;
 .page h3 { margin: 0 0 6px; font-size: 19px; }
 dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 0 14px; }
 /* デモ：どのページでも下にそろえて、同じ大きさで置く。中身は help.ts が動かす */
-.demo { position: relative; margin-top: auto; height: 210px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; justify-content: center; align-items: center;
-  padding: 14px; box-sizing: border-box; background: var(--bg); border-radius: 14px; --tw: 40px; --th: 50px; }
-.demo-row { display: flex; gap: 12px; align-items: center; justify-content: center; }
+.demo { position: relative; margin-top: auto; height: 270px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; justify-content: center; align-items: center;
+  padding: 14px; box-sizing: border-box; background: var(--bg); border-radius: 14px; --tw: 46px; --th: 58px; }
+.demo-row { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .demo-row.tight { gap: 0; }
 .spot { width: var(--tw); height: var(--th); }
 .demo-stack { position: relative; width: calc(var(--tw) + 5px); height: calc(var(--th) + 5px); }
@@ -208,13 +208,13 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo-gift { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: #f3ede2e0; }
 .demo-gift .gift { --get-at: .3s; }
 .demo .score-card { animation-delay: .2s; }
-.demo .score-card .new { animation-delay: .8s; }
+.demo .score-card .new { animation-delay: .8s; right: -12px; } /* 小さい画面でも図の枠からはみ出さない */
 .demo-lv { padding: 6px 18px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0001; font-size: 15px; font-weight: 800; animation: result-rise .4s 1.1s both; }
 .demo .lives { height: 26px; }
 .demo-cap { min-height: 22px; padding: 2px 12px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; color: var(--ink); } /* Tips：いま塗っている×の理由 */
 .demo-cap:empty { visibility: hidden; }
 .demo-steps { display: flex; flex-direction: column; gap: 6px; }
-.demo-steps div { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #0005; transition: background .2s, color .2s; }
+.demo-steps div { white-space: nowrap; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #0005; transition: background .2s, color .2s; }
 .demo-steps div.on { background: #fff; color: var(--ink); }
 .mini .cell { transition: opacity .25s; }
 .mini.focusing .cell:not(.focus) { opacity: .3; } /* Tips：根拠になるマスだけ残して、ほかを薄く */
@@ -223,7 +223,9 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .tabs { margin: 0 22px 14px; }
 .tabs[hidden] { display: none; }
 .tabs button { flex: 1; }
-.demo .traybox { margin: 0; padding: 6px; --tw: 30px; --th: 38px; }
+.demo .traybox { margin: 0; padding: 6px; --tw: 34px; --th: 43px; }
+.demo .mini .cell { width: 34px; height: 34px; }
+@media (max-width: 360px) { .demo .mini .cell { width: 29px; height: 29px; } } /* 小さい画面：人の周りの項目を横に並べる幅を残す */
 .dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: #0002; }
 .dots i.on { background: var(--accent); }
