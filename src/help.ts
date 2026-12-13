@@ -49,10 +49,12 @@ export const Help = (() => {
   // e を dest に移し、元の位置から飛ばす（FLIP。大きさの違いも中心どうしで合わせる）
   async function moveTo(e: HTMLElement, dest: HTMLElement, ms = 300) {
     const a = e.getBoundingClientRect(); e.classList.add('flat'); dest.append(e); const b = e.getBoundingClientRect(); // 重なりの中の牌（位置指定）も、移った先では並べて置く
+    e.style.cssText += ';position:relative;z-index:5'; // 動いている間は、盤面の重なったパイ（位置指定あり）より前に描く
     await e.animate([
       { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` },
       { transform: 'none' },
     ], { duration: ms, easing: 'ease-out' }).finished;
+    e.style.position = e.style.zIndex = '';
   }
   // 指（丸い印）。移動中は見せず、操作する場所にふわっと現れて、少しためてから押す（これから操作する、という間）。押したら消える
   function finger(root: HTMLElement) {
