@@ -204,9 +204,6 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo-score b { font-size: 28px; font-weight: 900; }
 .demo-score small { font-size: 9px; font-weight: 900; opacity: .7; letter-spacing: .06em; }
 .demo-score span { margin-top: 4px; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.demo-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 58px; height: 58px; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #0002; font-size: 10px; font-weight: 900; }
-.demo-btn img { width: 26px; height: 26px; }
-.demo-btn b { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 11px; display: grid; place-items: center; }
 .demo-pills { display: flex; flex-direction: column; gap: 5px; }
 .demo-pill { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; font-weight: 800; }
 .demo-pill img { width: 18px; height: 18px; }

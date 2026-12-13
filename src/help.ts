@@ -13,6 +13,12 @@ export const Help = (() => {
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const h = (cls: string, ...kids: (Node | string)[]) => { const e = div(cls); e.append(...kids); return e; };
   const img = (src: string) => `<img src="${src}" alt="">`;
+  // 本物と同じアイテムボタン（.sq）。押せない飾り。0個になると本物と同じく灰色の数字になる
+  const itemBtn = (icon: string, label: string, n: number) => {
+    const b = document.createElement('button'); b.className = 'sq'; b.inert = true;
+    b.innerHTML = `<img class="ico" src="${icon}" alt="">${label}<span class="count">${n}</span>`;
+    return { el: b, set: (v: number) => { b.querySelector('.count')!.textContent = String(v); b.disabled = v <= 0; } };
+  };
 
   // ── デモの仕組み ──
   // scene(build)：build が図を組み立てて、動かし方（play）を返す。ループのたびに組み立て直すので、毎回同じ所から始まる
@@ -225,10 +231,10 @@ export const Help = (() => {
         }) },
       { title: 'ヒント', text: 'ヒントを押すと、正解の場所に1人置いてくれます。数に限りがあり、3連勝ごとに1つ増えます。',
         demo: () => scene(root => {
-          const m = mini(4, REG4), btn = h('demo-btn'); btn.innerHTML = `${img(ITEM_ICON.hint)}ヒント<b>2</b>`;
-          root.append(h('demo-row', m.board, btn)); const f = finger(root);
+          const m = mini(4, REG4), btn = itemBtn(ITEM_ICON.hint, 'ヒント', 2);
+          root.append(h('demo-row', m.board, btn.el)); const f = finger(root);
           return async w => {
-            await w(300); await f.tap(btn, w); btn.querySelector('b')!.textContent = '1';
+            await w(300); await f.tap(btn.el, w); btn.set(1);
             await w(200); put(m.cells[7], 'p'); await w(1500);
           };
         }) },
@@ -260,14 +266,14 @@ export const Help = (() => {
         }) },
       { title: 'トレイがいっぱい', text: 'トレイの4マスが埋まると負けです。1手戻すが残っていれば、取り消して続けられます。',
         demo: () => scene(root => {
-          const t = tray([0, 9, 18]), s = spots([27, 5]), btn = h('demo-btn'); btn.innerHTML = `${img(ITEM_ICON.undo)}1手戻す<b>1</b>`;
-          root.append(t.box, h('demo-row', s.row, btn)); const f = finger(root);
+          const t = tray([0, 9, 18]), s = spots([27, 5]), btn = itemBtn(ITEM_ICON.undo, '1手戻す', 1);
+          root.append(t.box, h('demo-row', s.row, btn.el)); const f = finger(root);
           return async w => {
             await w(300); const spot = s.tiles[0].parentElement!;
             await f.tap(s.tiles[0], w); await moveTo(s.tiles[0], emptySlot(t));
             t.box.animate([{ background: '#e0554a' }, { background: '#e6dcc9' }], { duration: 500, iterations: 2 });
             label(root, 'いっぱい！', center(t.box, root).x, center(t.box, root).y - 34, 'demo-label', 1000);
-            await w(1100); await f.tap(btn, w); btn.querySelector('b')!.textContent = '0';
+            await w(1100); await f.tap(btn.el, w); btn.set(0);
             await moveTo(s.tiles[0], spot); await w(1200);
           };
         }) },
