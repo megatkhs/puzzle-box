@@ -225,7 +225,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .tabs { margin: 0 22px 14px; }
  /* 遊び方：シートを画面の下から浮かせ、その下の真ん中に閉じるボタン（親指で押しやすい） */
 #help.sheet { --gap: max(14px, env(safe-area-inset-bottom)); /* ×ボタンの上下の空き。ホームバーのある端末はその分に合わせて上も広げる */
-  transform-origin: 50% 260%; animation: sheet-in .45s cubic-bezier(.2, .8, .3, 1); /* シートのずっと下を軸に回すと弧を描く：右から出てきて、閉じると左へ出ていく */
+  transform-origin: 50% 260%; animation: sheet-in .3s cubic-bezier(.2, .8, .3, 1); /* シートのずっと下を軸に回すと弧を描く：右から出てきて、閉じると左へ出ていく */
   overflow: visible; width: calc(100% - 24px); margin-bottom: calc(var(--gap) * 2 + 40px); border-radius: 22px; padding: 20px 0; }
 #help .page, #help .help-nav { padding: 0 20px; } #help .tabs { margin-left: 20px; margin-right: 20px; } /* 浮かせたシートは上下左右の余白を 20px でそろえる */
 .help-close { position: absolute; left: 50%; bottom: calc(-40px - var(--gap)); translate: -50% 0; border-radius: 50%; box-shadow: 0 2px 8px #0003; }
@@ -344,9 +344,9 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 @keyframes rb-show { to { opacity: 1; } }
 @keyframes result-fade { from { opacity: 0; } }
 @keyframes sheet-in { from { opacity: 0; rotate: 16deg; } 50% { opacity: 1; } }
-#help.leaving { animation: sheet-out .25s ease-in forwards; }
-#help::backdrop { animation: result-fade .3s; }
-#help.leaving::backdrop { animation: fade-out .25s forwards; }
+#help.leaving { animation: sheet-out .18s ease-in forwards; } /* 閉じるほうを短く、さっと消す */
+#help::backdrop { animation: result-fade .25s; }
+#help.leaving::backdrop { animation: fade-out .18s forwards; }
 @keyframes sheet-out { to { opacity: 0; rotate: -16deg; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes result-rise { from { translate: 0 10px; opacity: 0; } }
