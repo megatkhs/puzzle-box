@@ -124,6 +124,7 @@ export const Bang: Game = (() => {
     for (const t of tiles) {
       t.el.style.left = t.x * tw / 2 + (maxZ - t.z) * d + 'px';
       t.el.style.top = t.y * th / 2 + (maxZ - t.z) * d + 'px';
+      t.el.style.setProperty('--depth', String(maxZ - t.z)); // 下の段ほど暗く
     }
   }
   function update() {
