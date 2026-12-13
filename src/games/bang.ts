@@ -12,6 +12,7 @@ type BangTile = Tile & { el: HTMLDivElement; alive: boolean; pop: boolean };
 export const Bang: Game = (() => {
   const el = $('#bangBoard'), trayEl = $('#tray');
   const TRAY = 4;
+  const HINT_UNTIL = 4; // このレベルまでは、取れない牌を暗くして教える
   let tiles: BangTile[] = [], tray: BangTile[] = [], stack: BangTile[] = [];
   let C = 0, R = 0, maxZ = 0, busy = false;
   const aliveTiles = () => tiles.filter(t => t.alive);
@@ -129,6 +130,7 @@ export const Bang: Game = (() => {
       t.el.onclick = () => tap(t);
     }
     el.replaceChildren(...tiles.map(t => t.el));
+    el.classList.toggle('nohint', lv >= HINT_UNTIL + 1); // 取れない牌を暗くするのは Lv4 まで。Lv5 からは自分で見分ける
     update(); layout(); // トレイの枠を描いてから盤面の大きさを測る
   }
   function layout() {

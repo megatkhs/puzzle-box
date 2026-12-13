@@ -118,6 +118,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
   box-shadow: inset 0 0 0 1px #fff8, calc(var(--tw) * .03) calc(var(--tw) * .04) 0 #e6dcc2, calc(var(--tw) * .06) calc(var(--tw) * .09) 0 #2e7a57;
   transition: opacity .2s, transform .15s, filter .2s; }
 .tile.blocked { filter: brightness(.68) saturate(.5); }
+.board.nohint .tile.blocked { filter: none; } /* Lv5〜：取れるかどうかは見た目では教えない */
 .tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); transition: none; } /* 取った牌はトレイへ飛ぶ写しが動くので、盤面のほうはすぐ消す（1手戻すで戻るときはふわっと出る） */
 .tile.no { animation: no .25s; }
 .tile.flat { position: static; }
