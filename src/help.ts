@@ -387,14 +387,25 @@ export const Help = (() => {
   }
   const go = (i: number) => pages.scrollTo({ left: i * pages.clientWidth, behavior: 'smooth' });
   pages.onscroll = () => { const i = Math.round(pages.scrollLeft / pages.clientWidth); if (i !== idx) sync(i); };
-  $('#helpClose').onclick = () => dlg.close(); // どのページからでも閉じられる
-  prev.onclick = () => idx === 0 ? dlg.close() : go(idx - 1);
-  next.onclick = () => idx === count - 1 ? dlg.close() : go(idx + 1);
+  // 閉じるときは左へ弧を描いて出ていく。動き終わってから本当に閉じる
+  const leave = () => {
+    if (dlg.classList.contains('leaving')) return;
+    dlg.classList.add('leaving');
+    const done = (e: AnimationEvent) => {
+      if (e.animationName !== 'sheet-out') return; // 図の中のアニメの終わりも届くので、シート自身の動きだけを待つ
+      dlg.removeEventListener('animationend', done); dlg.classList.remove('leaving'); dlg.close();
+    };
+    dlg.addEventListener('animationend', done);
+  };
+  dlg.oncancel = e => { e.preventDefault(); leave(); }; // Esc や戻る操作でも同じ動きで閉じる
+  $('#helpClose').onclick = leave; // どのページからでも閉じられる
+  prev.onclick = () => idx === 0 ? leave() : go(idx - 1);
+  next.onclick = () => idx === count - 1 ? leave() : go(idx + 1);
   dlg.onclose = () => { ctl?.abort(); seen.save(id, 1); }; // 閉じ方によらず、一度見たら次から自動では出さない
   for (const b of document.querySelectorAll<HTMLElement>('[data-help]')) b.onclick = () => open(b.dataset.help!);
 
   return {
     firstTime(gameId: string) { if (!seen.load(gameId)) open(gameId); },
-    close() { if (dlg.open) dlg.close(); },
+    close() { dlg.classList.remove('leaving'); if (dlg.open) dlg.close(); },
   };
 })();

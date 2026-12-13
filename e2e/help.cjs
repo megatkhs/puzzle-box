@@ -16,7 +16,7 @@ const assert = require('assert');
       if ((await state()).includes('はじめる')) break;
       await p.click('#helpNext'); await p.waitForTimeout(500);
     }
-    await p.click('#helpNext'); await p.waitForTimeout(200);
+    await p.click('#helpNext'); await p.waitForTimeout(450);
     console.log(id, '初回に表示 →', shots.join(' | '), '→ 閉じた:', !(await open()));
     await p.goBack(); await p.waitForTimeout(200);
     await p.click(`[data-go=${id}]`); await p.waitForTimeout(300);
@@ -26,7 +26,7 @@ const assert = require('assert');
     // スワイプ（横スクロール）でもページが進むか
     await p.evaluate(() => { const e = document.querySelector('#helpPages'); e.scrollLeft = e.clientWidth; }); await p.waitForTimeout(300);
     console.log(id, '2回目は出ない・？で再表示・スワイプで2ページ目:', await state());
-    await p.click('#helpPrev'); await p.waitForTimeout(400); await p.click('#helpPrev'); await p.waitForTimeout(200);
+    await p.click('#helpPrev'); await p.waitForTimeout(400); await p.click('#helpPrev'); await p.waitForTimeout(450);
     assert(!(await open())); await p.goBack(); await p.waitForTimeout(200);
   }
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
