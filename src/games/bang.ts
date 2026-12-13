@@ -388,6 +388,7 @@ export const Bang: Game = (() => {
     if (!stack.length || !items.use('undo')) return;
     const t = stack.pop()!;
     tray.splice(tray.indexOf(t), 1); t.alive = true; update();
+    buzz(TAP); // 戻した手ごたえ
   }
   // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に裏返り、表に戻るときに新しい絵柄になっている（位置は変わらない）
   function reshuffle() {
