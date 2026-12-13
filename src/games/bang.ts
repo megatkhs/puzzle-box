@@ -334,11 +334,23 @@ export const Bang: Game = (() => {
     const t = stack.pop()!;
     tray.splice(tray.indexOf(t), 1); t.alive = true; update();
   }
+  // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に裏返り、表に戻るときに新しい絵柄になっている（位置は変わらない）
   function reshuffle() {
     if (busy || !items.use('shuffle')) return;
     const al = aliveTiles(), ks = shuffle(al.map(t => t.k));
-    al.forEach((t, i) => { t.k = ks[i]; setFace(t.el, t.k); });
+    al.forEach((t, i) => { t.k = ks[i]; });
     update();
+    if (calm()) return void al.forEach(t => setFace(t.el, t.k));
+    busy = true;
+    const FLIP = 420, last = Math.max(...al.map(t => t.x + t.y)) || 1;
+    for (const t of al) {
+      const delay = (t.x + t.y) / last * 380; // 左上から右下へ波のように
+      const flip = [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)', offset: .25 }, { transform: 'scaleX(1)', offset: .5 }, { transform: 'scaleX(0)', offset: .75 }, { transform: 'scaleX(1)' }];
+      t.el.animate(flip, { duration: FLIP, delay, easing: 'ease-in-out' });
+      setTimeout(() => t.el.classList.add('back'), delay + FLIP * .25); // 半分回ったところで裏（緑の背）
+      setTimeout(() => { t.el.classList.remove('back'); setFace(t.el, t.k); }, delay + FLIP * .75); // もう半分で表に戻り、新しい絵柄
+    }
+    setTimeout(() => { busy = false; }, 380 + FLIP);
   }
 
   $('#bangUndo').onclick = undo;

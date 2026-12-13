@@ -21,7 +21,7 @@ const assert = require('assert');
   await p.click('[data-go=bang]');
   assert.strictEqual(await count('bangUndo'), '3'); assert.strictEqual(await count('bangShuffle'), '3');
   assert.strictEqual(await chip('bang'), null); // 0連勝 → 次は1連勝目なのでごほうびなし
-  for (let i = 0; i < 3; i++) await p.click('#bangShuffle');
+  for (let i = 0; i < 3; i++) { await p.click('#bangShuffle'); await p.waitForTimeout(900); } // 裏返っている間は押しても数えない
   assert.strictEqual(await count('bangShuffle'), '0'); assert(await p.isDisabled('#bangShuffle'));
   await freeTile(); await p.click('#bangUndo'); assert.strictEqual(await count('bangUndo'), '2');
   await p.click('#bangUndo'); assert.strictEqual(await count('bangUndo'), '2'); // 戻す手がなければ減らない

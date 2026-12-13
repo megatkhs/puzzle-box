@@ -132,6 +132,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
 .tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); transition: none; } /* 取った牌はトレイへ飛ぶ写しが動くので、盤面のほうはすぐ消す（1手戻すで戻るときはふわっと出る） */
 .tile.no { animation: no .25s; }
 .tile.flat { position: static; }
+.tile.back { background: linear-gradient(160deg, #3f9a6e, #2e7a57); border-color: #2a6b4c; } /* シャッフルで裏返ったときの背（緑） */
 .tile.ghost { position: fixed; z-index: 60; pointer-events: none; } /* BANG の演出用の写し（操作には関係しない） */
 @keyframes no { 25% { translate: -3px; } 75% { translate: 3px; } }
 /* そろったときの BANG! と火花（位置は bang.ts が画面座標で置く） */
