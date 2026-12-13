@@ -28,7 +28,7 @@ export const Bang: Game = (() => {
   const loot = { chest: 0, key: 0, ...treasures.load<{ chest: number; key: number }>('bang') };
   const lootEl = $('#bangTreasure');
   function showLoot(got?: 'chest' | 'key') {
-    lootEl.innerHTML = `<span class="${loot.chest ? '' : 'none'}"><img src="${faceUrl(CHEST)}" alt="宝箱"><b>×${loot.chest}</b></span><span class="${loot.key ? '' : 'none'}"><img src="${faceUrl(KEY)}" alt="鍵"><b>×${loot.key}</b></span>`;
+    lootEl.innerHTML = `<span class="${loot.chest ? '' : 'none'}"><img src="${faceUrl(CHEST)}" alt="宝箱"><b>${loot.chest}</b></span><span class="${loot.key ? '' : 'none'}"><img src="${faceUrl(KEY)}" alt="鍵"><b>${loot.key}</b></span>`;
     if (got && !calm()) lootEl.children[got === 'chest' ? 0 : 1].animate([{ scale: 1.8 }, { scale: 1 }], { duration: 450, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
   }
   showLoot();
