@@ -18,12 +18,13 @@ export const Bang: Game = (() => {
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 演出の長さ（ms）。牌がトレイへ飛ぶ・そろった2枚がぶつかる
   const FLY = 230, HIT = 300;
+  const BADGE_W = 72; // トレイの右横の得点・コンボ欄の幅（style.css と合わせる）
   let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
   // コンボ：そろえるたびに +1、取れない牌をタップしたら 0。盤面ごとに 0 から
   let combo = 0;
   // 得点：そろえるたびに 100 × その時のコンボ数。つなぐほど伸びる。盤面ごとに 0 から
   // 記録はクリアしたときだけ。全体の最高と、その日の最高（日付が変わったら数え直す）
-  let score = 0;
+  let score = 0, flying = 0; // flying：BANG から得点へ飛んでいる途中の点（着くまで表示に足さない）
   const POINT = 100;
   const records = kv('puzzle-box:best:');
   const today = () => new Date().toLocaleDateString('sv'); // 端末の日付で YYYY-MM-DD
@@ -125,7 +126,7 @@ export const Bang: Game = (() => {
   function layout() {
     if (!tiles.length) return;
     const { w, h } = innerSize(el.parentElement!);
-    const sw = Math.min((w - 16 - 3 * (TRAY - 1)) / TRAY, 54); // トレイの内側の余白 16 とすき間 3px を除いて割る
+    const sw = Math.min((w - 16 - 3 * (TRAY - 1) - (BADGE_W + 8) * 2) / TRAY, 54); // トレイは中央なので、右横の得点欄の分を左右とも空けて、内側の余白 16・すき間 3px も除いて割る
     trayEl.style.cssText = `--tw:${sw}px;--th:${sw * 1.25}px`;
     const tw = Math.min(w / (C + maxZ * .1 + .2), h / (R * 1.25 + maxZ * .1 + .2)), th = tw * 1.25, d = tw * .1;
     el.style.cssText = `--tw:${tw}px;--th:${th}px;width:${C * tw + maxZ * d + tw * .1}px;height:${R * th + maxZ * d + tw * .1}px`;
@@ -147,10 +148,10 @@ export const Bang: Game = (() => {
       return slot;
     }));
     $('#bangInfo').textContent = `残り ${al.length + tray.length} 枚`;
-    // 盤面の右上に今のコンボを大きく（常に出す）。増えたらポンと弾む
+    // トレイの右横に今のコンボと得点（常に出す）。コンボが増えたらポンと弾む
     const cb = $('#bangCombo'), was = cb.dataset.n;
     cb.dataset.n = String(combo);
-    cb.innerHTML = `<b>${combo}</b><small>COMBO</small><span class="score">${pts(score)}</span>`;
+    cb.innerHTML = `<b>${combo}</b><small>COMBO</small><span class="score">${pts(score - flying)}</span>`;
     if (was !== undefined && Number(was) < combo && !calm()) cb.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
     // 満杯の案内を待っている間（busy）は保存しない
     if (!busy) store.save('bang', {
@@ -228,8 +229,8 @@ export const Bang: Game = (() => {
     stack = stack.filter(x => !same.includes(x));
     combo++;
     score += POINT * combo;
+    if (!calm()) flying += POINT * combo; // BANG の「+300」が得点に吸い込まれたときに足す
     update(); fly(from); // 残ったトレイの牌は詰める
-    gainFx(POINT * combo);
     if (ghosts.length) flyEl(ghosts[same.indexOf(t)], from.get(t)!, true);
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
     const n = combo, gotChest = t.k === CHEST, gotKey = t.k === KEY;
@@ -271,19 +272,29 @@ export const Bang: Game = (() => {
       { transform: 'none' },
     ], { duration: FLY, easing: 'ease-out' });
   }
-  // 右上の得点の下から「+300」が浮かんで消える
-  function gainFx(n: number) {
-    if (calm()) return;
-    const e = div('gain'); e.textContent = `+${pts(n)}`;
-    $('#bangCombo').append(e);
-    e.animate([{ translate: '0 10px', opacity: 0 }, { translate: '0 0', opacity: 1, offset: .2 }, { translate: '0 0', opacity: 1, offset: .7 }, { translate: '0 -4px', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => e.remove();
+  // BANG の下に「+300」を出し、少し止まってから得点へ飛んで吸い込まれる。着いたら得点に足して弾ませる
+  function points(n: number, x: number, y: number) {
+    const e = div('pts'); e.textContent = `+${pts(n)}`;
+    e.style.cssText = `left:${x}px;top:${y}px`;
+    document.body.append(e);
+    const to = $('#bangCombo .score').getBoundingClientRect(), dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
+    e.animate([
+      { scale: 0, opacity: 0 }, { scale: 1.15, opacity: 1, offset: .12 }, { scale: 1, translate: '0 0', offset: .5 },
+      { scale: .5, translate: `${dx}px ${dy}px`, opacity: .9 },
+    ], { duration: 1000, easing: 'ease-in' }).onfinish = () => {
+      e.remove();
+      flying -= n;
+      const s = $('#bangCombo .score');
+      s.textContent = pts(score - flying);
+      s.animate([{ scale: 1.5, color: 'var(--accent)' }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+    };
   }
   // そろった牌が寄ってぶつかり、BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
   function bang(els: HTMLElement[], n: number, gift: string) {
     if (calm() || !els.length) return;
     const rs = els.map(e => e.getBoundingClientRect());
-    // トレイの少し上でぶつける（トレイにはもう次の牌が入ってくるので、重ならないように）
-    const up = rs[0].height * .9;
+    // トレイの少し下（盤面の側）でぶつける（トレイにはもう次の牌が入ってくるので、重ならないように）
+    const up = -rs[0].height * 1.3;
     const x = rs.reduce((n, r) => n + r.left + r.width / 2, 0) / rs.length, y = rs[0].top + rs[0].height / 2 - up;
     els.forEach((e, i) => e.animate([
       { transform: 'none' },
@@ -297,6 +308,7 @@ export const Bang: Game = (() => {
       + range(sparks).map(i => `<i style="--a:${i * 360 / sparks}deg"></i>`).join('');
     document.body.append(fx);
     setTimeout(() => fx.remove(), gift ? 1600 : 1000);
+    points(POINT * n, x, y + (n >= 2 ? 40 : 18)); // 「N COMBO」の下
   }
   function undo() {
     if (busy) return;

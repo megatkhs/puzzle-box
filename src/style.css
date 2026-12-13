@@ -23,11 +23,16 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 #bang .reward { position: static; transform: none; }
 #bang .chips > * { max-width: 100%; white-space: normal; text-align: center; } /* 狭い画面では折り返す */
 /* 盤面の右上のコンボ。色は付けず、大きさで目立たせる */
-.combo-badge { position: absolute; top: 2px; right: 0; /* 右端は設定ボタンとそろえる */ z-index: 5000; display: flex; flex-direction: column; align-items: center; line-height: 1; pointer-events: none; color: var(--ink); }
+/* 上の段：トレイと、その右横のコンボ・得点（幅は bang.ts の BADGE_W と合わせる） */
+.trayrow { position: relative; display: flex; justify-content: center; align-items: center; min-height: 80px; margin-bottom: 8px; } /* 小さい画面でトレイが低くなっても、右横のコンボ・得点が上にはみ出さない高さ */ /* トレイはマスの分だけの幅で中央に */
+.trayrow #tray { margin-top: 0; }
+.combo-badge { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 72px; display: flex; flex-direction: column; align-items: center; line-height: 1; pointer-events: none; color: var(--ink); }
 .combo-badge b { font-size: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
 .combo-badge .score { margin-top: 6px; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.combo-badge .gain { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px; font-size: 13px; font-weight: 900; color: var(--accent); white-space: nowrap; }
+/* BANG の下に出て、得点へ飛んでいく「+300」 */
+.pts { position: fixed; z-index: 55; transform: translateX(-50%); /* 動きは translate・scale で別に付けるので、中央寄せは transform で */ pointer-events: none; font-size: 22px; font-weight: 900; color: var(--accent); white-space: nowrap;
+  text-shadow: 0 2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 -2px 0 #fff; }
 /* クリアの得点の札。ベストを更新したら右上にシールが貼られる */
 .score-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 26px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #0002; color: var(--ink);
   animation: result-rise .4s calc(.5s + var(--n) * .13s + var(--i) * .15s) both; }
