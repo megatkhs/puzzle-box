@@ -238,7 +238,7 @@ export const Bang: Game = (() => {
     score += got;
     if (!calm()) pending += got; // 「+300」が右上に届いてから数え上げる（それまでは前の得点のまま）
     update(); fly(from); // 残ったトレイの牌は詰める
-    const hit = ghosts.length ? crash(ghosts[0], ghosts[1], from.get(t)!) : '';
+    const hit = ghosts.length ? crash(ghosts[0], ghosts[1], from.get(t)!) : ['', ''];
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
     const n = combo, gotChest = t.k === CHEST, gotKey = t.k === KEY;
     const gift = [gotChest ? '🎉 宝箱ゲット！' : '', gotKey ? '🗝️ 鍵ゲット！' : ''].filter(Boolean).join(' ');
@@ -334,30 +334,38 @@ export const Bang: Game = (() => {
     };
     counting = requestAnimationFrame(step);
   }
-  // 取った牌（picked）が、トレイにある同じ牌（target）めがけて飛んでぶつかる。ぶつかった位置（picked の transform）を返す
-  function crash(target: HTMLElement, picked: HTMLElement, a: DOMRect) {
+  // 取った牌（picked）が、トレイにある同じ牌（target）めがけて飛ぶ。target もトレイのすぐ下へ飛び出して迎え撃ち、そこでぶつかる
+  // （トレイの中でぶつけると、詰めてくる右の牌や次に取った牌と重なるため）。ぶつかった位置の transform を [target, picked] で返す
+  function crash(target: HTMLElement, picked: HTMLElement, a: DOMRect): [string, string] {
     const r = target.getBoundingClientRect();
     picked.style.left = r.left + 'px'; picked.style.top = r.top + 'px'; // target と同じ位置から、ずらして描く
-    const dx = a.left + a.width / 2 - r.left - r.width / 2, dy = a.top + a.height / 2 - r.top - r.height / 2, len = Math.hypot(dx, dy) || 1;
-    // 飛んできた向きの側で、target の縁にちょうど触れる位置
-    const hx = dx / len * r.width * .8, hy = dy / len * r.height * .8, hit = `translate(${hx}px, ${hy}px)`;
-    const lift = Math.min(60, Math.abs(dy) * .4);
+    const dx = a.left + a.width / 2 - r.left - r.width / 2, dy = a.top + a.height / 2 - r.top - r.height / 2;
+    // 迎え撃つ位置：トレイのすぐ下、少しだけ取った牌の側へ
+    const mx = Math.max(-r.width, Math.min(r.width, dx * .2)), my = r.height * 1.1;
+    const vx = dx - mx, vy = dy - my, len = Math.hypot(vx, vy) || 1;
+    const hx = mx + vx / len * r.width * .8, hy = my + vy / len * r.height * .8; // 飛んできた向きの側で、迎えた牌の縁にちょうど触れる位置
+    const hitT = `translate(${mx}px, ${my}px)`, hitP = `translate(${hx}px, ${hy}px)`;
+    target.animate([{ transform: 'none' }, { transform: 'none', offset: .3 }, { transform: hitT }], { duration: FLY, easing: 'ease-in', fill: 'forwards' });
+    const lift = Math.min(60, Math.abs(dy - hy) * .4);
     picked.animate([
       { transform: `translate(${dx}px, ${dy}px) scale(${a.width / r.width})` },
       { transform: `translate(${(dx + hx) / 2}px, ${(dy + hy) / 2 - lift}px) scale(1.1)`, offset: .55 },
-      { transform: hit },
+      { transform: hitP },
     ], { duration: FLY, easing: 'ease-in', fill: 'forwards' });
-    return hit;
+    return [hitT, hitP];
   }
   // ぶつかった2枚がはじけ飛び、その場で BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
-  function bang(els: HTMLElement[], hit: string, n: number, gift: string, got: number, bonus: string) {
+  function bang(els: HTMLElement[], hit: string[], n: number, gift: string, got: number, bonus: string) {
     if (calm() || !els.length) return;
     const [ra, rb] = els.map(e => e.getBoundingClientRect());
     const ax = ra.left + ra.width / 2, ay = ra.top + ra.height / 2, bx = rb.left + rb.width / 2, by = rb.top + rb.height / 2;
-    const x = (ax + bx) / 2, y = (ay + by) / 2, len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len, d = ra.width * 1.6;
-    // ぶつかった向きと逆に、回りながら飛んで消える（トレイの牌は奥へ、取った牌は来た方へ）
-    els[0].animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${-ux * d}px, ${-uy * d - d * .4}px) rotate(${-40 - n * 4}deg) scale(.6)`, opacity: 0 }], { duration: HIT + 100, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
-    els[1].animate([{ transform: hit, opacity: 1 }, { transform: `${hit} translate(${ux * d}px, ${uy * d - d * .4}px) rotate(${40 + n * 4}deg) scale(.6)`, opacity: 0 }], { duration: HIT + 100, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
+    const x = (ax + bx) / 2, y = (ay + by) / 2, ux = bx - ax, d = ra.width * 1.6;
+    // 左右に分かれて、回りながら飛び散って消える。取った牌は来た側へ、トレイの牌は反対側へ。上のトレイには戻らないよう、少し下へ落ちる
+    const side = ux < 0 ? -1 : 1;
+    els.forEach((e, i) => {
+      const k = (i ? 1 : -1) * side;
+      e.animate([{ transform: hit[i], opacity: 1 }, { transform: `${hit[i]} translate(${k * d}px, ${d * .5}px) rotate(${k * (40 + n * 4)}deg) scale(.6)`, opacity: 0 }], { duration: HIT + 100, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
+    });
     const fx = div('bang-fx'), c = Math.min(n, 10), sparks = 10 + c * 2;
     fx.classList.add(n >= 10 ? 'c10' : n >= 6 ? 'c6' : n >= 3 ? 'c3' : 'c1');
     fx.style.cssText = `left:${x}px;top:${y}px;--c:${c}`;
