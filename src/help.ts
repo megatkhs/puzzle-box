@@ -153,27 +153,36 @@ export const Help = (() => {
     return { row: h('demo-row', ...ts.map(t => h('spot', t))), tiles: ts };
   };
   const emptySlot = (t: ReturnType<typeof tray>) => t.slots.find(s => !s.firstChild)!;
-  // そろった2枚が寄ってぶつかり、BANG! が出る
+  // ゲームと同じ：取ったパイ（b、盤面のまま）がトレイのパイ（a）めがけて飛び、a もトレイのすぐ下へ飛び出して迎え撃つ。
+  // ぶつかったら左右にはじけ飛び、その場に BANG! が出る
   async function bang(root: HTMLElement, a: HTMLElement, b: HTMLElement) {
-    const ca = center(a, root), cb = center(b, root), x = (ca.x + cb.x) / 2, y = ca.y + 4;
-    a.animate([{ transform: 'none' }, { transform: `translateX(${x - ca.x}px) scale(1.4)`, opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
-    await b.animate([{ transform: 'none' }, { transform: `translateX(${x - cb.x}px) scale(1.4)`, opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished;
-    a.remove(); b.remove();
+    const ca = center(a, root), cb = center(b, root), r = a.getBoundingClientRect(), d = r.width * 1.6;
+    const mx = ca.x + Math.max(-r.width, Math.min(r.width, (cb.x - ca.x) * .2)), my = ca.y + r.height * 1.1; // 迎え撃つ位置
+    const len = Math.hypot(cb.x - mx, cb.y - my) || 1, hx = mx + (cb.x - mx) / len * r.width * .8, hy = my + (cb.y - my) / len * r.height * .8;
+    const ta = `translate(${mx - ca.x}px, ${my - ca.y}px)`, tb = `translate(${hx - cb.x}px, ${hy - cb.y}px)`;
+    b.style.cssText += ';position:relative;z-index:5';
+    a.animate([{ transform: 'none' }, { transform: 'none', offset: .3 }, { transform: ta }], { duration: 230, easing: 'ease-in', fill: 'forwards' });
+    await b.animate([{ transform: 'none' }, { transform: tb }], { duration: 230, easing: 'ease-in', fill: 'forwards' }).finished;
+    const side = cb.x < ca.x ? -1 : 1, x = (mx + hx) / 2, y = (my + hy) / 2;
     label(root, 'BANG!', x, y, 'demo-bang');
+    const fly = (e: HTMLElement, t: string, k: number) => e.animate([{ transform: t, opacity: 1 }, { transform: `${t} translate(${k * d}px, ${d * .5}px) rotate(${k * 40}deg) scale(.6)`, opacity: 0 }],
+      { duration: 330, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' }).finished;
+    await Promise.all([fly(a, ta, -side), fly(b, tb, side)]);
+    a.remove(); b.remove();
     return { x, y };
   }
   // コンボ（トレイの右）と得点（トレイの上）。点は BANG の場所から飛んできて、着いたら足す
   function scoreBox() {
     const e = h('demo-score'), line = h('demo-scoreline'); let combo = 0, score = 0;
-    const draw = () => { e.innerHTML = `<b>${combo}</b><small>COMBO</small>`; line.textContent = score.toLocaleString('ja-JP'); };
+    const draw = () => { e.innerHTML = `<b>${combo}</b><small>${[...'COMBO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</small>`; e.classList.toggle('chain', combo >= 2); line.textContent = score.toLocaleString('ja-JP'); };
     draw();
     return {
       el: e, line,
       async add(root: HTMLElement, n: number, at: { x: number; y: number }, bonus = '') {
         combo++; draw();
-        const p = label(root, (bonus ? `<small>${bonus}</small>` : '') + `+${n}`, at.x, at.y + 30, 'demo-pts', 1100);
+        const p = label(root, (bonus ? `<small>${bonus}</small>` : '') + `+${n}`, at.x, at.y, 'demo-pts', 1100), below = bonus ? 32 : 24;
         const to = center(line, root);
-        p.animate([{ translate: '0 0' }, { translate: '0 0', offset: .5 }, { translate: `${to.x - at.x}px ${to.y - at.y - 30}px` }], { duration: 1100, easing: 'ease-in', composite: 'add' });
+        p.animate([{ translate: '0 0' }, { translate: `0 ${below}px`, offset: .15 }, { translate: `0 ${below}px`, offset: .5 }, { translate: `${to.x - at.x}px ${to.y - at.y}px` }], { duration: 1100, easing: 'ease-in', composite: 'add' });
         await new Promise(r => setTimeout(r, 1050));
         score += n; draw(); line.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 300 });
       },
@@ -284,7 +293,7 @@ export const Help = (() => {
           const t = tray(), s = spots([33, 4, 33]); root.append(t.box, s.row); const f = finger(root);
           return async w => {
             await w(300); await f.tap(s.tiles[0], w); await moveTo(s.tiles[0], emptySlot(t));
-            await w(200); await f.tap(s.tiles[2], w); await moveTo(s.tiles[2], emptySlot(t));
+            await w(200); await f.tap(s.tiles[2], w);
             await w(100); await bang(root, s.tiles[0], s.tiles[2]); await w(1000);
           };
         }) },
@@ -323,7 +332,7 @@ export const Help = (() => {
           return async w => {
             for (let i = 0; i < 6; i += 2) {
               await w(150); await f.tap(s.tiles[i], w); await moveTo(s.tiles[i], emptySlot(t), 250);
-              await f.tap(s.tiles[i + 1], w); await moveTo(s.tiles[i + 1], emptySlot(t), 250);
+              await f.tap(s.tiles[i + 1], w);
               const at = await bang(root, s.tiles[i], s.tiles[i + 1]);
               void sc.add(root, 100 * (i / 2 + 1), at);
             }
@@ -345,7 +354,7 @@ export const Help = (() => {
           return async w => {
             let p = part([]);
             await w(300); await p.f.tap(p.s.tiles[0], w); await moveTo(p.s.tiles[0], emptySlot(p.t), 250);
-            await p.f.tap(p.s.tiles[1], w); await moveTo(p.s.tiles[1], emptySlot(p.t), 250);
+            await p.f.tap(p.s.tiles[1], w);
             await p.sc.add(root, 150, await bang(root, p.s.tiles[0], p.s.tiles[1]), 'トレイすっきり');
             await w(1000);
             // ピンチ：トレイの東は盤面になく、筒をどけても出てくるのは萬。2手ではそろわない
@@ -353,7 +362,7 @@ export const Help = (() => {
             await w(300); label(root, 'ピンチ！', center(p.t.box, root).x, center(p.t.box, root).y - 34, 'demo-label', 1200); await w(1000);
             await p.f.tap(p.top, w); await moveTo(p.top, emptySlot(p.t), 250); p.under.classList.remove('blocked'); p.under2.classList.remove('blocked');
             await p.f.tap(p.under, w); await moveTo(p.under, emptySlot(p.t), 250);
-            await p.f.tap(p.s.tiles[0], w); await moveTo(p.s.tiles[0], emptySlot(p.t), 250);
+            await p.f.tap(p.s.tiles[0], w);
             await p.sc.add(root, 200, await bang(root, p.under, p.s.tiles[0]), 'ピンチを回避！');
             await w(1000);
           };
@@ -368,7 +377,7 @@ export const Help = (() => {
           return async w => {
             for (const [i, pill] of [[0, chest], [2, key]] as const) {
               await w(150); await f.tap(s.tiles[i], w); await moveTo(s.tiles[i], emptySlot(t), 250);
-              await f.tap(s.tiles[i + 1], w); await moveTo(s.tiles[i + 1], emptySlot(t), 250);
+              await f.tap(s.tiles[i + 1], w);
               await bang(root, s.tiles[i], s.tiles[i + 1]); await got(pill, '1');
             }
             await w(400); void got(chest, '0'); void got(key, '0');

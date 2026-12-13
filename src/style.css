@@ -64,7 +64,7 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 @keyframes combo-wave-rest { 0%, 36%, 100% { translate: 0 0; rotate: 0deg; } 12% { translate: 0 -1.5px; rotate: 2.5deg; } 24% { translate: 0 .8px; rotate: -2.5deg; } }
 @keyframes combo-wave-short { 0%, 66%, 100% { translate: 0 0; rotate: 0deg; } 22% { translate: 0 -1.5px; rotate: 2.5deg; } 44% { translate: 0 .8px; rotate: -2.5deg; } }
 @keyframes combo-wave { 0%, 100% { translate: 0 .8px; rotate: -2.5deg; } 50% { translate: 0 -1.5px; rotate: 2.5deg; } }
-@media (prefers-reduced-motion: reduce) { .combo-badge .aura::before, .combo-badge small span { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .combo-badge .aura::before, .combo-badge small span, .demo-score small span { animation: none !important; } }
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
 /* トレイの上の得点。「+N」が届いて弾む（scale）ので、真ん中を軸に */
 .scoreline { align-self: center; margin: 2px 0 4px; font-size: 24px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -246,7 +246,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo-stack .tile:nth-child(3) { left: calc(var(--tw) / 2); top: 0; } /* 3枚目が上の段（取ったあとに残りの1枚が上へ動かないよう、last-child にしない） */
 .finger { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; z-index: 10; pointer-events: none;
   background: #ffffffb0; box-shadow: 0 0 0 2px #3b3346a0, 0 3px 8px #0003; opacity: 0; } /* 出し入れは help.ts の finger が動かす */
-.demo-bang, .demo-label, .demo-pts { position: absolute; z-index: 9; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; font-weight: 900; text-align: center;
+.demo-bang, .demo-label, .demo-pts { position: absolute; z-index: 9; transform: translate(-50%, -50%); transform-origin: 0 0; /* 拡大の軸を見た目の真ん中に */ white-space: nowrap; pointer-events: none; font-weight: 900; text-align: center;
   -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }
 .demo-bang { font-size: 26px; font-style: italic; color: var(--accent); }
 .demo-label { font-size: 15px; color: #e0554a; }
@@ -255,6 +255,8 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo-score { width: 64px; display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--ink); }
 .demo-score b { font-size: 28px; font-weight: 900; }
 .demo-score small { font-size: 9px; font-weight: 900; opacity: .7; letter-spacing: .06em; }
+.demo-score small span { display: inline-block; }
+.demo-score.chain small span { animation: combo-wave-rest 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .07s); }
 .demo-scoreline { margin-bottom: -6px; font-size: 18px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
 .demo-pills { display: flex; flex-direction: column; gap: 5px; }
 .demo-pill { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; font-weight: 800; }
