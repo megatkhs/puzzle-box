@@ -1,7 +1,7 @@
 import CHEST_SVG from '../assets/tiles/Chest.svg?raw';
 import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, KEY, CHEST, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { faceUrl, giftEl, ITEM_ICON, praise, result, goHome, confirmNew, $, div, popup, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+import { faceUrl, giftEl, ITEM_ICON, praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // 宝箱の絵（開封の演出では、ふた（.lid）だけを動かす）
 const CHEST_BIG = CHEST_SVG.replace('<svg ', '<svg class="chest-big" aria-hidden="true" ');
@@ -14,6 +14,7 @@ export const Bang: Game = (() => {
   const HINT_UNTIL = 4; // このレベルまでは、取れない牌を暗くして教える
   let tiles: BangTile[] = [], tray: BangTile[] = [], stack: BangTile[] = [];
   let C = 0, R = 0, maxZ = 0, busy = false;
+  const screen = $('#bang');
   const aliveTiles = () => tiles.filter(t => t.alive);
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 演出の長さ（ms）。牌がトレイへ飛ぶ・そろった2枚がぶつかる
@@ -150,6 +151,7 @@ export const Bang: Game = (() => {
       if (t) { const e = tileEl(t.k); e.classList.add('flat'); slot.append(e); trayEls.set(t, e); }
       return slot;
     }));
+    if (tray.length < TRAY) screen.classList.remove('full'); // 1手戻すで空きができたら、ふだんの画面に戻る
     $('#bangInfo').textContent = `残り ${al.length + tray.length} 枚`;
     // トレイの右横に今のコンボと得点（常に出す）。コンボが増えたらポンと弾む
     const cb = $('#bangCombo'), was = cb.dataset.n;
@@ -180,12 +182,8 @@ export const Bang: Game = (() => {
     else if (tray.length >= TRAY) {
       buzz('error');
       const n = items.count('undo');
-      if (n > 0) {
-        // 1手戻すは、画面下のアイテムと同じアイコンと残り数を添える
-        const label = document.createDocumentFragment(), ico = Object.assign(document.createElement('img'), { className: 'ico', src: ITEM_ICON.undo, alt: '' });
-        label.append(ico, '1手戻す', Object.assign(document.createElement('span'), { className: 'count', textContent: String(n) }));
-        popup('トレイがいっぱい…', [['あきらめる', defeat], [label, undo, 'primary item-btn']]);
-      }
+      // 1手戻すが残っていれば、案内は出さずに画面をそのまま使う：盤面は暗くして押せず、画面下の「1手戻す」だけが光る。「新しい盤面」は「あきらめる」に変わる
+      if (n > 0) screen.classList.add('full');
       else defeat();
     }
   }
@@ -345,6 +343,6 @@ export const Bang: Game = (() => {
 
   $('#bangUndo').onclick = undo;
   $('#bangShuffle').onclick = reshuffle;
-  $('#bangNew').onclick = () => confirmNew('bang', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
+  $('#bangNew').onclick = () => screen.classList.contains('full') ? defeat() : confirmNew('bang', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
   return { start, resume, layout };
 })();

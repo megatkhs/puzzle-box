@@ -36,7 +36,7 @@ const assert = require('assert');
   // 雀牌BANG：トレイ満杯→1手戻す でも途切れない
   await reopen(); await p.click('[data-go=bang]');
   await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.dataset.k === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.dataset.k) < 1); /* そろって消えない絵柄だけ入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
-  console.log('bang 満杯:', await dlg()); await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true'); // 1手戻す
+  await p.waitForSelector('#bang.full'); assert.strictEqual(await dlg(), null); await p.click('#bangUndo'); // 案内は出さず、画面下の1手戻すを押す
   const bang = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:streak:bang')));
   assert.strictEqual(bang.playing, true); console.log('bang 満杯→1手戻す: 記録', JSON.stringify(bang), '（途切れていない）');
 

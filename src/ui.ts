@@ -12,13 +12,13 @@ export function $<T extends HTMLElement = HTMLElement>(s: string): T {
 }
 export const div = (cls: string) => Object.assign(document.createElement('div'), { className: cls });
 
-export type Btn = [label: string | Node, fn?: () => void, cls?: string]; // label は文字のほか、アイコン付きの中身も渡せる
+export type Btn = [label: string, fn?: () => void, cls?: string];
 export function popup(msg: string, btns: Btn[]) {
   const dlg = $<HTMLDialogElement>('#dlg');
   $('#dlgMsg').textContent = msg;
   $('#dlgBtns').replaceChildren(...btns.map(([label, fn, cls]) => {
     const b = document.createElement('button');
-    b.replaceChildren(label); if (cls) b.className = cls;
+    b.textContent = label; if (cls) b.className = cls;
     b.onclick = () => { dlg.close(); fn?.(); };
     return b;
   }));
@@ -72,7 +72,7 @@ export function result(win: boolean, title: string, lines: (string | HTMLElement
   );
   $('#resultBtns').replaceChildren(...btns.map(([label, fn, cls]) => {
     const b = document.createElement('button');
-    b.replaceChildren(label); if (cls) b.className = cls;
+    b.textContent = label; if (cls) b.className = cls;
     b.onclick = () => { hideResult(); fn?.(); };
     return b;
   }));

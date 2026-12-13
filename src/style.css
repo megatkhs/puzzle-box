@@ -165,9 +165,18 @@ dialog::backdrop { background: #0005; }
 dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
 #dlgMsg { white-space: pre-line; } /* 2行目にごほうびや注意を出す */
 #dlgBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-.item-btn { display: inline-flex; align-items: center; gap: 6px; } /* アイコン・名前・残り数を横に並べたボタン */
-.item-btn .ico { width: 22px; height: 22px; }
-.item-btn .count { margin: 0; background: #fff; color: var(--accent); font-weight: 900; }
+/* 雀牌BANG：トレイが満杯（1手戻すが残っているとき）。盤面は暗くして押せず、画面下の「1手戻す」だけが光る。「新しい盤面」は「あきらめる」になる */
+.if-full, #bang.full .if-play { display: none; }
+#bang.full .if-full { display: inline; }
+.full-msg { display: none; position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 5; padding: 6px 16px; border-radius: 999px;
+  background: #e0554a; color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 0 #a8372e; }
+#bang.full .full-msg { display: block; animation: result-fade .25s; }
+#bang .board, #bang .treasure, #bang .chips { transition: filter .25s, opacity .25s; }
+#bang.full .board, #bang.full .treasure, #bang.full .chips { filter: brightness(.55) saturate(.4); pointer-events: none; }
+#bang.full #tray { box-shadow: 0 0 0 3px #e0554a; }
+#bang.full #bangShuffle { opacity: .35; pointer-events: none; }
+#bang.full #bangUndo { animation: beckon 1.2s ease-in-out infinite; } /* 押せるのはここ、と光の輪で知らせる */
+@keyframes beckon { 50% { box-shadow: 0 2px 0 #d8cfbf, 0 0 0 7px #e07a5f66; } }
 
 /* 遊び方（下からせり上がるシート。ページは横スワイプ） */
 /* 戻る・？・⚙ などのアイコンボタンはすべて 40×40 の正方形にそろえる */

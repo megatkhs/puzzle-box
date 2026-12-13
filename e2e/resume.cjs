@@ -30,8 +30,13 @@ const assert = require('assert');
   assert.strictEqual(await bangSnap(), t1); console.log('bang: トレイ', t1.split('#')[1], 'で再開 OK');
   await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.dataset.k === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.dataset.k) < 1); /* そろって消えない絵柄だけ入れる */ if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
   await reopen(); await p.click('[data-go=bang]');
-  console.log('bang: 満杯で閉じて再開 →', await p.evaluate(() => document.querySelector('#dlg').open && document.querySelector('#dlgMsg').textContent));
-  await p.click('#dlgBtns button:nth-child(1)');
+  await p.waitForSelector('#bang.full'); console.log('bang: 満杯で閉じて再開 → 満杯の画面（1手戻すだけ押せる）');
+  await p.click('#bangUndo'); assert(!(await p.evaluate(() => document.querySelector('#bang').classList.contains('full'))));
+  // もう一度満杯にして「あきらめる」（満杯の間の「新しい盤面」）→ 確認なしで敗退
+  await p.evaluate(async () => { for (let k = 0; k < 40 && document.querySelectorAll('#tray .tile').length < 4; k++) { const n = k => [...document.querySelectorAll('#tray .tile')].filter(e => e.dataset.k === k).length; const e = [...document.querySelectorAll('#bangBoard .tile:not(.gone):not(.blocked)')].find(e => n(e.dataset.k) < 1); if (!e) break; e.click(); await new Promise(r => setTimeout(r, 30)); } });
+  await p.waitForSelector('#bang.full'); assert.strictEqual(await p.textContent('#bangNew'), '新しい盤面あきらめる'); await p.click('#bangNew');
+  await p.waitForSelector('#result:not([hidden])'); assert.match(await p.textContent('#result'), /トレイがいっぱい/); console.log('bang: あきらめる → 敗退');
+  await p.click('#resultBtns button.primary'); assert(!(await p.evaluate(() => document.querySelector('#bang').classList.contains('full'))));
   console.log('bang: 1手戻す後トレイ', await p.locator('#tray .tile').count());
 
   // ねこ探しをクリア → 保存が消え、バッジも消える
