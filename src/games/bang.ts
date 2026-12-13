@@ -360,7 +360,7 @@ export const Bang: Game = (() => {
     const fx = div('bang-fx'), c = Math.min(n, 10), sparks = 10 + c * 2;
     fx.classList.add(n >= 10 ? 'c10' : n >= 6 ? 'c6' : n >= 3 ? 'c3' : 'c1');
     fx.style.cssText = `left:${x}px;top:${y}px;--c:${c}`;
-    fx.innerHTML = '<b>BANG!</b>' + (n >= 2 ? `<span class="combo">${n} COMBO</span>` : '') + (gift ? `<span class="gift">${gift}</span>` : '')
+    fx.innerHTML = '<s></s><b>BANG!</b>' + (n >= 2 ? `<span class="combo">${n} COMBO</span>` : '') + (gift ? `<span class="gift">${gift}</span>` : '')
       + range(sparks).map(i => `<i style="--a:${i * 360 / sparks}deg"></i>`).join('');
     document.body.append(fx);
     setTimeout(() => fx.remove(), gift ? 1600 : 1000);
