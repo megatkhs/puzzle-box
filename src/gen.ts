@@ -251,7 +251,7 @@ export function bangGenerate(lv: number, specials: number[] = []) {
   }
 }
 
-// ── ボール仕分けパズルくん通：フラスコ（下から BALL_CAP 個まで）に色のボールを仕分ける ──
+// ── ボムスコ：フラスコ（下から BALL_CAP 個まで）に色のボールを仕分ける ──
 // 動かすと、一番上に続いている同じ色がまとめて、入るだけ移る。行き先は空か、一番上が同じ色のときだけ
 export const BALL_CAP = 4, BALL_MAX_LV = 20, BALL_COLORS = 11;
 export type Tubes = number[][]; // フラスコごとに、下から順のボールの色

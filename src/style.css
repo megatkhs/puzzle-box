@@ -383,7 +383,7 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo-bang, .demo-label, .demo-pts, .demo-score b, .demo-score small, .demo-score span {
   font-family: var(--fx-font); font-weight: 800; font-synthesis-weight: none; }
 
-/* ── ボール仕分けパズルくん通 ── フラスコ（ガラス）とボール。大きさ --d は ball.ts の layout が決める */
+/* ── ボムスコ ── フラスコ（ガラス）とボール。大きさ --d は ball.ts の layout が決める */
 .flasks { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(var(--d) * .4) calc(var(--d) * .45); margin: 0 auto; }
 .flask { position: relative; flex: none; width: calc(var(--d) + 10px); height: calc(var(--d) * 4 + 12px); margin-top: calc(var(--d) * 1.2);
   border: 2.5px solid #fff; border-top: 0; border-radius: 0 0 calc(var(--d) / 2 + 5px) calc(var(--d) / 2 + 5px);
@@ -403,7 +403,6 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .ball::after { content: ''; position: absolute; left: 84%; top: -20%; width: 24%; height: 24%; rotate: 20deg; border: 2px solid transparent; border-left-color: #a8814f; border-radius: 50%; }
 .flask.done .ball::after { border-left-color: #ff9d2e; filter: drop-shadow(0 0 2px #ffcc33) drop-shadow(0 0 4px #ff8a00); animation: fuse .12s steps(2) infinite; } /* そろうと火がつく */
 @keyframes fuse { 50% { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #ffcc33); } }
-#ball header h2 { font-size: 16px; } /* 名前が長いので少し小さく */
 /* 詰み：盤面を暗くして押せず、アイテムだけ押せる。色を消すを選んでいる間は盤面を戻して押せるようにする */
 #ball .full-msg { display: none; }
 #ball.full:not(.picking) .if-stuck, #ball.picking .if-pick { display: block; animation: result-fade .25s; }

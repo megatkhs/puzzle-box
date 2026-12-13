@@ -1,6 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
-// ボール仕分けパズルくん通：動かし方（まとめて移る・移せない）・そろうとフラスコごと消える・クリアでレベルと連勝・1手戻す・フラスコ追加・色を消す・詰み・再開
+// ボムスコ：動かし方（まとめて移る・移せない）・そろうとフラスコごと消える・クリアでレベルと連勝・1手戻す・フラスコ追加・色を消す・詰み・再開
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await (await b.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' })).newPage(); // 動きなしで、操作の結果だけを見る

@@ -2,7 +2,7 @@ import { ballGenerate, ballCanMove, ballDone, ballAnyMove, topRun, BALL_CAP, BAL
 import { makeItems } from '../items.ts';
 import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLEAR, store, streak, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
 
-// ── ボール仕分けパズルくん通（フラスコの中のボールを、同じ色どうしにまとめる） ──
+// ── ボムスコ（フラスコの中のボールを、同じ色どうしにまとめる） ──
 // 色ごとに違う模様を入れて、色が似ていても見分けられるようにする（白で描く。viewBox 0 0 24 24）
 export const BALL_COLOR = ['#e5534b', '#f08c3a', '#f2c43d', '#4caf6a', '#26a69a', '#4aa3e8', '#3d5bd9', '#9b51e0', '#ef6fa6', '#9b6a43', '#8a8a96'];
 const MARK = [
