@@ -147,6 +147,35 @@ export const Help = (() => {
   const REG4 = [0, 0, 0, 1, 2, 0, 1, 1, 2, 2, 3, 1, 2, 3, 3, 3];
   const ANSWER4 = [1, 7, 8, 14];
 
+  // ×の塗り方の図（ルールの「人の周り」と Tips）。理由ごとにまとめて、見出しを出しながら順に塗る。
+  // 手順：[見出し, マス, 'focus'?]。focus は×にせず、根拠になるマス（色など）を光らせるだけ
+  type Step = [string, number[], 'focus'?];
+  // list：見出しを盤面の右に縦に並べておき、上から順に光らせる（見出しが短いとき）。ないときは盤面の上に1つずつ出す
+  const tipScene = (cols: number, reg: number[], steps: Step[], people: number[] = [], list = false) => () => scene(root => {
+    const cap = div('demo-cap'), m = mini(cols, reg);
+    const items = steps.map(([text]) => h('', text));
+    if (list) root.append(h('demo-row', m.board, h('demo-steps', ...items))); else root.append(m.board, cap); // 説明は盤面の下
+    for (const i of people) put(m.cells[i], 'p');
+    // 見せたいマスだけ残して、ほかを薄くする（空なら元に戻す）
+    const spot = (cells: number[]) => {
+      m.board.classList.toggle('focusing', cells.length > 0);
+      m.cells.forEach((c, i) => c.classList.toggle('focus', cells.includes(i)));
+    };
+    return async w => {
+      await w(400);
+      for (const [k, [text, cells, focus]] of steps.entries()) {
+        if (list) items.forEach((e, j) => e.classList.toggle('on', j === k));
+        else cap.textContent = text;
+        // 根拠のマスを示すときと、項目を並べているとき（人の周り）は、いま紹介しているマス（と人）以外のトーンを落とす
+        if (focus || list) spot([...cells, ...people]);
+        if (!focus) for (const i of cells) if (!m.cells[i].classList.contains('tip')) { put(m.cells[i], 'tip'); await w(120); } // 前の項目で×にしたマスはそのまま
+        await w(focus ? 1400 : 700);
+        if (focus) spot([]);
+      }
+      spot([]); if (list) items.forEach(e => e.classList.remove('on')); // 最後は全体を見せる
+      await w(1500);
+    };
+  });
   interface Page { title: string; text: string; demo?: () => Demo }
   const PAGES: Record<string, Page[]> = {
     dist: [
@@ -155,6 +184,9 @@ export const Help = (() => {
           const m = mini(4, REG4); root.append(m.board);
           return async w => { for (const i of ANSWER4) { await w(500); put(m.cells[i], 'p'); } await w(1200); };
         }) },
+      { title: '人の周りは全部×', text: '人を置いたら、同じ列・同じ行・周りの8マス・同じ色には、もう誰も置けません。まとめて×にしておくと見通しがよくなります。',
+        demo: tipScene(5, [1, 1, 1, 2, 2, 1, 1, 2, 2, 2, 3, 3, 0, 2, 4, 3, 3, 4, 0, 0, 3, 4, 4, 4, 0],
+          [['縦', [2, 7, 17, 22]], ['横', [10, 11, 13, 14]], ['周り', [6, 7, 8, 11, 13, 16, 17, 18]], ['同じ色', [18, 19, 24]]], [12], true) },
       { title: '操作', text: 'タップで×、同じマスをすばやく2回タップで人を置きます。指でなぞると×をまとめて塗れます（×からなぞると消せます）。',
         demo: () => scene(root => {
           const m = mini(5, [3, 3, 3, 3, 3]); root.append(m.board); const f = finger(root);
@@ -303,40 +335,8 @@ export const Help = (() => {
     ],
   };
 
-  // 絞り方のコツ（ソーシャルディスタンス）。理由ごとにまとめて、見出しを出しながら順に塗る。
-  // 手順：[見出し, マス, 'focus'?]。focus は×にせず、根拠になるマス（色など）を光らせるだけ
-  type Step = [string, number[], 'focus'?];
-  // list：見出しを盤面の右に縦に並べておき、上から順に光らせる（見出しが短いとき）。ないときは盤面の上に1つずつ出す
-  const tipScene = (cols: number, reg: number[], steps: Step[], people: number[] = [], list = false) => () => scene(root => {
-    const cap = div('demo-cap'), m = mini(cols, reg);
-    const items = steps.map(([text]) => h('', text));
-    if (list) root.append(h('demo-row', m.board, h('demo-steps', ...items))); else root.append(m.board, cap); // 説明は盤面の下
-    for (const i of people) put(m.cells[i], 'p');
-    // 見せたいマスだけ残して、ほかを薄くする（空なら元に戻す）
-    const spot = (cells: number[]) => {
-      m.board.classList.toggle('focusing', cells.length > 0);
-      m.cells.forEach((c, i) => c.classList.toggle('focus', cells.includes(i)));
-    };
-    return async w => {
-      await w(400);
-      for (const [k, [text, cells, focus]] of steps.entries()) {
-        if (list) items.forEach((e, j) => e.classList.toggle('on', j === k));
-        else cap.textContent = text;
-        // 根拠のマスを示すときと、項目を並べているとき（人の周り）は、いま紹介しているマス（と人）以外のトーンを落とす
-        if (focus || list) spot([...cells, ...people]);
-        if (!focus) for (const i of cells) if (!m.cells[i].classList.contains('tip')) { put(m.cells[i], 'tip'); await w(120); } // 前の項目で×にしたマスはそのまま
-        await w(focus ? 1400 : 700);
-        if (focus) spot([]);
-      }
-      spot([]); if (list) items.forEach(e => e.classList.remove('on')); // 最後は全体を見せる
-      await w(1500);
-    };
-  });
   const TIPS: Record<string, Page[]> = {
     dist: [
-      { title: '人の周りは全部×', text: '人を置いたら、同じ列・同じ行・周りの8マス・同じ色には、もう誰も置けません。まとめて×にしておくと見通しがよくなります。',
-        demo: tipScene(5, [1, 1, 1, 2, 2, 1, 1, 2, 2, 2, 3, 3, 0, 2, 4, 3, 3, 4, 0, 0, 3, 4, 4, 4, 0],
-          [['縦', [2, 7, 17, 22]], ['横', [10, 11, 13, 14]], ['周り', [6, 7, 8, 11, 13, 16, 17, 18]], ['同じ色', [18, 19, 24]]], [12], true) },
       { title: '色が1行に収まっている', text: 'ある色のマスが全部同じ行にあれば、その行の人はその色で決まりです。行のほかの色のマスは×になります。列でも同じです。',
         demo: tipScene(5, [1, 1, 1, 2, 2, 0, 0, 0, 2, 2, 3, 3, 3, 3, 2, 3, 4, 4, 3, 2, 4, 4, 4, 3, 3],
           [['この色は1行に収まっている', [5, 6, 7], 'focus'], ['この行のほかの色は×', [8, 9]]]) },
