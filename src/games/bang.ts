@@ -28,7 +28,7 @@ export const Bang: Game = (() => {
   // そうでなくトレイが空になったら ×1.5。窮地はトレイの枚数ではなく盤面で決めるので、わざとためても稼げない
   // 記録はクリアしたときだけ。全体の最高と、その日の最高（日付が変わったら数え直す）
   let stuck = false; // 前の BANG のあと、窮地になったことがあるか
-  let score = 0, shown = 0, counting = 0, pending = 0; // shown：右上に出している得点。pending：まだ届いていない「+N」の合計。「+N」が右上へ飛び始めたら、届くまでの間に数え上げる（counting はその requestAnimationFrame）
+  let score = 0, shown = 0, counting = 0, pending = 0; // shown：右上に出している得点。pending：まだ届いていない「+N」の合計。「+N」が届いたら数え上げる（counting はその requestAnimationFrame）
   const POINT = 100;
   const records = kv('puzzle-box:best:');
   const today = () => new Date().toLocaleDateString('sv'); // 端末の日付で YYYY-MM-DD
@@ -236,7 +236,7 @@ export const Bang: Game = (() => {
     const got = POINT * combo * (stuck ? 2 : !tray.length ? 1.5 : 1);
     stuck = false; // 抜け出した。このあとの update で今の盤面を調べ直す
     score += got;
-    if (!calm()) pending += got; // 「+300」が右上へ飛んでいく間に数え上げる（それまでは前の得点のまま）
+    if (!calm()) pending += got; // 「+300」が右上に届いてから数え上げる（それまでは前の得点のまま）
     update(); fly(from); // 残ったトレイの牌は詰める
     const hit = ghosts.length ? crash(ghosts[0], ghosts[1], from.get(t)!) : '';
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
@@ -312,14 +312,13 @@ export const Bang: Game = (() => {
     e.style.cssText = `left:${x}px;top:${y}px`;
     document.body.append(e);
     const to = $('#bangCombo .score').getBoundingClientRect(), dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
-    // 1秒のうち、前半は BANG の下で止まり、後半で右上へ飛ぶ。飛び始めたら、届くまでの残り時間で得点を数え上げる
-    setTimeout(() => { pending = Math.max(0, pending - n); countUp(500); }, 500);
+    // 1秒のうち、前半は BANG の下で止まり、後半で右上へ飛ぶ。届いてから得点を数え上げる
     e.animate([
       { scale: 0, opacity: 0 }, { scale: 1.15, opacity: 1, offset: .12 }, { scale: 1, translate: '0 0', offset: .5 },
       { scale: .5, translate: `${dx}px ${dy}px`, opacity: .9 },
     ], { duration: 1000, easing: 'ease-in' }).onfinish = () => {
-      // 着いた：ちょうど数え終わる
       e.remove();
+      pending = Math.max(0, pending - n); countUp(450); // 着いた分を数え上げる
       const s = $('#bangCombo .score');
       s.animate([{ scale: 1.5, color: 'var(--accent)' }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
     };
@@ -330,7 +329,7 @@ export const Bang: Game = (() => {
     const el = $('#bangCombo .score'), from = shown, t0 = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / D), to = score - pending;
-      shown = Math.round(from + (to - from) * k * k * (3 - 2 * k)); el.textContent = pts(shown); // 届く瞬間にぴったり最後の数になる
+      shown = Math.round(from + (to - from) * (1 - (1 - k) ** 3)); el.textContent = pts(shown); // 届いた瞬間に勢いよく増え、ゆっくり止まる
       counting = k < 1 ? requestAnimationFrame(step) : 0;
     };
     counting = requestAnimationFrame(step);
