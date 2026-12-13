@@ -85,14 +85,24 @@ button:active { transform: translateY(2px); box-shadow: none; }
 @keyframes no { 25% { translate: -3px; } 75% { translate: 3px; } }
 /* そろったときの BANG! と火花（位置は bang.ts が画面座標で置く） */
 .bang-fx { position: fixed; z-index: 50; width: 0; height: 0; pointer-events: none; }
-.bang-fx b { position: absolute; translate: -50% -110%; font-size: 26px; font-weight: 900; font-style: italic; color: var(--accent);
+.bang-fx b { position: absolute; translate: -50% -110%; font-size: calc(24px + var(--c, 1) * 2px); font-weight: 900; font-style: italic; color: var(--accent);
   white-space: nowrap; text-shadow: 0 2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 -2px 0 #fff, 0 3px 6px #0003;
   animation: bang-word .8s cubic-bezier(.3, 1.6, .5, 1) .15s both; }
 .bang-fx i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #f2b632;
-  transform: rotate(var(--a)) translateX(0); animation: spark .45s ease-out .2s both; }
+  transform: rotate(var(--a)) translateX(0); animation: spark calc(.4s + var(--c, 1) * .03s) ease-out .2s both; }
 .bang-fx i:nth-child(odd) { background: var(--accent); }
+/* コンボの段階で色が変わる：1〜 朱、3〜 金、6〜 紫、10〜 虹 */
+.bang-fx.c3 b { color: #e0a020; } .bang-fx.c3 i:nth-child(odd) { background: #ffd34d; }
+.bang-fx.c6 b { color: #a34fd6; } .bang-fx.c6 i:nth-child(odd) { background: #c78bff; }
+.bang-fx.c10 b { background: linear-gradient(90deg, #e9573f, #f2b632, #4caf6a, #3d8be0, #a34fd6); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 2px 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 -2px 0 #fff); } /* 縁取りの影が透けないように */
+.bang-fx.c10 i { background: hsl(calc(var(--a) * 1) 85% 60%); }
+.bang-fx .combo, .bang-fx .gift { position: absolute; translate: -50% 0; top: 8px; white-space: nowrap; font-size: 14px; font-weight: 900; color: var(--ink);
+  padding: 2px 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0002; animation: bang-tag .8s cubic-bezier(.3, 1.6, .5, 1) .25s both; }
+@keyframes bang-tag { 0% { scale: 0; opacity: 0; } 30% { scale: 1.15; opacity: 1; } 45%, 80% { scale: 1; opacity: 1; } 100% { opacity: 0; } }
+.bang-fx .gift { top: calc(-92px - var(--c, 1) * 2px); color: var(--accent); animation-duration: 1.4s; }
 @keyframes bang-word { 0% { scale: 0; opacity: 0; } 30% { scale: 1.2; opacity: 1; } 45%, 75% { scale: 1; opacity: 1; } 100% { scale: 1; opacity: 0; translate: -50% -160%; } }
-@keyframes spark { from { opacity: 1; transform: rotate(var(--a)) translateX(4px) scale(1); } to { opacity: 0; transform: rotate(var(--a)) translateX(46px) scale(.4); } }
+@keyframes spark { from { opacity: 1; transform: rotate(var(--a)) translateX(4px) scale(1); } to { opacity: 0; transform: rotate(var(--a)) translateX(calc(40px + var(--c, 1) * 6px)) scale(.4); } }
 
 #tray { position: relative; z-index: 1; }
 #tray, .traybox { display: flex; gap: 3px; justify-content: center; padding: 8px; margin-top: 8px;

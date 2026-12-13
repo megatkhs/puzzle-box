@@ -47,6 +47,8 @@ export function makeItems(id: string, labels: Record<string, string>, choose: (t
       bag.turn++; bag.plan = null; save();
       return `🎁 ${names2text(p)} ゲット！`;
     },
+    /** コンボのごほうびなど、その場で1個渡す */
+    give(k: string) { bag.n[k]++; save(); },
     /** 連勝が途切れたら、この盤面のごほうびもなくなる */
     drop() { if (bag.plan) { bag.plan = null; save(); } },
   };
