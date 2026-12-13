@@ -57,8 +57,13 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 @keyframes halo-pulse { from { scale: .82; } to { scale: 1.12; } }
 /* つながっている間、COMBO の文字が1文字ずつ小さくうねる */
 .combo-badge small span { display: inline-block; }
-.combo-badge.chain small span { animation: combo-wave 1s ease-in-out infinite; animation-delay: calc(var(--i) * -.18s); }
-@keyframes combo-wave { 0%, 100% { translate: 0 1.5px; rotate: -4deg; } 50% { translate: 0 -2.5px; rotate: 4deg; } }
+/* 2〜5：ときどき1回うねって休む。6〜9：休みが短くなる。10〜：休まず絶え間なくうねる */
+.combo-badge.chain small span { animation: combo-wave-rest 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .07s); }
+.combo-badge.chain.c6 small span { animation: combo-wave-short 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * .07s); }
+.combo-badge.chain.c10 small span { animation: combo-wave 1s ease-in-out infinite; animation-delay: calc(var(--i) * -.18s); }
+@keyframes combo-wave-rest { 0%, 36%, 100% { translate: 0 0; rotate: 0deg; } 12% { translate: 0 -1.5px; rotate: 2.5deg; } 24% { translate: 0 .8px; rotate: -2.5deg; } }
+@keyframes combo-wave-short { 0%, 66%, 100% { translate: 0 0; rotate: 0deg; } 22% { translate: 0 -1.5px; rotate: 2.5deg; } 44% { translate: 0 .8px; rotate: -2.5deg; } }
+@keyframes combo-wave { 0%, 100% { translate: 0 .8px; rotate: -2.5deg; } 50% { translate: 0 -1.5px; rotate: 2.5deg; } }
 @media (prefers-reduced-motion: reduce) { .combo-badge .aura::before, .combo-badge small span { animation: none !important; } }
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
 /* トレイの上の得点。「+N」が届いて弾む（scale）ので、真ん中を軸に */
