@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#f3ede2"/>
-  <rect x="150" y="118" width="230" height="300" rx="30" fill="#3f8f6e"/>
-  <rect x="132" y="96" width="230" height="300" rx="30" fill="#fffdf4" stroke="#bfb393" stroke-width="6"/>
-  <text x="247" y="278" font-size="100" text-anchor="middle" font-family="Hiragino Sans, sans-serif" font-weight="700" fill="#2f62c4">dev</text>
-</svg>
