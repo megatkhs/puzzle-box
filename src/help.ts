@@ -24,14 +24,14 @@ export const Help = (() => {
   // scene(build)：build が図を組み立てて、動かし方（play）を返す。ループのたびに組み立て直すので、毎回同じ所から始まる
   type Wait = (ms: number) => Promise<void>;
   type Play = (w: Wait) => Promise<void>;
-  interface Demo { el: HTMLElement; play(w: Wait): Promise<void> }
+  interface Demo { el: HTMLElement; play(w: Wait, again?: boolean): Promise<void> }
   function scene(build: (root: HTMLElement) => Play | void, style = ''): Demo {
     const el = div('demo');
     el.style.cssText = style;
     const reset = () => { el.replaceChildren(); return build(el); };
     reset();
-    // 始めるたびに、前の回の消える動き（途中でページを移った場合も）を取り消し、組み直した場面をふわっと出す
-    return { el, play: async w => { el.getAnimations().forEach(a => a.cancel()); const go = reset(); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); if (go) await go(w); } };
+    // 始めるたびに、前の回の消える動き（途中でページを移った場合も）を取り消す。繰り返しで消えたあとだけ、組み直した場面をふわっと出す（ページを開いたときはそのまま）
+    return { el, play: async (w, again = false) => { el.getAnimations().forEach(a => a.cancel()); const go = reset(); if (again) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); if (go) await go(w); } };
   }
   let ctl: AbortController | null = null, demos: (Demo | null)[] = [];
   function run(i: number) {
@@ -44,7 +44,7 @@ export const Help = (() => {
     });
     void (async () => {
       // 1回分が終わったら、最後の場面を少し見せてからふわっと消して、次の回へ（いきなり最初に戻らない）
-      try { do { await d.play(wait); await wait(900); if (calm()) break; d.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); await wait(450); } while (true); }
+      try { let again = false; do { await d.play(wait, again); again = true; await wait(900); if (calm()) break; d.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); await wait(450); } while (true); }
       catch { /* ページを移った・閉じた */ }
     })();
   }
