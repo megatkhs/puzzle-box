@@ -8,6 +8,15 @@ const CHEST_BIG = CHEST_SVG.replace('<svg ', '<svg class="chest-big" aria-hidden
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean };
+// コンボが増えたときの「COMBO」の文字：左から1文字ずつ跳ねる波と、真ん中から沈み込んで跳ね返るのを交互に（遊び方の図でも使う）
+export function comboWord(small: Element, n: number) {
+  const ls = [...small.children];
+  if (n % 2) ls.forEach((e, i) => e.animate([{ translate: '0 0' }, { translate: '0 -5px', rotate: '-6deg', offset: .4 }, { translate: '0 1px', rotate: '2deg', offset: .75 }, { translate: '0 0' }],
+    { duration: 420, delay: i * 45, easing: 'ease-out' }));
+  else ls.forEach((e, i) => e.animate([{ translate: '0 0', scale: '1' }, { translate: '0 3px', scale: '1.15 .65', offset: .35 }, { translate: '0 -3px', scale: '.9 1.15', offset: .7 }, { translate: '0 0', scale: '1' }],
+    { duration: 460, delay: Math.abs(i - 2) * 60, easing: 'ease-out' }));
+}
+
 export const Bang: Game = (() => {
   const el = $('#bangBoard'), trayEl = $('#tray');
   const TRAY = 4;
@@ -285,11 +294,12 @@ export const Bang: Game = (() => {
     cb.dataset.n = b.dataset.n = b.textContent = String(combo);
     if (!counting && !pending) shown = score; // 新しい盤面・再開・1手戻すなどは、数えずにそのまま出す
     $('#bangScore').textContent = pts(shown);
-    cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}${combo >= 2 ? ' chain' : ''}`;
+    cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}`;
     cb.style.setProperty('--c', String(c)); cb.style.setProperty('--h', String(Math.min(combo, 20))); // 後光の大きさは 20 コンボまで育つ
     if (was < 0 || combo <= was || calm()) return;
     const tilt = (combo % 2 ? 1 : -1) * (4 + c);
     b.animate([{ scale: 1.3 + c * .07, rotate: `${tilt}deg` }, { scale: 1, rotate: '0deg' }], { duration: 380 + c * 20, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+    comboWord(cb.querySelector('small')!, combo);
     const sparks = div('sparks'), k = 6 + c;
     sparks.innerHTML = range(k).map(i => `<i style="--a:${i * 360 / k + Math.random() * 20}deg"></i>`).join('');
     cb.append(sparks);

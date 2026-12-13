@@ -3,6 +3,7 @@ import boomUrl from './assets/boom.png';
 import { range } from './gen.ts';
 import { $, div, kv, tileEl, giftEl, faceUrl, ribbon, ITEM_ICON } from './ui.ts';
 import { DIST_COLORS, X_SVG } from './games/dist.ts';
+import { comboWord } from './games/bang.ts';
 import { flaskEl, boomFx, reflow } from './games/ball.ts';
 import { stickEl } from './games/park.ts';
 import { DIRS, type Stick } from './gen.ts';
@@ -174,12 +175,12 @@ export const Help = (() => {
   // コンボ（トレイの右）と得点（トレイの上）。点は BANG の場所から飛んできて、着いたら足す
   function scoreBox() {
     const e = h('demo-score'), line = h('demo-scoreline'); let combo = 0, score = 0;
-    const draw = () => { e.innerHTML = `<b>${combo}</b><small>${[...'COMBO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</small>`; e.classList.toggle('chain', combo >= 2); line.textContent = score.toLocaleString('ja-JP'); };
+    const draw = () => { e.innerHTML = `<b>${combo}</b><small>${[...'COMBO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</small>`; line.textContent = score.toLocaleString('ja-JP'); };
     draw();
     return {
       el: e, line,
       async add(root: HTMLElement, n: number, at: { x: number; y: number }, bonus = '') {
-        combo++; draw();
+        combo++; draw(); comboWord(e.querySelector('small')!, combo);
         const p = label(root, (bonus ? `<small>${bonus}</small>` : '') + `+${n}`, at.x, at.y, 'demo-pts', 1100), below = bonus ? 32 : 24;
         const to = center(line, root);
         p.animate([{ translate: '0 0' }, { translate: `0 ${below}px`, offset: .15 }, { translate: `0 ${below}px`, offset: .5 }, { translate: `${to.x - at.x}px ${to.y - at.y}px` }], { duration: 1100, easing: 'ease-in', composite: 'add' });

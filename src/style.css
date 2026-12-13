@@ -57,14 +57,10 @@ header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overf
 @keyframes halo-pulse { from { scale: .82; } to { scale: 1.12; } }
 /* つながっている間、COMBO の文字が1文字ずつ小さくうねる */
 .combo-badge small span { display: inline-block; }
-/* 2〜5：ときどき1回うねって休む。6〜9：休みが短くなる。10〜：休まず絶え間なくうねる */
-.combo-badge.chain small span { animation: combo-wave-rest 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .07s); }
-.combo-badge.chain.c6 small span { animation: combo-wave-short 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * .07s); }
-.combo-badge.chain.c10 small span { animation: combo-wave 1s ease-in-out infinite; animation-delay: calc(var(--i) * -.18s); }
-@keyframes combo-wave-rest { 0%, 36%, 100% { translate: 0 0; rotate: 0deg; } 12% { translate: 0 -1.5px; rotate: 2.5deg; } 24% { translate: 0 .8px; rotate: -2.5deg; } }
-@keyframes combo-wave-short { 0%, 66%, 100% { translate: 0 0; rotate: 0deg; } 22% { translate: 0 -1.5px; rotate: 2.5deg; } 44% { translate: 0 .8px; rotate: -2.5deg; } }
+/* 10〜：休まず絶え間なくうねる（コンボが増えた瞬間の動きは bang.ts の comboWord） */
+.combo-badge.c10 small span { animation: combo-wave 1s ease-in-out infinite; animation-delay: calc(var(--i) * -.18s); }
 @keyframes combo-wave { 0%, 100% { translate: 0 .8px; rotate: -2.5deg; } 50% { translate: 0 -1.5px; rotate: 2.5deg; } }
-@media (prefers-reduced-motion: reduce) { .combo-badge .aura::before, .combo-badge small span, .demo-score small span { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .combo-badge .aura::before, .combo-badge small span { animation: none !important; } }
 .combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
 /* トレイの上の得点。「+N」が届いて弾む（scale）ので、真ん中を軸に */
 .scoreline { align-self: center; margin: 2px 0 4px; font-size: 24px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -256,7 +252,6 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .demo-score b { font-size: 28px; font-weight: 900; }
 .demo-score small { font-size: 9px; font-weight: 900; opacity: .7; letter-spacing: .06em; }
 .demo-score small span { display: inline-block; }
-.demo-score.chain small span { animation: combo-wave-rest 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .07s); }
 .demo-scoreline { margin-bottom: -6px; font-size: 18px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
 .demo-pills { display: flex; flex-direction: column; gap: 5px; }
 .demo-pill { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; font-weight: 800; }
