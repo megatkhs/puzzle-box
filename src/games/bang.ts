@@ -280,16 +280,17 @@ export const Bang: Game = (() => {
     ], { duration: FLY, easing: 'ease-out' });
   }
   // トレイの右横に今のコンボ、トレイの上に得点（常に出す）。コンボが続くほど賑やかに：
-  // 数字が大きくなり、色が BANG! と同じ段階（3・6・10）で変わる。増えた瞬間は強く弾んで傾き、火花が散る。10〜 は後ろでほのかに炎がゆらめき、20〜 は大きく燃えて火の粉が上がり続ける
+  // 数字が大きくなり、色が BANG! と同じ段階（3・6・10）で変わる。増えた瞬間は強く弾んで傾き、火花が散る。
+  // つながっている間（2〜）は、COMBO の文字が1文字ずつうねり、数字の後ろでカラフルな後光が回りながら膨らんだり縮んだりする（コンボ数に応じて大きく）
   function comboBadge() {
     const cb = $('#bangCombo'), was = Number(cb.dataset.n ?? -1), c = Math.min(combo, 10);
-    if (!cb.firstChild) cb.innerHTML = `<div class="aura">${'<i></i>'.repeat(6)}</div><b></b><small>COMBO</small>`;
+    if (!cb.firstChild) cb.innerHTML = `<div class="aura"></div><b></b><small>${[...'COMBO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</small>`;
     const b = cb.querySelector('b')!;
     cb.dataset.n = b.dataset.n = b.textContent = String(combo);
     if (!counting && !pending) shown = score; // 新しい盤面・再開・1手戻すなどは、数えずにそのまま出す
     $('#bangScore').textContent = pts(shown);
-    cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}${combo >= 20 ? ' c20' : ''}`;
-    cb.style.setProperty('--c', String(c));
+    cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}${combo >= 2 ? ' chain' : ''}`;
+    cb.style.setProperty('--c', String(c)); cb.style.setProperty('--h', String(Math.min(combo, 20))); // 後光の大きさは 20 コンボまで育つ
     if (was < 0 || combo <= was || calm()) return;
     const tilt = (combo % 2 ? 1 : -1) * (4 + c);
     b.animate([{ scale: 1.3 + c * .07, rotate: `${tilt}deg` }, { scale: 1, rotate: '0deg' }], { duration: 380 + c * 20, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
