@@ -344,24 +344,43 @@ export function parkOrder(sticks: Stick[], C: number, R: number): number[] | nul
   }
   return order;
 }
-/** Lv の盤面。マスの 60%（Lv.1）〜 85%（Lv.20）をダイナマイトで埋める。必ず全部抜ける */
+/** 盤面の難しさ。free：最初に出られる本数、depth：何段階で全部抜けるか（出られるものを一斉に抜いて数える）、
+ *  decoy：前が2マス以上空いているのに、その先でふさがっている（出られそうに見える）本数 */
+export function parkStats(sticks: Stick[], C: number, R: number) {
+  const first = sticks.map(s => stickPath(s, sticks, C, R));
+  let left = [...sticks], depth = 0;
+  while (left.length) { const out = new Set(left.filter(s => stickPath(s, left, C, R).hit < 0)); if (!out.size) return null; left = left.filter(s => !out.has(s)); depth++; }
+  return { free: first.filter(p => p.hit < 0).length, depth, decoy: first.filter(p => p.hit >= 0 && p.gap >= 2).length };
+}
+/** Lv の盤面。マスの 60%（Lv.1）〜 85%（Lv.20）をダイナマイトで埋める。必ず全部抜ける。
+ *  ふさがる向きを優先して置き（Lv が上がるほど強く）、何枚か作った中から一番難しいものを選ぶ */
 export function parkGenerate(lv: number): { C: number; R: number; sticks: Stick[] } {
-  const { C, R } = parkSize(lv), fill = .6 + .25 * (lv - 1) / (PARK_MAX_LV - 1);
-  for (;;) {
+  const { C, R } = parkSize(lv), t = (lv - 1) / (PARK_MAX_LV - 1), fill = .6 + .25 * t;
+  const blockFirst = .6 + .35 * t, tries = 3 + Math.round(9 * t);
+  let best: { sticks: Stick[]; score: number } | null = null;
+  for (let made = 0; made < tries;) {
     const sticks: Stick[] = [], used = new Set<number>();
     const cand = shuffle(range(C * R).flatMap(i => [0, 1].flatMap(h => [2, 2, 3].map(len => ({ x: i % C, y: i / C | 0, h, len })))));
     for (const { x, y, h, len } of cand) {
       if (used.size >= C * R * fill) break;
       const cells = range(len).map(k => h ? [x + k, y] : [x, y + k]);
       if (cells.some(([cx, cy]) => cx >= C || cy >= R || used.has(cy * C + cx))) continue;
-      const dirs = h ? [1, 3] : [0, 2];
+      let dirs = h ? [1, 3] : [0, 2];
       if (Math.random() < .5) dirs.reverse();
+      // ふさがる向きを先に試す（出られる向きばかりだと、すぐ抜けて簡単になる）
+      // 前が2マス以上空いてからふさがる向き（出られそうに見える）を一番に
+      const key = (dir: number) => { const p = stickPath({ x, y, len, dir }, sticks, C, R); return p.hit < 0 ? 0 : p.gap >= 2 ? 2 : 1; };
+      if (Math.random() < blockFirst) dirs = dirs.sort((a, b) => key(b) - key(a));
       for (const dir of dirs) {
         sticks.push({ x, y, len, dir });
         if (parkOrder(sticks, C, R)) { for (const [cx, cy] of cells) used.add(cy * C + cx); break; }
         sticks.pop();
       }
     }
-    if (used.size >= C * R * fill * .9) return { C, R, sticks };
+    if (used.size < C * R * fill * .9) continue;
+    made++;
+    const st = parkStats(sticks, C, R)!, score = st.depth * 3 + st.decoy * 3 - st.free * 2;
+    if (!best || score > best.score) best = { sticks, score };
   }
+  return { C, R, sticks: best!.sticks };
 }

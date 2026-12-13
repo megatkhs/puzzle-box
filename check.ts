@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { parkGenerate, parkOrder, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballCanMove, ballDone, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
+import { parkGenerate, parkOrder, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballCanMove, ballDone, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -67,13 +67,14 @@ console.log('ball ok');
 // ダイナマイト駐車場：重ならず、駐車場からはみ出さず、全部抜ける
 for (let lv = 1; lv <= PARK_MAX_LV; lv++) {
   const t0 = Date.now(), N = 20;
-  let n = 0;
+  let n = 0, free = 0, depth = 0, decoy = 0;
   for (let i = 0; i < N; i++) {
     const { C, R, sticks } = parkGenerate(lv), seen = new Set<number>();
     for (const s of sticks) for (const [x, y] of stickCells(s)) { assert(x >= 0 && y >= 0 && x < C && y < R); assert(!seen.has(y * C + x), '重なり'); seen.add(y * C + x); }
     assert(parkOrder(sticks, C, R), `Lv${lv}: 全部は抜けない`);
     n += sticks.length;
+    const st = parkStats(sticks, C, R)!; free += st.free / sticks.length; depth += st.depth; decoy += st.decoy;
   }
-  if (lv % 4 === 1 || lv === PARK_MAX_LV) console.log(`park Lv${lv}: ${(n / N).toFixed(0)}本 ${((Date.now() - t0) / N).toFixed(1)}ms/盤`);
+  if (lv % 4 === 1 || lv === PARK_MAX_LV) console.log(`park Lv${lv}: ${(n / N).toFixed(0)}本 最初に出られる${(free / N * 100).toFixed(0)}% ${(depth / N).toFixed(1)}段階 出られそうで出られない${(decoy / N).toFixed(1)}本 ${((Date.now() - t0) / N).toFixed(0)}ms/盤`);
 }
 console.log('park ok');
