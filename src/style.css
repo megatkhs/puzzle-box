@@ -172,8 +172,8 @@ dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
 #dlgMsg { white-space: pre-line; } /* 2行目にごほうびや注意を出す */
 #dlgBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 /* 雀牌BANG：トレイが満杯（1手戻すが残っているとき）。盤面は暗くして押せず、画面下の「1手戻す」だけが光る。「新しい盤面」は「あきらめる」になる */
-.if-full, #bang.full .if-play { display: none; }
-#bang.full .if-full { display: inline; }
+.if-full, .full .if-play { display: none; }
+.full .if-full { display: inline; } /* 詰んだ間（雀牌BANG の満杯・ボール仕分けの詰み）は「新しい盤面」が「あきらめる」になる */
 .full-msg { display: none; position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 5; padding: 6px 16px; border-radius: 999px;
   background: #e0554a; color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 0 #a8372e; }
 #bang.full .full-msg { display: block; animation: result-fade .25s; }
@@ -382,3 +382,31 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 .score-card b, .score-card .new, .gift .get, .rb-ch, .full-msg,
 .demo-bang, .demo-label, .demo-pts, .demo-score b, .demo-score small, .demo-score span {
   font-family: var(--fx-font); font-weight: 800; font-synthesis-weight: none; }
+
+/* ── ボール仕分けパズルくん通 ── フラスコ（ガラス）とボール。大きさ --d は ball.ts の layout が決める */
+.flasks { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(var(--d) * .4) calc(var(--d) * .45); margin: 0 auto; }
+.flask { position: relative; flex: none; width: calc(var(--d) + 10px); height: calc(var(--d) * 4 + 12px); margin-top: calc(var(--d) * 1.2);
+  border: 2.5px solid #fff; border-top: 0; border-radius: 0 0 calc(var(--d) / 2 + 5px) calc(var(--d) / 2 + 5px);
+  background: linear-gradient(90deg, #ffffff70, #ffffff30 45%, #ffffff60); box-shadow: 0 0 0 1px #3b334618, inset 0 -3px 6px #3b334610; cursor: pointer; }
+.flask::before { content: ''; position: absolute; left: -7px; right: -7px; top: -3px; height: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #3b334618; } /* 口の縁 */
+.flask.done::after { content: ''; position: absolute; left: 3px; right: 3px; top: -9px; height: 10px; border-radius: 4px 4px 2px 2px; background: linear-gradient(#c79a6b, #a87b4f); box-shadow: 0 1px 0 #0002; } /* そろったら栓をする */
+.flask.no { animation: no .25s; }
+.ball { position: absolute; left: 50%; bottom: calc(4px + var(--i) * var(--d)); width: var(--d); height: var(--d); margin-left: calc(var(--d) / -2); border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffffffc0 0 9%, #fff0 30%), radial-gradient(circle at 50% 50%, var(--c) 58%, color-mix(in srgb, var(--c), #000 22%));
+  box-shadow: inset 0 -2px 3px #0002; translate: 0 calc(var(--up, 0) * var(--d) * -1); transition: translate .15s ease-out; }
+.ball svg { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #fff; opacity: .8; }
+#ball header h2 { font-size: 16px; } /* 名前が長いので少し小さく */
+/* 詰み：盤面を暗くして押せず、アイテムだけ押せる。色を消すを選んでいる間は盤面を戻して押せるようにする */
+#ball .full-msg { display: none; }
+#ball.full:not(.picking) .if-stuck, #ball.picking .if-pick { display: block; animation: result-fade .25s; }
+#ball.picking .if-pick { background: var(--accent); box-shadow: 0 2px 0 #b5563d; }
+#ball .flasks { transition: filter .25s; }
+#ball.full:not(.picking) .flasks { filter: brightness(.55) saturate(.4); pointer-events: none; }
+#ball.full:not(.picking) .sq:not(:disabled):not(.primary):not([data-idle]) { animation: beckon 1.2s ease-in-out infinite; }
+#ball.full #ballUndo[data-idle] { opacity: .35; pointer-events: none; }
+#ball .bar:has(.sq) { gap: 10px; flex-wrap: nowrap; } #ball .bar .sq { width: 66px; font-size: 10px; } /* 4つ並ぶので少し細く */
+@media (max-width: 360px) { #ball .bar:has(.sq) { gap: 6px; } #ball .bar .sq { width: 62px; height: 62px; font-size: 9.5px; } #ball .bar .sq .ico { width: 26px; height: 26px; } }
+#ballErase.on { background: var(--ink); color: #fff; }
+.demo-flasks { --d: 28px; }
+.demo-flasks .ball { transition: translate .2s ease-out; }
+.demo-stuck { padding: 4px 14px; border-radius: 999px; background: #e0554a; color: #fff; font-size: 13px; font-family: var(--fx-font); font-weight: 800; font-synthesis-weight: none; }

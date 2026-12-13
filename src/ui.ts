@@ -3,6 +3,8 @@ import type { Tile } from './gen.ts';
 import hintIcon from './assets/icons/hint.png';
 import undoIcon from './assets/icons/undo.png';
 import shuffleIcon from './assets/icons/shuffle.png';
+import tubeIcon from './assets/icons/tube.png';
+import eraseIcon from './assets/icons/erase.png';
 
 // index.html にある要素だけを引く。なければ書き間違いなので即落とす
 export function $<T extends HTMLElement = HTMLElement>(s: string): T {
@@ -51,7 +53,7 @@ const PRAISE = ['クリア！', '凄すぎる！', '天才！？！', 'お見事
 export const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 // 盤面が終わったとき（クリア・失敗）の表示。盤面は見せたまま、大きな見出しと結果を重ね、ボタンは画面の下に出す
 // お助けアイテムのアイコン（下のボタンと同じ Fluent Emoji 3D）
-export const ITEM_ICON: Record<string, string> = { hint: hintIcon, undo: undoIcon, shuffle: shuffleIcon };
+export const ITEM_ICON: Record<string, string> = { hint: hintIcon, undo: undoIcon, shuffle: shuffleIcon, tube: tubeIcon, erase: eraseIcon };
 // もらったアイテムの表示：アイコン＋名前の札を並べ、少し遅れて「ゲット！」のシールが貼られる
 export function giftEl(got: { icon: string; label: string }[]) {
   const e = div('gift');

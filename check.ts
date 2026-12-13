@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
+import { ballGenerate, ballSolve, ballColors, ballCanMove, ballDone, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -43,3 +43,23 @@ for (const lv of [10, 15, 20]) {
   console.log(`bang Lv${lv} ひりつき`, JSON.stringify(need), `${(Date.now() - t0) / 20}ms/盤`);
 }
 console.log('bang ok');
+
+// ボール仕分け：各レベルで、色ごとに BALL_CAP 個・空のフラスコ2本・解ける・最初から1色のフラスコがない。解く手順どおりに動かすと全部そろう
+for (let lv = 1; lv <= BALL_MAX_LV; lv++) {
+  const t0 = Date.now(), N = 30;
+  let moves = 0;
+  for (let i = 0; i < N; i++) {
+    const tubes = ballGenerate(lv), k = ballColors(lv);
+    assert.strictEqual(tubes.length, k + 2);
+    assert.strictEqual(tubes.filter(t => !t.length).length, 2);
+    for (let c = 0; c < k; c++) assert.strictEqual(tubes.flat().filter(x => x === c).length, BALL_CAP);
+    assert(!tubes.some(t => t.length && t.every(c => c === t[0])), `Lv${lv}: 最初から1色のフラスコ`);
+    const path = ballSolve(tubes);
+    assert(path, `Lv${lv}: 解けない`);
+    const ts = tubes.map(t => [...t]);
+    for (const [a, b] of path) { const n = ballCanMove(ts, a, b); assert(n > 0); ts[b].push(...ts[a].splice(ts[a].length - n)); }
+    assert(ballDone(ts)); moves += path.length;
+  }
+  if (lv % 4 === 1 || lv === BALL_MAX_LV) console.log(`ball Lv${lv} ${ballColors(lv)}色: ${((Date.now() - t0) / N).toFixed(1)}ms/盤・解く手順 平均${(moves / N).toFixed(0)}手`);
+}
+console.log('ball ok');

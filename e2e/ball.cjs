@@ -1,0 +1,77 @@
+const { chromium, devices } = require('playwright');
+const assert = require('assert');
+// ボール仕分けパズルくん通：動かし方（まとめて移る・移せない）・クリアでレベルと連勝・1手戻す・フラスコ追加・色を消す・詰み・再開
+(async () => {
+  const b = await chromium.launch({ channel: 'chrome' });
+  const p = await (await b.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' })).newPage(); // 動きなしで、操作の結果だけを見る
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const U = 'http://localhost:5173/';
+  const set = (k, v) => p.evaluate(([k, v]) => localStorage.setItem('puzzle-box:' + k, JSON.stringify(v)), [k, v]);
+  const get = k => p.evaluate(k => JSON.parse(localStorage.getItem('puzzle-box:' + k)), k);
+  const open = async (tubes, hist = []) => { if (tubes) await set('v1:ball', { tubes, hist }); await p.goto('about:blank'); await p.goto(U); if (await p.isVisible('[data-go=ball]')) await p.click('[data-go=ball]'); await p.waitForTimeout(200); };
+  const board = () => p.evaluate(() => [...document.querySelectorAll('#ballBoard .flask')].map(f => [...f.children].map(b => +b.dataset.c)));
+  const tap = async i => { await p.click(`#ballBoard .flask >> nth=${i}`); await p.waitForTimeout(60); };
+  const count = id => p.textContent(`#${id} .count`);
+  const res = () => p.evaluate(() => document.querySelector('#result').hidden ? null : [document.querySelector('#result h2').getAttribute('aria-label'), ...[...document.querySelectorAll('#result .line')].map(e => e.textContent)].join(' / '));
+  const full = () => p.evaluate(() => document.querySelector('#ball').classList.contains('full'));
+
+  await p.goto(U); await p.evaluate(() => (localStorage.clear(), localStorage.setItem('puzzle-box:seen:ball', '1')));
+  // Lv.1：3色＋空2本。色ごとに4個
+  await open();
+  const first = await board();
+  assert.strictEqual(first.length, 5); assert.strictEqual(first.filter(t => !t.length).length, 2);
+  for (const c of [0, 1, 2]) assert.strictEqual(first.flat().filter(x => x === c).length, 4);
+  console.log('Lv.1:', JSON.stringify(first));
+
+  // 移せない（一番上の色が違う）→ そのまま。同じ色の上へは移る。1色で4個そろうと栓をする
+  await open([[0, 0, 0, 1], [1, 1, 1], [0], []]);
+  await tap(2); await tap(1); assert.deepStrictEqual(await board(), [[0, 0, 0, 1], [1, 1, 1], [0], []]);
+  assert.strictEqual(await p.locator('#ballBoard .flask.sel').count(), 1, '移せないときは、タップしたフラスコを選び直す');
+  await tap(1); // 選び直したのを外す
+  await tap(0); await tap(1); assert.deepStrictEqual(await board(), [[0, 0, 0], [1, 1, 1, 1], [0], []]);
+  assert(await p.isVisible('#ballBoard .flask.done >> nth=0'));
+  // 最後の1個でクリア → Lv.2・1連勝
+  await tap(2); await tap(0); await p.waitForTimeout(200);
+  const won = await res(); console.log('クリア:', won); assert.match(won, /1連勝 \/ Lv\.2 へ/);
+  assert.strictEqual(await get('level:ball'), 2); assert.strictEqual((await get('streak:ball')).cur, 1);
+  assert.strictEqual(await get('v1:ball'), null, 'クリアした盤面は残さない');
+
+  // まとめて移る（上に続く同じ色が、入るだけ）→ 1手戻すで元に戻る
+  await open([[0, 1, 1], [1, 1], [0, 0, 0], []]);
+  await tap(0); await tap(3); assert.deepStrictEqual(await board(), [[0], [1, 1], [0, 0, 0], [1, 1]]);
+  await p.click('#ballUndo'); await p.waitForTimeout(100); assert.deepStrictEqual(await board(), [[0, 1, 1], [1, 1], [0, 0, 0], []]);
+  assert.strictEqual(await count('ballUndo'), '2');
+  await p.click('#ballUndo'); assert.strictEqual(await count('ballUndo'), '2', '戻す手がなければ減らない');
+  // 入るだけ：2個の上に2個まで
+  await tap(0); await tap(1); assert.deepStrictEqual(await board(), [[0], [1, 1, 1, 1], [0, 0, 0], []]);
+  console.log('まとめて移る・1手戻す OK');
+
+  // フラスコ追加：空のフラスコが1本増える
+  await open([[0, 1, 0, 1], [1, 0, 1, 0], [], []]);
+  await p.click('#ballTube'); assert.strictEqual((await board()).length, 5); assert.strictEqual(await count('ballTube'), '2');
+  // 色を消す：押してから、フラスコをタップ → 一番上の色が全部消え、上のボールは下に詰まる
+  await p.click('#ballErase'); assert(await p.isVisible('#ball .if-pick'));
+  await tap(0); await p.waitForTimeout(100);
+  assert.deepStrictEqual(await board(), [[0, 0], [0, 0], [], [], []]); assert.strictEqual(await count('ballErase'), '2');
+  console.log('フラスコ追加・色を消す OK');
+
+  // 詰み（空がなく、どこにも移せない）→ アイテムだけ押せる。「あきらめる」で失敗
+  await open([[0, 1, 0, 1], [1, 0, 1, 0]]);
+  assert(await full(), '詰みの画面にならない'); assert(await p.isVisible('#ball .if-stuck'));
+  assert.strictEqual(await p.textContent('#ballNew'), '新しい盤面あきらめる');
+  // フラスコを足せば、また動かせる
+  await p.click('#ballTube'); assert(!(await full()));
+  await tap(0); await tap(2); assert.deepStrictEqual(await board(), [[0, 1, 0], [1, 0, 1, 0], [1]]);
+  // 再開：同じ盤面に戻る
+  await open(); assert.deepStrictEqual(await board(), [[0, 1, 0], [1, 0, 1, 0], [1]]);
+  console.log('詰み → フラスコ追加・再開 OK');
+  // アイテムが全部 0 で詰むと、すぐ失敗。連勝が途切れ、レベルが下がる
+  await set('items:ball', { n: { undo: 0, tube: 0, erase: 0 }, plan: null, turn: 0 });
+  await set('streak:ball', { cur: 1, best: 1, playing: true });
+  await open([[0, 1, 0, 1], [1, 0, 1, 0]]);
+  const lost = await res(); console.log('詰み・アイテムなし:', lost); assert.match(lost, /失敗…/); assert.match(lost, /1連勝でストップ・Lv\.1 に下がります/);
+  assert.strictEqual(await get('level:ball'), 1);
+
+  console.log('errors:', errs); assert.deepStrictEqual(errs, []);
+  await b.close();
+})();

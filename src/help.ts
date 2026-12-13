@@ -3,6 +3,7 @@ import closeUrl from './assets/face-close.png';
 import { range } from './gen.ts';
 import { $, div, kv, tileEl, giftEl, faceUrl, ribbon, ITEM_ICON } from './ui.ts';
 import { DIST_COLORS, X_SVG } from './games/dist.ts';
+import { flaskEl } from './games/ball.ts';
 
 // ── 遊び方（初回は自動で、？ボタンでいつでも出す） ──
 // 1ページ・1つの話題。短い説明の下に、そのページの内容を実際の操作のように見せる図（デモ）を置き、開いているページのデモだけをループ再生する
@@ -96,6 +97,21 @@ export const Help = (() => {
   }
   const pop = (e: Element, ms = 300) => e.animate([{ scale: 0, opacity: 0 }, { scale: 1.15, opacity: 1, offset: .6 }, { scale: 1 }], { duration: ms, easing: 'ease-out' }).finished;
   const shake = (e: Element) => e.animate([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '0' }], { duration: 250 }).finished;
+  // ボール仕分けの部品：フラスコの上の n 個を口の上へ持ち上げる・a の上の n 個を b へ移す（本物と同じく、行き先の口の上を通って落ちる）
+  const lift = (f: HTMLElement, n: number) => [...f.children].slice(-n).forEach(b => (b as HTMLElement).style.setProperty('--up', String(4 - f.children.length + .7)));
+  async function pour(a: HTMLElement, b: HTMLElement, n: number) {
+    const balls = [...a.children].slice(-n) as HTMLElement[], rs = balls.map(x => x.getBoundingClientRect()), base = b.children.length;
+    balls.forEach((x, k) => { x.style.transition = 'none'; x.style.setProperty('--i', String(base + k)); x.style.removeProperty('--up'); b.append(x); });
+    const top = b.getBoundingClientRect().top;
+    await Promise.all(balls.map((x, k) => {
+      const r = x.getBoundingClientRect(), o = rs[k], over = top - r.height * (1.2 + (n - 1 - k)) - r.top;
+      return x.animate([{ transform: `translate(${o.left - r.left}px, ${o.top - r.top}px)` }, { transform: `translate(0, ${over}px)`, offset: .55 }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out' }).finished;
+    }));
+    balls.forEach(x => { x.style.transition = ''; });
+    const cs = [...b.children].map(x => (x as HTMLElement).dataset.c);
+    b.classList.toggle('done', cs.length === 4 && cs.every(c => c === cs[0]));
+  }
+  const flasks = (...ts: number[][]) => { const fs = ts.map(t => flaskEl(t)); return { row: h('flasks demo-flasks', ...fs), fs }; };
   // 文字を出して消す（BANG! やボーナスの名前）
   function label(root: HTMLElement, text: string, x: number, y: number, cls = 'demo-label', ms = 900) {
     const e = div(cls); e.innerHTML = text;
@@ -344,6 +360,52 @@ export const Help = (() => {
           const card = h('score-card'); card.style.cssText = '--n:0;--i:0';
           card.innerHTML = '<small>得点</small><b>12,300</b><i class="new">自己ベスト更新！</i><span>今日のベスト 12,300・自己ベスト 12,300</span>';
           root.append(card, h('demo-lv', 'Lv.2 へ'));
+          return async w => { await w(3000); };
+        }) },
+    ],
+    ball: [
+      { title: 'ルール', text: 'フラスコをタップすると、一番上のボールが持ち上がります。別のフラスコをタップすると、そこへ移ります。どのフラスコも1色ずつにそろえるとクリアです。',
+        demo: () => scene(root => {
+          const { row, fs } = flasks([0, 1], [0, 0, 0], [1]); root.append(row); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(fs[0], w); lift(fs[0], 1); await w(250); await f.tap(fs[2], w); await pour(fs[0], fs[2], 1);
+            await w(300); await f.tap(fs[0], w); lift(fs[0], 1); await w(250); await f.tap(fs[1], w); await pour(fs[0], fs[1], 1);
+            await w(1400);
+          };
+        }) },
+      { title: 'まとめて移る', text: '一番上に同じ色が続いていれば、入るだけまとめて移ります。移せるのは、空のフラスコか、一番上が同じ色のフラスコだけです。',
+        demo: () => scene(root => {
+          const { row, fs } = flasks([2, 1, 1], [3], [1]); root.append(row); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(fs[0], w); lift(fs[0], 2); await w(300);
+            await f.tap(fs[1], w); await shake(fs[1]); await w(300);
+            await f.tap(fs[2], w); await pour(fs[0], fs[2], 2);
+            await w(1400);
+          };
+        }) },
+      { title: 'もう動かせない', text: 'どこにも移せなくなると、アイテムしか押せなくなります。使えるアイテムがなければ失敗です。',
+        demo: () => scene(root => {
+          const { row } = flasks([0, 1, 2, 3], [1, 2, 3, 0], [2, 3, 0, 1]); const msg = h('demo-stuck', 'もう動かせません…');
+          root.append(msg, row);
+          return async w => { await w(3000); };
+        }) },
+      { title: 'お助けアイテム', text: '1手戻す・空のフラスコを1本足す・選んだ色のボールを全部消す、の3つです。最初は3個ずつ。3連勝ごとに1つもらえます。',
+        demo: () => scene(root => {
+          const { row, fs } = flasks([0, 1, 2, 1], [2, 1, 0, 0], [2, 0, 2]), btn = itemBtn(ITEM_ICON.erase, '色を消す', 3); root.append(row, btn.el); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(btn.el, w); btn.el.classList.add('on'); await w(300);
+            await f.tap(fs[0], w); btn.el.classList.remove('on'); btn.set(2);
+            const pops = [...row.querySelectorAll<HTMLElement>('.ball[data-c="1"]')];
+            await Promise.all(pops.map((b, k) => b.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: 280, delay: k * 60, fill: 'forwards' }).finished));
+            // 消えたぶん、上のボールが下に詰まる
+            for (const fl of fs) [...fl.children].filter(b => !pops.includes(b as HTMLElement)).forEach((b, i) => (b as HTMLElement).style.setProperty('--i', String(i)));
+            pops.forEach(b => b.remove());
+            await w(1500);
+          };
+        }) },
+      { title: 'レベル', text: 'クリアするとレベルが1つ上がり（Lv.20まで）、色の数が増えていきます。動かした盤面を「新しい盤面」で捨てると1つ下がります。',
+        demo: () => scene(root => {
+          root.append(h('demo-lv', 'Lv.2 へ'));
           return async w => { await w(3000); };
         }) },
     ],

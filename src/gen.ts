@@ -250,3 +250,63 @@ export function bangGenerate(lv: number, specials: number[] = []) {
     if (performance.now() - t0 > (target === 3 ? 250 : 1500) && (two || i > 2000)) return { ...(two ?? L), need: two ? 2 : 1 };
   }
 }
+
+// ── ボール仕分けパズルくん通：フラスコ（下から BALL_CAP 個まで）に色のボールを仕分ける ──
+// 動かすと、一番上に続いている同じ色がまとめて、入るだけ移る。行き先は空か、一番上が同じ色のときだけ
+export const BALL_CAP = 4, BALL_MAX_LV = 20, BALL_COLORS = 11;
+export type Tubes = number[][]; // フラスコごとに、下から順のボールの色
+/** Lv ごとの色の数（Lv.1 は3色、2レベルごとに1色ずつ増えて最大 11 色）。空のフラスコはいつも2本 */
+export const ballColors = (lv: number) => Math.min(BALL_COLORS, 3 + Math.floor(lv / 2));
+/** 一番上に続いている同じ色の数 */
+export const topRun = (t: number[]) => { let n = 0; while (n < t.length && t[t.length - 1 - n] === t[t.length - 1]) n++; return n; };
+/** from から to へ動かせる数（動かせなければ 0） */
+export function ballCanMove(tubes: Tubes, from: number, to: number, cap = BALL_CAP) {
+  const a = tubes[from], b = tubes[to];
+  if (from === to || !a.length || b.length >= cap || (b.length && b[b.length - 1] !== a[a.length - 1])) return 0;
+  return Math.min(topRun(a), cap - b.length);
+}
+export const ballDone = (tubes: Tubes, cap = BALL_CAP) => tubes.every(t => !t.length || (t.length === cap && t.every(c => c === t[0])));
+/** 動かせる手が1つでもあるか（なければ詰み） */
+export const ballAnyMove = (tubes: Tubes, cap = BALL_CAP) => tubes.some((_, i) => tubes.some((_, j) => ballCanMove(tubes, i, j, cap) > 0));
+/** 解けるか（解く手順を返す。budget 局面を調べても分からなければ null） */
+export function ballSolve(start: Tubes, cap = BALL_CAP, budget = 200000): [number, number][] | null {
+  const seen = new Set<string>(), path: [number, number][] = [];
+  const key = (ts: Tubes) => ts.map(t => t.join(',')).sort().join('|');
+  let left = budget;
+  const go = (ts: Tubes): boolean => {
+    if (ballDone(ts, cap)) return true;
+    const k = key(ts);
+    if (seen.has(k) || --left < 0) return false;
+    seen.add(k);
+    const moves: [number, number, number][] = [];
+    for (let i = 0; i < ts.length; i++) for (let j = 0; j < ts.length; j++) {
+      const n = ballCanMove(ts, i, j, cap);
+      if (!n) continue;
+      const a = ts[i], b = ts[j];
+      if (!b.length && a.every(c => c === a[0])) continue; // 1色だけのフラスコを空へ移しても意味がない
+      // 同じ色の上へ積む手・フラスコを1色で満たす手を先に試す
+      moves.push([i, j, (b.length ? 2 : 0) + (b.length + n === cap && b.every(c => c === a[a.length - 1]) ? 2 : 0) + (n === a.length ? 1 : 0)]);
+    }
+    moves.sort((x, y) => y[2] - x[2]);
+    for (const [i, j] of moves) {
+      const n = ballCanMove(ts, i, j, cap), next = ts.map(t => [...t]);
+      next[j].push(...next[i].splice(next[i].length - n));
+      path.push([i, j]);
+      if (go(next)) return true;
+      path.pop();
+    }
+    return false;
+  };
+  return go(start) ? path : null;
+}
+/** Lv の盤面を作る。最初から1色で埋まったフラスコはなく、必ず解ける */
+export function ballGenerate(lv: number): Tubes {
+  const k = ballColors(lv);
+  for (;;) {
+    const balls = shuffle(range(k).flatMap(c => Array(BALL_CAP).fill(c) as number[]));
+    const tubes: Tubes = [...range(k).map(i => balls.slice(i * BALL_CAP, (i + 1) * BALL_CAP)), [], []];
+    if (tubes.some(t => t.length && t.every(c => c === t[0]))) continue;
+    if (tubes.some(t => topRun(t) >= 3)) continue; // 最初から3個並んでいると簡単すぎる
+    if (ballSolve(tubes)) return tubes;
+  }
+}
