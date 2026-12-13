@@ -74,29 +74,25 @@ export const Dist: Game = (() => {
     render();
   }
   const rc = (i: number) => [i / n | 0, i % n];
-  const clash = (a: number, b: number) => {
-    const [ra, ca] = rc(a), [rb, cb] = rc(b);
-    return ra === rb || ca === cb || reg[a] === reg[b] || (Math.abs(ra - rb) < 2 && Math.abs(ca - cb) < 2);
-  };
+  // 人は置いた瞬間に正解か判定され、違えばミスで×になる。なので盤面に残る人は全員正解の場所にいて、ぶつかり合うことはない
   function render(checkWin = false) { // 揃ったら true
-    const people = st.flatMap((v, i) => v === PERSON ? [i] : []), bad = new Set<number>();
-    for (const a of people) for (const b of people) if (a < b && clash(a, b)) bad.add(a).add(b);
+    const people = st.flatMap((v, i) => v === PERSON ? [i] : []);
     [...el.children].forEach((d, i) => {
       if (st[i] === PERSON) {
-        const src = bad.has(i) || wrong.has(i) ? closeUrl : smileUrl; // ルール違反・ミスの人は焦った顔
+        const src = wrong.has(i) ? closeUrl : smileUrl; // ミスの人は焦った顔
         if (d.querySelector('img')?.getAttribute('src') !== src) d.innerHTML = `<img src="${src}" alt="">`;
       } else if (st[i] === MARK) {
         if (!d.querySelector('svg')) d.innerHTML = X_SVG;
       } else d.textContent = '';
       d.classList.toggle('x', st[i] === MARK);
-      d.classList.toggle('bad', bad.has(i) || wrong.has(i));
+      d.classList.toggle('bad', wrong.has(i));
     });
     // ハートと「あと何回ミスできるか」。最後の1回は赤く目立たせる
     const left = LIVES - miss, lives = $('#distLives');
     lives.replaceChildren(...range(LIVES).map(k => { const e = document.createElement('i'); e.textContent = '♥'; e.classList.toggle('lost', k >= left); return e; }));
     lives.append(Object.assign(document.createElement('span'), { textContent: left > 0 ? `ミスあと${left}回` : 'ミス' }));
     lives.classList.toggle('last', left === 1);
-    const won = people.length === n && !bad.size;
+    const won = people.length === n;
     if (won) store.clear('dist'); else store.save('dist', { n, reg, sol, st, miss } satisfies Save);
     if (checkWin && won) {
       buzz(CLEAR);
@@ -134,7 +130,6 @@ export const Dist: Game = (() => {
     const rows = range(n).filter(r => st[r * n + sol[r]] !== PERSON);
     if (!rows.length || !items.use('hint')) return;
     const r = rows[rnd(rows.length)], j = r * n + sol[r];
-    st.forEach((v, k) => { if (v === PERSON && clash(k, j)) st[k] = EMPTY; });
     st[j] = PERSON;
     streak.played('dist');
     render(true);
@@ -181,7 +176,7 @@ export const Dist: Game = (() => {
       drag = null;
       if (double && !right(i)) return mistake([i]); // 置いた人をその場で判定
       st[i] = double ? PERSON : st[i] === EMPTY ? MARK : EMPTY;
-      if (!render(true)) buzz(st[i] !== PERSON ? TAP : el.children[i].classList.contains('bad') ? 'error' : THUD);
+      if (!render(true)) buzz(st[i] !== PERSON ? TAP : THUD);
     }
     drag = null;
   };

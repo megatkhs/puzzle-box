@@ -197,15 +197,6 @@ export const Help = (() => {
             await w(800);
           };
         }) },
-      { title: 'ルール違反', text: '同じ行・列・色に2人いたり、隣り合っていたりすると、困った顔と赤い枠になります。',
-        demo: () => scene(root => {
-          const m = mini(4, REG4); root.append(m.board); const f = finger(root);
-          return async w => {
-            await w(300); put(m.cells[1], 'p');
-            await w(500); await f.tap(m.cells[6], w, 2); put(m.cells[6], 'p');
-            await w(300); put(m.cells[1], 'bad'); put(m.cells[6], 'bad'); await w(1500);
-          };
-        }) },
       { title: 'ミス', text: '正解ではない場所に人を置くとミスで、そのマスは×になります。ミスが3回（ハート3つ）で失敗です。',
         demo: () => scene(root => {
           const lives = h('lives'); lives.innerHTML = '<i>♥</i><i>♥</i><i>♥</i><span>ミスあと3回</span>';
