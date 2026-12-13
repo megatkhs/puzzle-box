@@ -31,16 +31,44 @@ export function ballEl(c: number) {
 export function flaskEl(t: number[]) {
   const f = div('flask');
   t.forEach((c, i) => { const b = ballEl(c); b.style.setProperty('--i', String(i)); f.append(b); });
-  f.classList.toggle('done', t.length === BALL_CAP && t.every(c => c === t[0]));
+  f.classList.toggle('done', t.length === BALL_CAP && t.every(c => c === t[0])); // そろった：導火線に火がつく
   return f;
+}
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** そろったフラスコの爆発（演出だけ。消すのは呼び出し側）。導火線が燃えてから、ボールが飛び散り、フラスコがはじける */
+export async function boomFx(f: HTMLElement) {
+  if (calm()) return;
+  f.classList.add('done');
+  await f.animate([{ translate: '0' }, { translate: '-1.5px 0' }, { translate: '1.5px -1px' }, { translate: '-1px 1px' }, { translate: '0' }], { duration: 110, iterations: 4 }).finished;
+  const d = f.getBoundingClientRect().width;
+  const burst = div('boom'); f.append(burst);
+  burst.animate([{ scale: .2, opacity: 1 }, { scale: 1.7, opacity: 1, offset: .35 }, { scale: 2.6, opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
+  f.parentElement?.animate([{ translate: '0' }, { translate: '0 5px' }, { translate: '-4px -3px' }, { translate: '3px 2px' }, { translate: '0' }], { duration: 260 }); // 盤面ごと揺れる
+  [...f.querySelectorAll('.ball')].forEach((b, k) => {
+    const dx = (Math.random() - .5) * d * 3, dy = -d * (.6 + Math.random() * 1.6) + k * 4;
+    b.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) rotate(${(Math.random() - .5) * 540}deg) scale(.4)`, opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
+  });
+  f.classList.add('gone'); // ガラスだけ消える（飛び散るボールと光は残す）
+  await new Promise(r => setTimeout(r, 480));
+}
+/** 並び（el の子）を mutate で組み替え、removed 番目が抜けたぶん、残りがなめらかに詰まる */
+export function reflow(el: HTMLElement, removed: number, mutate: () => void) {
+  const before = [...el.children].map(c => c.getBoundingClientRect());
+  mutate();
+  if (calm()) return;
+  [...el.children].forEach((c, j) => {
+    const a = before[j < removed ? j : j + 1], b = c.getBoundingClientRect();
+    if (!a) return;
+    c.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3, .8, .4, 1)' });
+  });
 }
 
 type Move = [from: number, to: number, n: number];
+interface Step { t: Tubes; m: Move } // 動かす前の盤面と、その手（爆発で消えたフラスコも1手戻すで戻せるように、盤面ごと残す）
 export const Ball: Game = (() => {
   const el = $('#ballBoard'), screen = $('#ball');
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let tubes: Tubes = [], hist: Move[] = [], sel = -1, busy = false, picking = false;
-  interface Save { tubes: Tubes; hist: Move[] }
+  let tubes: Tubes = [], hist: Step[] = [], sel = -1, busy = false, picking = false;
+  interface Save { tubes: Tubes; hist: Step[] }
 
   // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（雀牌BANG と同じ）
   const levels = kv('puzzle-box:level:');
@@ -71,7 +99,7 @@ export const Ball: Game = (() => {
     must(Array.isArray(d.tubes) && d.tubes.every(t => Array.isArray(t) && t.length <= BALL_CAP && t.every(c => Number.isInteger(c) && c >= 0 && c < BALL_COLORS)));
     const per = new Map<number, number>(); for (const c of d.tubes.flat()) per.set(c, (per.get(c) ?? 0) + 1);
     must([...per.values()].every(n => n === BALL_CAP));
-    tubes = d.tubes; hist = Array.isArray(d.hist) ? d.hist : [];
+    tubes = d.tubes; hist = Array.isArray(d.hist) && d.hist.every(h => Array.isArray(h?.t) && Array.isArray(h?.m)) ? d.hist : [];
     mount();
     check(); // 詰んだまま閉じていたら同じ画面にする
   });
@@ -129,8 +157,8 @@ export const Ball: Game = (() => {
   // from の上 n 個を to へ。ボールは持ち上がった位置から、行き先の口の上を通って落ちる
   function move(from: number, to: number, n: number, record: boolean) {
     const fromRects = [...el.children[from].children].slice(-n).map(b => b.getBoundingClientRect());
+    if (record) { hist.push({ t: tubes.map(t => [...t]), m: [from, to, n] }); streak.played('ball'); }
     tubes[to].push(...tubes[from].splice(tubes[from].length - n));
-    if (record) { hist.push([from, to, n]); streak.played('ball'); }
     sel = -1; render();
     const dest = el.children[to] as HTMLElement, moved = [...dest.children].slice(-n) as HTMLElement[];
     const top = dest.getBoundingClientRect().top;
@@ -146,19 +174,27 @@ export const Ball: Game = (() => {
     busy = true;
     setTimeout(() => {
       busy = false;
-      const t = tubes[to];
-      if (record && t.length === BALL_CAP && t.every(c => c === t[0])) { buzz(THUD); if (!calm()) dest.animate([{ transform: 'none' }, { transform: 'translateY(-8%) scale(1.04)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }); }
-      else buzz(TAP);
+      buzz(TAP);
       check();
     }, calm() ? 0 : 340);
   }
-  // 揃ったか・詰んだかを見る
+  // 揃ったか・詰んだかを見る。そろったフラスコは爆発して消え、ボールがなくなればクリア
   function check() {
+    const k = tubes.findIndex(t => t.length === BALL_CAP && t.every(c => c === t[0]));
+    if (k >= 0) return explode(k);
     if (ballDone(tubes)) return win();
     if (ballAnyMove(tubes)) { screen.classList.remove('full'); return; }
     // 詰み：アイテムが残っていれば、盤面を暗くしてアイテムだけ押せるようにする（雀牌BANG の満杯と同じ）
     if (items.count('undo') > 0 && hist.length || items.count('tube') > 0 || items.count('erase') > 0) { buzz('error'); screen.classList.add('full'); }
     else defeat();
+  }
+  async function explode(k: number) {
+    busy = true; buzz(THUD);
+    await boomFx(el.children[k] as HTMLElement);
+    buzz([40, 30, 90]);
+    reflow(el, k, () => { tubes.splice(k, 1); render(); layout(); });
+    busy = false;
+    check();
   }
   function win() {
     store.clear('ball'); buzz(CLEAR);
@@ -184,14 +220,19 @@ export const Ball: Game = (() => {
   // ── アイテム ──
   function undo() {
     if (busy || !hist.length || !items.use('undo')) return;
-    const [from, to, n] = hist.pop()!;
+    const { t, m: [from, to, n] } = hist.pop()!;
     setPicking(false);
-    move(to, from, n, false);
+    if (t.length === tubes.length) return move(to, from, n, false);
+    // 爆発したフラスコごと戻す：消えたフラスコが元の場所にふくらんで戻る
+    tubes = t; sel = -1; render(); layout(); buzz(TAP);
+    if (!calm()) el.children[to].animate([{ scale: .3, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
+    check();
   }
   function addTube() {
     if (busy || !items.use('tube')) return;
     setPicking(false); sel = -1;
-    tubes.push([]); render(); layout();
+    tubes.push([]); for (const h of hist) h.t.push([]); // 1手戻しても、足したフラスコは残す
+    render(); layout();
     if (!calm()) el.lastElementChild!.animate([{ opacity: 0, transform: 'translateY(30%) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
     check();
   }

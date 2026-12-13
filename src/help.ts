@@ -3,7 +3,7 @@ import closeUrl from './assets/face-close.png';
 import { range } from './gen.ts';
 import { $, div, kv, tileEl, giftEl, faceUrl, ribbon, ITEM_ICON } from './ui.ts';
 import { DIST_COLORS, X_SVG } from './games/dist.ts';
-import { flaskEl } from './games/ball.ts';
+import { flaskEl, boomFx, reflow } from './games/ball.ts';
 
 // ── 遊び方（初回は自動で、？ボタンでいつでも出す） ──
 // 1ページ・1つの話題。短い説明の下に、そのページの内容を実際の操作のように見せる図（デモ）を置き、開いているページのデモだけをループ再生する
@@ -364,12 +364,13 @@ export const Help = (() => {
         }) },
     ],
     ball: [
-      { title: 'ルール', text: 'フラスコをタップすると、一番上のボールが持ち上がります。別のフラスコをタップすると、そこへ移ります。どのフラスコも1色ずつにそろえるとクリアです。',
+      { title: 'ルール', text: 'フラスコをタップすると、一番上のボールが持ち上がります。別のフラスコをタップすると、そこへ移ります。同じ色が4つそろうと、フラスコごと爆発！全部消すとクリアです。',
         demo: () => scene(root => {
-          const { row, fs } = flasks([0, 1], [0, 0, 0], [1]); root.append(row); const f = finger(root);
+          const { row, fs } = flasks([0, 1], [0, 0, 0], [1, 1, 1]); root.append(row); const f = finger(root);
+          const boom = async (k: number) => { await boomFx(row.children[k] as HTMLElement); reflow(row, k, () => row.children[k].remove()); };
           return async w => {
-            await w(300); await f.tap(fs[0], w); lift(fs[0], 1); await w(250); await f.tap(fs[2], w); await pour(fs[0], fs[2], 1);
-            await w(300); await f.tap(fs[0], w); lift(fs[0], 1); await w(250); await f.tap(fs[1], w); await pour(fs[0], fs[1], 1);
+            await w(300); await f.tap(fs[0], w); lift(fs[0], 1); await w(250); await f.tap(fs[2], w); await pour(fs[0], fs[2], 1); await boom(2);
+            await w(300); await f.tap(fs[0], w); lift(fs[0], 1); await w(250); await f.tap(fs[1], w); await pour(fs[0], fs[1], 1); await boom(1);
             await w(1400);
           };
         }) },

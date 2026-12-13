@@ -389,12 +389,20 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
   border: 2.5px solid #fff; border-top: 0; border-radius: 0 0 calc(var(--d) / 2 + 5px) calc(var(--d) / 2 + 5px);
   background: linear-gradient(90deg, #ffffff70, #ffffff30 45%, #ffffff60); box-shadow: 0 0 0 1px #3b334618, inset 0 -3px 6px #3b334610; cursor: pointer; }
 .flask::before { content: ''; position: absolute; left: -7px; right: -7px; top: -3px; height: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #3b334618; } /* 口の縁 */
-.flask.done::after { content: ''; position: absolute; left: 3px; right: 3px; top: -9px; height: 10px; border-radius: 4px 4px 2px 2px; background: linear-gradient(#c79a6b, #a87b4f); box-shadow: 0 1px 0 #0002; } /* そろったら栓をする */
+.flask.done { z-index: 3; }
+.flask.gone, .flask.gone::before { border-color: transparent; background: transparent; box-shadow: none; transition: .15s; }
+.boom { position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 10%, #ffd23f 24%, #ff8a2b 42%, #ff5a2a99 56%, #ff5a2a00 70%); }
 .flask.no { animation: no .25s; }
 .ball { position: absolute; left: 50%; bottom: calc(4px + var(--i) * var(--d)); width: var(--d); height: var(--d); margin-left: calc(var(--d) / -2); border-radius: 50%;
   background: radial-gradient(circle at 34% 28%, #ffffffc0 0 9%, #fff0 30%), radial-gradient(circle at 50% 50%, var(--c) 58%, color-mix(in srgb, var(--c), #000 22%));
   box-shadow: inset 0 -2px 3px #0002; translate: 0 calc(var(--up, 0) * var(--d) * -1); transition: translate .15s ease-out; }
 .ball svg { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #fff; opacity: .8; }
+/* 爆弾：右上に口金と導火線。下の爆弾の口金は上の爆弾に隠れ、一番上だけ見える */
+.ball::before { content: ''; position: absolute; left: 63%; top: 5%; width: 30%; height: 17%; rotate: 45deg; border-radius: 2px; background: linear-gradient(#6a6275, #3b3346); }
+.ball::after { content: ''; position: absolute; left: 84%; top: -20%; width: 24%; height: 24%; rotate: 20deg; border: 2px solid transparent; border-left-color: #a8814f; border-radius: 50%; }
+.flask.done .ball::after { border-left-color: #ff9d2e; filter: drop-shadow(0 0 2px #ffcc33) drop-shadow(0 0 4px #ff8a00); animation: fuse .12s steps(2) infinite; } /* そろうと火がつく */
+@keyframes fuse { 50% { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #ffcc33); } }
 #ball header h2 { font-size: 16px; } /* 名前が長いので少し小さく */
 /* 詰み：盤面を暗くして押せず、アイテムだけ押せる。色を消すを選んでいる間は盤面を戻して押せるようにする */
 #ball .full-msg { display: none; }
