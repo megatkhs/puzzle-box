@@ -139,7 +139,7 @@ button:active { transform: translateY(2px); box-shadow: none; }
 @keyframes no { 25% { translate: -3px; } 75% { translate: 3px; } }
 /* そろったときの BANG! と火花（位置は bang.ts が画面座標で置く） */
 .bang-fx { position: fixed; z-index: 50; width: 0; height: 0; pointer-events: none; }
-.bang-fx b { position: absolute; translate: -50% -110%; font-size: calc(24px + var(--c, 1) * 2px); font-weight: 900; font-style: italic; color: var(--accent);
+.bang-fx b { position: absolute; translate: -50% -110%; padding: 0 .25em; /* 斜体で右上へ傾いた分も、虹色の塗り（文字の枠の中だけ）に入れる */ font-size: calc(24px + var(--c, 1) * 2px); font-weight: 900; font-style: italic; color: var(--accent);
   white-space: nowrap; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; text-shadow: 0 3px 6px #0003;
   animation: bang-word .8s cubic-bezier(.3, 1.6, .5, 1) .15s both; }
 .bang-fx i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #f2b632;
