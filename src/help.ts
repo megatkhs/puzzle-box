@@ -312,16 +312,23 @@ export const Help = (() => {
     const items = steps.map(([text]) => h('', text));
     if (list) root.append(h('demo-row', m.board, h('demo-steps', ...items))); else root.append(m.board, cap); // 説明は盤面の下
     for (const i of people) put(m.cells[i], 'p');
+    // 見せたいマスだけ残して、ほかを薄くする（空なら元に戻す）
+    const spot = (cells: number[]) => {
+      m.board.classList.toggle('focusing', cells.length > 0);
+      m.cells.forEach((c, i) => c.classList.toggle('focus', cells.includes(i)));
+    };
     return async w => {
       await w(400);
       for (const [k, [text, cells, focus]] of steps.entries()) {
         if (list) items.forEach((e, j) => e.classList.toggle('on', j === k));
         else cap.textContent = text;
-        if (focus) { m.board.classList.add('focusing'); for (const i of cells) m.cells[i].classList.add('focus'); } // 根拠のマスだけ残して、ほかを薄くする
-        else for (const i of cells) { put(m.cells[i], 'tip'); await w(120); }
+        // 根拠のマスを示すときと、項目を並べているとき（人の周り）は、いま紹介しているマス（と人）以外のトーンを落とす
+        if (focus || list) spot([...cells, ...people]);
+        if (!focus) for (const i of cells) if (!m.cells[i].classList.contains('tip')) { put(m.cells[i], 'tip'); await w(120); } // 前の項目で×にしたマスはそのまま
         await w(focus ? 1400 : 700);
-        if (focus) { m.board.classList.remove('focusing'); for (const i of cells) m.cells[i].classList.remove('focus'); }
+        if (focus) spot([]);
       }
+      spot([]); if (list) items.forEach(e => e.classList.remove('on')); // 最後は全体を見せる
       await w(1500);
     };
   });
@@ -329,7 +336,7 @@ export const Help = (() => {
     dist: [
       { title: '人の周りは全部×', text: '人を置いたら、同じ列・同じ行・周りの8マス・同じ色には、もう誰も置けません。まとめて×にしておくと見通しがよくなります。',
         demo: tipScene(5, [1, 1, 1, 2, 2, 1, 1, 2, 2, 2, 3, 3, 0, 2, 4, 3, 3, 4, 0, 0, 3, 4, 4, 4, 0],
-          [['縦', [2, 7, 17, 22]], ['横', [10, 11, 13, 14]], ['周り', [6, 8, 16, 18]], ['同じ色', [19, 24]]], [12], true) },
+          [['縦', [2, 7, 17, 22]], ['横', [10, 11, 13, 14]], ['周り', [6, 7, 8, 11, 13, 16, 17, 18]], ['同じ色', [18, 19, 24]]], [12], true) },
       { title: '色が1行に収まっている', text: 'ある色のマスが全部同じ行にあれば、その行の人はその色で決まりです。行のほかの色のマスは×になります。列でも同じです。',
         demo: tipScene(5, [1, 1, 1, 2, 2, 0, 0, 0, 2, 2, 3, 3, 3, 3, 2, 3, 4, 4, 3, 2, 4, 4, 4, 3, 3],
           [['この色は1行に収まっている', [5, 6, 7], 'focus'], ['この行のほかの色は×', [8, 9]]]) },
