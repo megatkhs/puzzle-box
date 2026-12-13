@@ -23,8 +23,10 @@ export const Bang: Game = (() => {
   // コンボ：そろえるたびに +1、取れない牌をタップしたら 0。盤面ごとに 0 から
   let combo = 0;
   // 得点：そろえるたびに 100 × その時のコンボ数。つなぐほど伸びる。盤面ごとに 0 から
-  // ボーナス（その BANG の点に倍率）：トレイが空になったら ×1.5、あと1枚で満杯（3枚）の状態からそろえたら「ピンチ脱出」×2
+  // ボーナス（その BANG の点に倍率）：窮地（2手以内にそろえる手がない）に一度でもなってから BANG したら「ピンチを回避！」×2、
+  // そうでなくトレイが空になったら ×1.5。窮地はトレイの枚数ではなく盤面で決めるので、わざとためても稼げない
   // 記録はクリアしたときだけ。全体の最高と、その日の最高（日付が変わったら数え直す）
+  let stuck = false; // 前の BANG のあと、窮地になったことがあるか
   let score = 0, flying = 0; // flying：BANG から得点へ飛んでいる途中の点（着くまで表示に足さない）
   const POINT = 100;
   const records = kv('puzzle-box:best:');
@@ -83,7 +85,7 @@ export const Bang: Game = (() => {
   }
 
   // tiles の k は今の絵柄（シャッフル後）
-  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[]; combo?: number; score?: number }
+  interface Save { C: number; R: number; tiles: TileRow[]; gone: number[]; tray: number[]; stack: number[]; combo?: number; score?: number; stuck?: boolean }
 
   function start() {
     lose();
@@ -104,7 +106,7 @@ export const Bang: Game = (() => {
     setup(unpackTiles(d.tiles), d.C, d.R);
     for (const t of pick(tiles, d.gone)) t.alive = false;
     tray = pick(tiles, d.tray); stack = pick(tiles, d.stack);
-    combo = d.combo ?? 0; score = d.score ?? 0;
+    combo = d.combo ?? 0; score = d.score ?? 0; stuck = d.stuck ?? false;
     mount();
     check(); // 満杯で閉じていたら同じ画面を出す
   });
@@ -112,7 +114,7 @@ export const Bang: Game = (() => {
     C = c; R = r;
     tiles = ts.map(t => Object.assign(t, { el: div('tile'), alive: true }));
     maxZ = Math.max(...tiles.map(t => t.z));
-    tray = []; stack = []; busy = false; combo = 0; score = 0;
+    tray = []; stack = []; busy = false; combo = 0; score = 0; stuck = false;
   }
   function mount() {
     for (const t of tiles) {
@@ -154,11 +156,12 @@ export const Bang: Game = (() => {
     cb.dataset.n = String(combo);
     cb.innerHTML = `<b>${combo}</b><small>COMBO</small><span class="score">${pts(score - flying)}</span>`;
     if (was !== undefined && Number(was) < combo && !calm()) cb.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 350, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+    if (al.length && tray.length < TRAY && !tray.some((x, i) => tray.findIndex(y => y.k === x.k) !== i) && !canBang(al)) stuck = true;
     // 満杯の案内を待っている間（busy）は保存しない
     if (!busy) store.save('bang', {
       C, R, tiles: packTiles(tiles),
       gone: indexes(tiles, tiles.filter(t => !t.alive)),
-      tray: indexes(tiles, tray), stack: indexes(tiles, stack), combo, score,
+      tray: indexes(tiles, tray), stack: indexes(tiles, stack), combo, score, stuck,
     } satisfies Save);
   }
   function check() {
@@ -216,7 +219,6 @@ export const Bang: Game = (() => {
     const last = tray.findLastIndex(x => x.k === t.k);
     tray.splice(last < 0 ? tray.length : last + 1, 0, t);
     stack.push(t);
-    const pinch = tray.length === TRAY; // この牌で最後のマスが埋まった：そろえば「ピンチ脱出」
     const same = tray.filter(x => x.k === t.k);
     if (same.length < MATCH) {
       update(); fly(from, t);
@@ -230,8 +232,9 @@ export const Bang: Game = (() => {
     tray = tray.filter(x => !same.includes(x));
     stack = stack.filter(x => !same.includes(x));
     combo++;
-    const bonus = pinch ? 'ピンチ脱出！' : !tray.length ? 'トレイすっきり' : '';
-    const got = POINT * combo * (pinch ? 2 : !tray.length ? 1.5 : 1);
+    const bonus = stuck ? 'ピンチを回避！' : !tray.length ? 'トレイすっきり' : '';
+    const got = POINT * combo * (stuck ? 2 : !tray.length ? 1.5 : 1);
+    stuck = false; // 抜け出した。このあとの update で今の盤面を調べ直す
     score += got;
     if (!calm()) flying += got; // BANG の「+300」が得点に吸い込まれたときに足す
     update(); fly(from); // 残ったトレイの牌は詰める
@@ -275,6 +278,14 @@ export const Bang: Game = (() => {
       { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(s + 1.15) / 2})`, offset: .5 },
       { transform: 'none' },
     ], { duration: FLY, easing: 'ease-out' });
+  }
+  // 2手以内に BANG できるか。できなければ窮地（ピンチ）。
+  // 1手：取れる牌にトレイと同じ柄がある。2手：トレイに空きがあり、取れる牌 a を取ると、取れる牌の中に a と同じ柄がある（a の下から出てくる牌も含む）
+  function canBang(al: BangTile[]) {
+    const free = al.filter(t => bangFree(t, al));
+    if (free.some(f => tray.some(x => x.k === f.k))) return true;
+    if (tray.length + 1 >= TRAY) return false; // 1枚取ると満杯になって終わる
+    return free.some(a => { const rest = al.filter(t => t !== a); return rest.some(b => b.k === a.k && bangFree(b, rest)); });
   }
   // BANG の下に「+300」を出し、少し止まってから得点へ飛んで吸い込まれる。着いたら得点に足して弾ませる
   function points(n: number, bonus: string, x: number, y: number) {

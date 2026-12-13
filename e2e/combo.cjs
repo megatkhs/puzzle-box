@@ -37,12 +37,15 @@ const assert = require('assert');
   const best = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:best:bang')));
   assert.deepStrictEqual([best.all, best.day], [2000, 1050]); // 日付が変わったので今日のベストは数え直し
   await p.click('#resultBtns button'); console.log('得点 (300 + 400) × 1.5 = 1,050、今日のベスト更新（自己ベストは据え置き）OK');
-  // ピンチ脱出：トレイに3枚ある状態からそろえると 2 倍
-  await open({ ...base, tiles: [[0, 0, 0, 5], [4, 0, 0, 7], [8, 0, 0, 3], [0, 4, 0, 5], [4, 4, 0, 7], [8, 4, 0, 3]] });
-  for (const n of [1, 2, 3]) { await tile(n); await p.waitForTimeout(300); }
-  assert.strictEqual(await p.locator('#tray .tile').count(), 3);
-  await tile(4); await p.waitForTimeout(800);
-  assert.strictEqual(await score(), 200); console.log('ピンチ脱出で 100 × 2 = 200 OK');
+  // ピンチを回避：2手以内にそろえられない盤面（7 の下に 5、5 の下に 7）から抜け出してそろえると 2 倍
+  await open({ ...base, tiles: [[0, 0, 1, 7], [0, 0, 0, 5], [4, 0, 1, 5], [4, 0, 0, 7]] });
+  assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:bang')).stuck), true);
+  for (const n of [1, 2]) { await tile(n); await p.waitForTimeout(300); }
+  await tile(3); await p.waitForTimeout(800);
+  assert.strictEqual(await score(), 200); // 100 × 2（ピンチを回避）。トレイには 7 が残る
+  await tile(4); await p.waitForSelector('#result:not([hidden]) .score-card');
+  assert.strictEqual(await p.textContent('.score-card b'), '500'); await p.click('#resultBtns button'); // + 200 × 1.5（トレイすっきり）。窮地は抜けたので 2 倍にはならない
+  console.log('ピンチを回避で 100 × 2、そのあとトレイすっきりで 200 × 1.5 OK');
   // BANG の演出中でも、すぐ次の牌を取れる（待たされない）
   await open({ ...base, tiles: [[0, 0, 0, 5], [4, 0, 0, 5], [0, 4, 0, 7], [4, 4, 0, 7]] });
   await p.evaluate(async () => {
