@@ -265,16 +265,15 @@ export function ballCanMove(tubes: Tubes, from: number, to: number, cap = BALL_C
   if (from === to || !a.length || b.length >= cap || (b.length && b[b.length - 1] !== a[a.length - 1])) return 0;
   return Math.min(topRun(a), cap - b.length);
 }
-export const ballDone = (tubes: Tubes, cap = BALL_CAP) => tubes.every(t => !t.length || (t.length === cap && t.every(c => c === t[0])));
-/** 動かせる手が1つでもあるか（なければ詰み） */
-export const ballAnyMove = (tubes: Tubes, cap = BALL_CAP) => tubes.some((_, i) => tubes.some((_, j) => ballCanMove(tubes, i, j, cap) > 0));
-/** 解けるか（解く手順を返す。budget 局面を調べても分からなければ null） */
-export function ballSolve(start: Tubes, cap = BALL_CAP, budget = 200000): [number, number][] | null {
+const ballFull = (t: number[], cap = BALL_CAP) => t.length === cap && t.every(c => c === t[0]);
+export const ballDone = (tubes: Tubes, cap = BALL_CAP) => tubes.every(t => !t.length || ballFull(t, cap));
+/** goal（既定はクリア）にたどり着く手順を返す。たどり着けなければ null、budget 局面を調べても分からなければ undefined */
+export function ballSolve(start: Tubes, cap = BALL_CAP, budget = 200000, goal = (ts: Tubes) => ballDone(ts, cap)): [number, number][] | null | undefined {
   const seen = new Set<string>(), path: [number, number][] = [];
   const key = (ts: Tubes) => ts.map(t => t.join(',')).sort().join('|');
   let left = budget;
   const go = (ts: Tubes): boolean => {
-    if (ballDone(ts, cap)) return true;
+    if (goal(ts)) return true;
     const k = key(ts);
     if (seen.has(k) || --left < 0) return false;
     seen.add(k);
@@ -297,8 +296,10 @@ export function ballSolve(start: Tubes, cap = BALL_CAP, budget = 200000): [numbe
     }
     return false;
   };
-  return go(start) ? path : null;
+  return go(start) ? path : left < 0 ? undefined : null;
 }
+/** 詰み：どう動かしても、もう1本もそろえられない（同じ色の上を行き来するだけ、など）。調べきれなければ詰みとしない */
+export const ballStuck = (tubes: Tubes, cap = BALL_CAP) => ballSolve(tubes, cap, 20000, ts => ts.some(t => ballFull(t, cap))) === null;
 /** Lv の盤面を作る。最初から1色で埋まったフラスコはなく、必ず解ける */
 export function ballGenerate(lv: number): Tubes {
   const k = ballColors(lv);

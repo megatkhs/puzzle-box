@@ -68,6 +68,9 @@ const assert = require('assert');
   // 再開：同じ盤面に戻る
   await open(); assert.deepStrictEqual(await board(), [[0, 1, 0], [1, 0, 1, 0], [1]]);
   console.log('詰み → フラスコ追加・再開 OK');
+  // 同じ色の上へ行き来できるだけで、もう1本もそろえられないときも詰み（Issue #2）
+  await open([[0, 2, 1, 2], [1, 2, 1, 0], [0, 1, 2], [0]]);
+  assert(await full(), '行き来しかできないのに詰みの画面にならない');
   // アイテムが全部 0 で詰むと、すぐ失敗。連勝が途切れ、レベルが下がる
   await set('items:ball', { n: { undo: 0, tube: 0, erase: 0 }, plan: null, turn: 0 });
   await set('streak:ball', { cur: 1, best: 1, playing: true });

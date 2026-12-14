@@ -1,4 +1,4 @@
-import { ballGenerate, ballCanMove, ballDone, ballAnyMove, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
+import { ballGenerate, ballCanMove, ballDone, ballStuck, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLEAR, store, streak, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
 
@@ -186,7 +186,7 @@ export const Ball: Game = (() => {
     for (const t of tubes) if (full(t) && !booming.has(t)) void explode(t);
     if (booming.size) return; // クリア・詰みは、爆発が終わってから見る
     if (ballDone(tubes)) return win();
-    if (ballAnyMove(tubes)) { screen.classList.remove('full'); return; }
+    if (!ballStuck(tubes)) { screen.classList.remove('full'); return; }
     // 詰み：アイテムが残っていれば、盤面を暗くしてアイテムだけ押せるようにする（雀牌BANG の満杯と同じ）
     if (items.count('undo') > 0 && hist.length || items.count('tube') > 0 || items.count('erase') > 0) { buzz('error'); screen.classList.add('full'); }
     else defeat();
