@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { parkGenerate, parkOrder, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballCanMove, ballDone, ballHopeless, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
+import { parkGenerate, parkOrder, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballEase, BALL_EMPTY, ballCanMove, ballDone, ballHopeless, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -44,14 +44,16 @@ for (const lv of [10, 15, 20]) {
 }
 console.log('bang ok');
 
-// ボール仕分け：各レベルで、色ごとに BALL_CAP 個・空のフラスコ2本・解ける・最初から1色のフラスコがない。解く手順どおりに動かすと全部そろう
-for (let lv = 1; lv <= BALL_MAX_LV; lv++) {
-  const t0 = Date.now(), N = 30;
+// ボール仕分け：各レベル・各難易度で、色ごとに BALL_CAP 個・空のフラスコが決まった本数・解ける・最初から1色のフラスコがない。解く手順どおりに動かすと全部そろう
+assert.strictEqual(ballColors(1), 3); assert.strictEqual(ballColors(BALL_MAX_LV), 11);
+for (let lv = 2; lv <= BALL_MAX_LV; lv++) assert(ballColors(lv) - ballColors(lv - 1) <= 1, '色が一度に2色以上増える');
+for (const empty of BALL_EMPTY) for (let lv = 1; lv <= BALL_MAX_LV; lv++) {
+  const t0 = Date.now(), N = empty === 1 && lv > 14 ? 1 : 3; // ゲキムズの色が多い盤面は作るのに時間がかかる
   let moves = 0;
   for (let i = 0; i < N; i++) {
-    const tubes = ballGenerate(lv), k = ballColors(lv);
-    assert.strictEqual(tubes.length, k + 2);
-    assert.strictEqual(tubes.filter(t => !t.length).length, 2);
+    const tubes = ballGenerate(lv, empty), k = ballColors(lv);
+    assert.strictEqual(tubes.length, k + empty);
+    assert.strictEqual(tubes.filter(t => !t.length).length, empty);
     for (let c = 0; c < k; c++) assert.strictEqual(tubes.flat().filter(x => x === c).length, BALL_CAP);
     assert(!tubes.some(t => t.length && t.every(c => c === t[0])), `Lv${lv}: 最初から1色のフラスコ`);
     const path = ballSolve(tubes);
@@ -60,8 +62,11 @@ for (let lv = 1; lv <= BALL_MAX_LV; lv++) {
     for (const [a, b] of path) { const n = ballCanMove(ts, a, b); assert(n > 0); ts[b].push(...ts[a].splice(ts[a].length - n)); }
     assert(ballDone(ts)); moves += path.length;
   }
-  if (lv % 4 === 1 || lv === BALL_MAX_LV) console.log(`ball Lv${lv} ${ballColors(lv)}色: ${((Date.now() - t0) / N).toFixed(1)}ms/盤・解く手順 平均${(moves / N).toFixed(0)}手`);
+  if (lv % 4 === 1 || lv === BALL_MAX_LV) console.log(`ball 空${empty}本 Lv${lv} ${ballColors(lv)}色: ${((Date.now() - t0) / N).toFixed(0)}ms/盤・解く手順 平均${(moves / N).toFixed(0)}手`);
 }
+// 同じ色の数が続く段では、後の段ほど難しい盤面を選ぶ（Lv13 と Lv14 は同じ8色。むずかしいで比べる）
+{ let a = 0, b = 0; for (let i = 0; i < 10; i++) { a += ballEase(ballGenerate(13, 2), 40); b += ballEase(ballGenerate(14, 2), 40); }
+  assert.strictEqual(ballColors(13), ballColors(14)); assert(a > b, `後の段が難しくない ${a} ${b}`); }
 // 見込みなし：手は残っていても、もう1本もそろえられない盤面（Issue #2）。そろえられる盤面・新しい盤面は見込みなしではない
 assert(ballHopeless([[0, 2, 1, 2], [1, 2, 1, 0], [0, 1, 2], [0]]), '行き来しかできないのに見込みなしにならない');
 // 空のフラスコがあっても、そろえられないものはそろえられない（ロックはせず、ぐるぐる回り始めたら知らせる）
