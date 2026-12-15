@@ -1,6 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
-// ダイナマイト駐車場：出られる1本は外へ・ふさがっているとミス・全部出してクリア・3ミスで失敗・ヒント・放り投げ・再開
+// ダイナマイト駐車場：出られる1本は外へ・ふさがっているとミス・全部出してクリア・3ミスで失敗・ヒント・放り投げ・再開・太いダイナマイト
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await (await b.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' })).newPage(); // 動きなしで、操作の結果だけを見る
@@ -47,6 +47,15 @@ const assert = require('assert');
   await p.waitForTimeout(100);
   const lost = await res(); console.log('失敗:', lost); assert.match(lost, /失敗… \/ ミスが3回 \/ 1連勝でストップ・Lv\.1 に下がります/);
   assert.strictEqual(await get('level:park'), 1);
+
+  // 太いダイナマイト（2列ぶん）：前の2列のうち1列でもふさがっているとミス。ふさいでいる1本を出せば出られる
+  await open([{ x: 0, y: 0, len: 3, dir: 1, wd: 2 }, { x: 3, y: 1, len: 2, dir: 2 }]);
+  assert.strictEqual(await p.getAttribute('#parkBoard .stick >> nth=0', 'class'), 'stick big');
+  await tap(0); assert.strictEqual(await n(), 2); assert.strictEqual(await livesText(), 'ミスあと2回');
+  await tap(1); assert.strictEqual(await n(), 1);
+  await tap(0); await p.waitForTimeout(200);
+  assert.match(await res(), /ぜんぶ爆破！/);
+  console.log('太いダイナマイト OK');
 
   console.log('errors:', errs); assert.deepStrictEqual(errs, []);
   await b.close();
