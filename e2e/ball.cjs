@@ -48,16 +48,22 @@ const assert = require('assert');
   assert.deepStrictEqual(await board(), [[0, 1, 1], [1, 1], [0, 0, 0], [], []]);
   console.log('まとめて移る・爆発・1手戻す OK');
 
+  // アイテムは盤面ごとに1回ずつ（持ち越さない）：新しい盤面で1個ずつに戻る
+  await set('items:ball', { n: { rewind: 0, tube: 5, erase: 0 }, plan: null, turn: 0 }); await set('v1:ball', null);
+  await set('streak:ball', { ...(await get('streak:ball')), playing: false }); await open(); // 遊びかけを捨てた扱いにしない（レベルを下げない）
+  for (const id of ['ballRewind', 'ballTube', 'ballErase']) assert.strictEqual(await count(id), '1', id);
+  assert(await p.isHidden('[data-reward=ball]'), '連勝のごほうびはない');
   // フラスコ追加：空のフラスコが1本増える
   await open([[0, 1, 0, 1], [1, 0, 1, 0], [], []]);
-  await p.click('#ballTube'); assert.strictEqual((await board()).length, 5); assert.strictEqual(await count('ballTube'), '1');
+  await p.click('#ballTube'); assert.strictEqual((await board()).length, 5); assert.strictEqual(await count('ballTube'), '0');
   // 色を消す：押してから、フラスコをタップ → 一番上の色が全部消え、上のボールは下に詰まる
   await p.click('#ballErase'); assert(await p.isVisible('#ball .if-pick'));
   await tap(0); await p.waitForTimeout(100);
-  assert.deepStrictEqual(await board(), [[0, 0], [0, 0], [], [], []]); assert.strictEqual(await count('ballErase'), '2');
+  assert.deepStrictEqual(await board(), [[0, 0], [0, 0], [], [], []]); assert.strictEqual(await count('ballErase'), '0');
   console.log('フラスコ追加・色を消す OK');
 
   // 詰み（空がなく、どこにも移せない）→ アイテムだけ押せる。「あきらめる」で失敗
+  await set('items:ball', { n: { rewind: 1, tube: 1, erase: 1 }, plan: null, turn: 0 });
   await open([[0, 1, 0, 1], [1, 0, 1, 0]]);
   assert(await full(), '詰みの画面にならない'); assert(await p.isVisible('#ball .if-stuck'));
   assert.strictEqual(await p.textContent('#ballNew'), '新しい盤面あきらめる');

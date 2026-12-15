@@ -49,6 +49,8 @@ export function makeItems(id: string, labels: Record<string, string>, choose: (t
     },
     /** コンボのごほうびなど、その場で1個渡す */
     give(k: string) { bag.n[k]++; save(); },
+    /** 盤面ごとに配る（持ち越さない）ゲームで、新しい盤面の始まりに呼ぶ。連勝のごほうびは使わない */
+    refill(n: Record<string, number>) { Object.assign(bag.n, n); bag.plan = null; save(); },
     /** 連勝が途切れたら、この盤面のごほうびもなくなる */
     drop() { if (bag.plan) { bag.plan = null; save(); } },
   };

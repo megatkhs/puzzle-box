@@ -83,18 +83,18 @@ export const Ball: Game = (() => {
   }
   setLv(levels.load<number>('ball') ?? 1);
 
-  // お助けアイテム：最初は3個ずつ。連勝が3の倍数になる盤面をクリアすると、順番に1つもらえる（1手戻すはアイテムではなく何度でも使える）
-  const NAMES = ['rewind', 'tube', 'erase'];
-  const items = makeItems('ball', { rewind: '巻き戻し', tube: 'フラスコ追加', erase: '色を消す' }, turn => [NAMES[turn % NAMES.length]]);
+  // お助けアイテム：盤面ごとに1回ずつ使える（持ち越さない）。1手戻すはアイテムではなく何度でも使える
+  const ALLOW = { rewind: 1, tube: 1, erase: 1 };
+  const items = makeItems('ball', { rewind: '巻き戻し', tube: 'フラスコ追加', erase: '色を消す' }, () => []);
   function lose() {
     if (!streak.get('ball').playing) return;
-    setLv(lv - 1); streak.abandoned('ball'); items.drop();
+    setLv(lv - 1); streak.abandoned('ball');
   }
 
   function start() {
     lose();
     tubes = ballGenerate(lv); hist = [];
-    items.plan();
+    items.refill(ALLOW);
     mount();
     deal();
   }
@@ -215,10 +215,10 @@ export const Ball: Game = (() => {
   }
   function win() {
     store.clear('ball'); buzz(CLEAR);
-    const c = streak.won('ball'), up = lv < BALL_MAX_LV, got = items.claim();
+    const c = streak.won('ball'), up = lv < BALL_MAX_LV;
     setLv(lv + 1);
     if (!calm()) [...el.children].forEach((f, i) => f.animate([{ transform: 'none' }, { transform: 'translateY(-14%)', offset: .35 }, { transform: 'none' }], { duration: 500, delay: i * 60, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
-    setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : '', got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), calm() ? 0 : 600);
+    setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : ''], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), calm() ? 0 : 600);
   }
   function defeat() {
     const s = streak.get('ball'), was = lv;
