@@ -1,4 +1,4 @@
-import { range, parkGenerate, stickPath, DIRS, PARK_MAX_LV, type Stick } from '../gen.ts';
+import { range, parkGenerate, stickPath, stickCells, DIRS, PARK_MAX_LV, type Stick } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLEAR, store, streak, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
 
@@ -10,19 +10,29 @@ const COLORS = ['#e5534b', '#f08c3a', '#e9b324', '#4caf6a', '#26a69a', '#4aa3e8'
 /** ダイナマイト1本。中身は右向きで描き、向きに合わせて回す（後ろに導火線、前に矢印）。遊び方の図でも使う */
 export function stickEl(s: Stick) {
   const e = div('stick');
-  e.style.cssText = `--x:${s.x};--y:${s.y};--w:${s.dir % 2 ? s.len : 1};--h:${s.dir % 2 ? 1 : s.len};--len:${s.len};--rot:${[-90, 0, 90, 180][s.dir]}deg;--c:${COLORS[(s.x * 4 + s.y * 7 + s.len) % COLORS.length]}`;
+  const wd = s.wd ?? 1;
+  e.classList.toggle('big', wd > 1);
+  e.style.cssText = `--x:${s.x};--y:${s.y};--w:${s.dir % 2 ? s.len : wd};--h:${s.dir % 2 ? wd : s.len};--len:${s.len};--wd:${wd};--rot:${[-90, 0, 90, 180][s.dir]}deg;--c:${COLORS[(s.x * 4 + s.y * 7 + s.len + (wd - 1) * 5) % COLORS.length]}`;
   e.innerHTML = `<div class="tnt"><i class="fuse"></i><b>${ARROW}</b></div>`;
   return e;
 }
-/** 画面の端（x, y）での爆発。光が広がり、画面が揺れる */
-export function edgeBoom(x: number, y: number, shake?: HTMLElement) {
-  buzz([40, 30, 90]);
+/** 画面の端（x, y）での爆発。光が広がり、画面が揺れる。k は大きさ（太いダイナマイトは大きく、強く揺れる） */
+export function edgeBoom(x: number, y: number, shake?: HTMLElement, k = 1) {
+  buzz(k > 1 ? [60, 30, 140] : [40, 30, 90]);
   if (calm()) return;
   const b = div('edge-boom');
   b.style.cssText = `left:${Math.min(Math.max(x, 0), innerWidth)}px;top:${Math.min(Math.max(y, 0), innerHeight)}px`;
   document.body.append(b);
-  b.animate([{ scale: .2, opacity: 1 }, { scale: 1.2, opacity: 1, offset: .3 }, { scale: 1.8, opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.2, .8, .3, 1)' }).finished.then(() => b.remove());
-  shake?.animate([{ translate: '0' }, { translate: '0 6px' }, { translate: '-5px -3px' }, { translate: '4px 2px' }, { translate: '0' }], { duration: 280 });
+  b.animate([{ scale: .2 * k, opacity: 1 }, { scale: 1.2 * k, opacity: 1, offset: .3 }, { scale: 1.8 * k, opacity: 0 }], { duration: 600 * Math.sqrt(k), easing: 'cubic-bezier(.2, .8, .3, 1)' }).finished.then(() => b.remove());
+  if (shake) clipY(shake.animate([{ translate: '0' }, { translate: `0 ${6 * k}px` }, { translate: `${-5 * k}px ${-3 * k}px` }, { translate: `${4 * k}px ${2 * k}px` }, { translate: '0' }], { duration: 280 * Math.sqrt(k) }).finished);
+}
+/** p が終わるまで、ページの縦スクロールバーを出さない（style.css の html.clip-y）。
+ *  画面ごと揺れる間や、ダイナマイトが画面の下の外まで走る間は、ページが縦にはみ出すため。
+ *  いくつも重なったときは、最後の1つが終わるまで外さない */
+let clipping = 0;
+function clipY(p: Promise<unknown>) {
+  clipping++; document.documentElement.classList.add('clip-y');
+  p.catch(() => {}).finally(() => { if (!--clipping) document.documentElement.classList.remove('clip-y'); });
 }
 
 export const Park: Game = (() => {
@@ -55,11 +65,11 @@ export const Park: Game = (() => {
     if (!calm()) els.forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(-30%) scale(1.15)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 25, easing: 'cubic-bezier(.3, 1.3, .5, 1)', fill: 'backwards' }));
   }
   const resume = () => tryResume<Save>('park', d => {
-    must(Number.isInteger(d.C) && Number.isInteger(d.R) && d.C > 1 && d.R > 1 && d.C <= 12 && d.R <= 14 && Array.isArray(d.sticks) && d.sticks.length > 0);
+    must(Number.isInteger(d.C) && Number.isInteger(d.R) && d.C > 1 && d.R > 1 && d.C <= 12 && d.R <= 16 && Array.isArray(d.sticks) && d.sticks.length > 0);
     const used = new Set<number>();
     for (const s of d.sticks) {
-      must([s.x, s.y, s.len, s.dir].every(Number.isInteger) && s.len >= 2 && s.len <= 3 && s.dir >= 0 && s.dir < 4);
-      for (let k = 0; k < s.len; k++) { const x = s.x + (s.dir % 2 ? k : 0), y = s.y + (s.dir % 2 ? 0 : k); must(x >= 0 && y >= 0 && x < d.C && y < d.R && !used.has(y * d.C + x)); used.add(y * d.C + x); }
+      must([s.x, s.y, s.len, s.dir].every(Number.isInteger) && s.len >= 2 && s.len <= 4 && s.dir >= 0 && s.dir < 4 && (s.wd === undefined || s.wd === 1 || s.wd === 2));
+      for (const [x, y] of stickCells(s)) { must(x >= 0 && y >= 0 && x < d.C && y < d.R && !used.has(y * d.C + x)); used.add(y * d.C + x); }
     }
     ({ C, R, sticks } = d); miss = Math.min(LIVES - 1, d.miss | 0);
     mount();
@@ -139,9 +149,10 @@ export const Park: Game = (() => {
   }
   function fly(e: HTMLElement, keys: Keyframe[], opts: KeyframeAnimationOptions, ex: number, ey: number) {
     flying++;
-    const done = () => { e.remove(); edgeBoom(ex, ey, screen); flying--; if (!over && !sticks.length && !flying) win(); };
+    const done = () => { e.remove(); edgeBoom(ex, ey, screen, e.classList.contains('big') ? 1.7 : 1); flying--; if (!over && !sticks.length && !flying) win(); };
     if (calm()) return done();
-    e.animate(keys, { ...opts, fill: 'forwards' }).finished.then(done);
+    const run = e.animate(keys, { ...opts, fill: 'forwards' }).finished;
+    clipY(run); run.then(done);
   }
   function win() {
     over = true; store.clear('park'); buzz(CLEAR);

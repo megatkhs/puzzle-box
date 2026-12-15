@@ -464,6 +464,16 @@ export const Help = (() => {
             await w(1000);
           };
         }) },
+      { title: '太いダイナマイト', text: 'Lv.11 からは、2列ぶんの幅がある太いダイナマイトが出てきます。前の2列のどちらかがふさがっていると、ぶつかってしまいます。',
+        demo: () => scene(root => {
+          const { l, es } = lot(4, 3, [{ x: 0, y: 0, len: 3, dir: 1, wd: 2 }, { x: 3, y: 1, len: 2, dir: 2 }]); root.append(l); const f = finger(root);
+          return async w => {
+            await w(300); await f.tap(es[0], w); await bump(es[0], 1, 0);
+            await w(400); await f.tap(es[1], w); await runOut(root, es[1], 2);
+            await w(200); await f.tap(es[0], w); await runOut(root, es[0], 1);
+            await w(1000);
+          };
+        }) },
       { title: 'お助けアイテム', text: 'ヒント：いま出られる1本が光ります。放り投げ：押してからダイナマイトをタップすると、ふさがっていても画面の外へ放り投げます。最初は3個ずつ。3連勝ごとに1つもらえます。',
         demo: () => scene(root => {
           const { l, es } = lot(4, 3, [{ x: 0, y: 1, len: 2, dir: 1 }, { x: 3, y: 0, len: 3, dir: 0 }]);
@@ -478,7 +488,7 @@ export const Help = (() => {
             await w(1400);
           };
         }) },
-      { title: 'レベル', text: 'クリアするとレベルが1つ上がり（Lv.20まで）、駐車場が広く、ダイナマイトが多くなります。動かした盤面を捨てたり、失敗したりすると1つ下がります。',
+      { title: 'レベル', text: 'クリアするとレベルが1つ上がり（Lv.30まで）、駐車場が広く、ダイナマイトが多くなります。Lv.11 からは太いダイナマイトも出てきて、5レベルごとに増えます。動かした盤面を捨てたり、失敗したりすると1つ下がります。',
         demo: () => scene(root => {
           root.append(h('demo-lv', 'Lv.2 へ'));
           return async w => { await w(3000); };
