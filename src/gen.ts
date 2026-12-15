@@ -298,8 +298,8 @@ export function ballSolve(start: Tubes, cap = BALL_CAP, budget = 200000, goal = 
   };
   return go(start) ? path : left < 0 ? undefined : null;
 }
-/** 詰み：どう動かしても、もう1本もそろえられない（同じ色の上を行き来するだけ、など）。調べきれなければ詰みとしない */
-export const ballStuck = (tubes: Tubes, cap = BALL_CAP) => ballSolve(tubes, cap, 20000, ts => ts.some(t => ballFull(t, cap))) === null;
+/** 詰み：空のフラスコがなく（同じ色の上にしか移せない）、どう動かしても、もう1本もそろえられない。調べきれなければ詰みとしない */
+export const ballStuck = (tubes: Tubes, cap = BALL_CAP) => tubes.every(t => t.length) && ballSolve(tubes, cap, 20000, ts => ts.some(t => ballFull(t, cap))) === null;
 /** Lv の盤面を作る。最初から1色で埋まったフラスコはなく、必ず解ける */
 export function ballGenerate(lv: number): Tubes {
   const k = ballColors(lv);
