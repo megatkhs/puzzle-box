@@ -124,6 +124,7 @@ export const Ball: Game = (() => {
       return f;
     }));
     $<HTMLButtonElement>('#ballUndo').disabled = !hist.length;
+    $('#ballRewind').toggleAttribute('data-idle', !hist.length); // 戻す記録がなければ、巻き戻しに変わらない
     save();
   }
   // 画面の大きさに合わせて、ボールの大きさとフラスコの並び（1段か2段）を決める

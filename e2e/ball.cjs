@@ -81,10 +81,12 @@ const assert = require('assert');
   await set('items:ball', { n: { rewind: 1, tube: 0, erase: 0 }, plan: null, turn: 0 });
   await open([[0, 0, 1, 1], [1, 1, 0, 0], []]); // 動かせて見込みもある間は押せない
   await p.evaluate(() => document.querySelector('#ballRewind').click()); assert.strictEqual(await count('ballRewind'), '1', '動かせる間は使わない');
+  assert(await p.isVisible('#ballUndo') && !(await p.isVisible('#ballRewind')), '動かせる間は1手戻す');
   await open([[3, 1, 1], [0, 1, 1], [3, 2], [0, 2, 2, 2], [0, 0], [3, 3]], H);
   assert(!(await hopeless()), 'まだ知らせない');
   await tap(3); await tap(2); await tap(2); await tap(3); // 行って戻る（ぐるぐる回り始める）
   assert(await hopeless(), '知らせない');
+  assert(await p.isVisible('#ballRewind') && !(await p.isVisible('#ballUndo')), '知らせが出ている間、1手戻すが巻き戻しに変わらない');
   await p.click('#ballRewind'); await p.waitForTimeout(100);
   assert.deepStrictEqual(await board(), [[3, 1, 1], [0, 1, 1, 4], [4, 0, 0], [3, 2, 4, 4], [0, 2, 2, 2], [], [3, 3]]);
   assert(!(await hopeless())); assert.strictEqual(await count('ballRewind'), '0');
