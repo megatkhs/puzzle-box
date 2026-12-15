@@ -444,7 +444,9 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 #ball .flasks { transition: filter .25s; }
 #ball.full:not(.picking) .flasks { filter: brightness(.55) saturate(.4); pointer-events: none; }
 #ball.full:not(.picking) .sq:not(:disabled):not(.primary):not([data-idle]) { animation: beckon 1.2s ease-in-out infinite; }
-#ball.full #ballUndo[data-idle] { opacity: .35; pointer-events: none; }
+/* 1手戻すと巻き戻しは同じ場所。もう動かせない・もうそろえられないみたいの間、巻き戻しが使えれば巻き戻しに変わる */
+#ballRewind, #ball:is(.full, .hopeless):has(#ballRewind:not(:disabled):not([data-idle])) #ballUndo { display: none; }
+#ball:is(.full, .hopeless) #ballRewind:not(:disabled):not([data-idle]) { display: inline-flex; }
 #ball .bar:has(.sq) { gap: 10px; flex-wrap: nowrap; } #ball .bar .sq { width: 66px; font-size: 10px; } /* 4つ並ぶので少し細く */
 @media (max-width: 360px) { #ball .bar:has(.sq) { gap: 6px; } #ball .bar .sq { width: 62px; height: 62px; font-size: 9.5px; } #ball .bar .sq .ico { width: 26px; height: 26px; } }
 #ballErase.on { background: var(--ink); color: #fff; }

@@ -39,8 +39,7 @@ const assert = require('assert');
   await open([[0, 1, 1], [1, 1], [0, 0, 0], []]);
   await tap(0); await tap(3); assert.deepStrictEqual(await board(), [[0], [1, 1], [0, 0, 0], [1, 1]]);
   await p.click('#ballUndo'); await p.waitForTimeout(100); assert.deepStrictEqual(await board(), [[0, 1, 1], [1, 1], [0, 0, 0], []]);
-  assert.strictEqual(await count('ballUndo'), '2');
-  await p.click('#ballUndo'); assert.strictEqual(await count('ballUndo'), '2', '戻す手がなければ減らない');
+  assert(await p.isDisabled('#ballUndo'), '戻す手がなければ押せない'); assert.strictEqual(await p.$('#ballUndo .count'), null, '1手戻すは何度でも使える（数がない）');
   // 入るだけ：2個の上に2個まで → そろって消える。1手戻すと、消えたフラスコごと戻る
   await tap(0); await tap(1); assert.deepStrictEqual(await board(), [[0], [0, 0, 0], []]);
   await p.click('#ballUndo'); await p.waitForTimeout(100); assert.deepStrictEqual(await board(), [[0, 1, 1], [1, 1], [0, 0, 0], []]);
@@ -77,8 +76,23 @@ const assert = require('assert');
   assert(await hopeless() && !(await full()), '同じ並びに戻っても知らせない'); assert(await p.isVisible('#ball .if-hopeless'));
   assert.deepStrictEqual(await board(), [[0, 2, 2, 2], [1, 2], [0, 1, 1, 1], [0, 0]]);
   console.log('見込みなし → ぐるぐる回り始めたら知らせる OK');
+  // 巻き戻し：もうそろえられないみたい、と出ている間だけ。解けなくなった手の直前まで一気に戻る。アイテムを1つ使う
+  const H = [{ t: [[3, 1, 3, 3], [0, 1, 1, 4], [4, 0, 1, 4], [3, 2, 4, 2], [0, 2, 2, 0], [], []], m: [2, 5, 1] }, { t: [[3, 1, 3, 3], [0, 1, 1, 4], [4, 0, 1], [3, 2, 4, 2], [0, 2, 2, 0], [4], []], m: [0, 6, 2] }, { t: [[3, 1], [0, 1, 1, 4], [4, 0, 1], [3, 2, 4, 2], [0, 2, 2, 0], [4], [3, 3]], m: [2, 0, 1] }, { t: [[3, 1, 1], [0, 1, 1, 4], [4, 0], [3, 2, 4, 2], [0, 2, 2, 0], [4], [3, 3]], m: [4, 2, 1] }, { t: [[3, 1, 1], [0, 1, 1, 4], [4, 0, 0], [3, 2, 4, 2], [0, 2, 2], [4], [3, 3]], m: [3, 4, 1] }, { t: [[3, 1, 1], [0, 1, 1, 4], [4, 0, 0], [3, 2, 4], [0, 2, 2, 2], [4], [3, 3]], m: [5, 3, 1] }, { t: [[3, 1, 1], [0, 1, 1, 4], [4, 0, 0], [3, 2, 4, 4], [0, 2, 2, 2], [], [3, 3]], m: [2, 5, 2] }, { t: [[3, 1, 1], [0, 1, 1, 4], [4], [3, 2, 4, 4], [0, 2, 2, 2], [0, 0], [3, 3]], m: [1, 2, 1] }, { t: [[3, 1, 1], [0, 1, 1], [4, 4], [3, 2, 4, 4], [0, 2, 2, 2], [0, 0], [3, 3]], m: [3, 2, 2] }];
+  await set('items:ball', { n: { rewind: 1, tube: 0, erase: 0 }, plan: null, turn: 0 });
+  await open([[0, 0, 1, 1], [1, 1, 0, 0], []]); // 動かせて見込みもある間は押せない
+  await p.evaluate(() => document.querySelector('#ballRewind').click()); assert.strictEqual(await count('ballRewind'), '1', '動かせる間は使わない');
+  assert(await p.isVisible('#ballUndo') && !(await p.isVisible('#ballRewind')), '動かせる間は1手戻す');
+  await open([[3, 1, 1], [0, 1, 1], [3, 2], [0, 2, 2, 2], [0, 0], [3, 3]], H);
+  assert(!(await hopeless()), 'まだ知らせない');
+  await tap(3); await tap(2); await tap(2); await tap(3); // 行って戻る（ぐるぐる回り始める）
+  assert(await hopeless(), '知らせない');
+  assert(await p.isVisible('#ballRewind') && !(await p.isVisible('#ballUndo')), '知らせが出ている間、1手戻すが巻き戻しに変わらない');
+  await p.click('#ballRewind'); await p.waitForTimeout(100);
+  assert.deepStrictEqual(await board(), [[3, 1, 1], [0, 1, 1, 4], [4, 0, 0], [3, 2, 4, 4], [0, 2, 2, 2], [], [3, 3]]);
+  assert(!(await hopeless())); assert.strictEqual(await count('ballRewind'), '0');
+  console.log('巻き戻し OK');
   // アイテムが全部 0 で詰むと、すぐ失敗。連勝が途切れ、レベルが下がる
-  await set('items:ball', { n: { undo: 0, tube: 0, erase: 0 }, plan: null, turn: 0 });
+  await set('items:ball', { n: { rewind: 0, tube: 0, erase: 0 }, plan: null, turn: 0 });
   await set('streak:ball', { cur: 1, best: 1, playing: true });
   await open([[0, 1, 0, 1], [1, 0, 1, 0]]);
   const lost = await res(); console.log('詰み・アイテムなし:', lost); assert.match(lost, /失敗…/); assert.match(lost, /1連勝でストップ・Lv\.1 に下がります/);

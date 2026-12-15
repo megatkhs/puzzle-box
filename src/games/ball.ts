@@ -1,4 +1,4 @@
-import { ballGenerate, ballCanMove, ballDone, ballAnyMove, ballHopeless, ballKey, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
+import { range, ballGenerate, ballCanMove, ballDone, ballAnyMove, ballHopeless, ballKey, ballSolve, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLEAR, store, streak, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
 
@@ -83,9 +83,9 @@ export const Ball: Game = (() => {
   }
   setLv(levels.load<number>('ball') ?? 1);
 
-  // お助けアイテム：最初は3個ずつ。連勝が3の倍数になる盤面をクリアすると、順番に1つもらえる
-  const NAMES = ['undo', 'tube', 'erase'];
-  const items = makeItems('ball', { undo: '1手戻す', tube: 'フラスコ追加', erase: '色を消す' }, turn => [NAMES[turn % NAMES.length]]);
+  // お助けアイテム：最初は3個ずつ。連勝が3の倍数になる盤面をクリアすると、順番に1つもらえる（1手戻すはアイテムではなく何度でも使える）
+  const NAMES = ['rewind', 'tube', 'erase'];
+  const items = makeItems('ball', { rewind: '巻き戻し', tube: 'フラスコ追加', erase: '色を消す' }, turn => [NAMES[turn % NAMES.length]]);
   function lose() {
     if (!streak.get('ball').playing) return;
     setLv(lv - 1); streak.abandoned('ball'); items.drop();
@@ -123,7 +123,8 @@ export const Ball: Game = (() => {
       }
       return f;
     }));
-    $('#ballUndo').toggleAttribute('data-idle', !hist.length); // 戻す手がない（詰みの間に光らせない）
+    $<HTMLButtonElement>('#ballUndo').disabled = !hist.length;
+    $('#ballRewind').toggleAttribute('data-idle', !hist.length); // 戻す記録がなければ、巻き戻しに変わらない
     save();
   }
   // 画面の大きさに合わせて、ボールの大きさとフラスコの並び（1段か2段）を決める
@@ -195,7 +196,7 @@ export const Ball: Game = (() => {
     }
     screen.classList.remove('hopeless');
     // 詰み：アイテムが残っていれば、盤面を暗くしてアイテムだけ押せるようにする（雀牌BANG の満杯と同じ）
-    if (items.count('undo') > 0 && hist.length || items.count('tube') > 0 || items.count('erase') > 0) { buzz('error'); screen.classList.add('full'); }
+    if (hist.length || items.count('tube') > 0 || items.count('erase') > 0) { buzz('error'); screen.classList.add('full'); }
     else defeat();
   }
   async function explode(t: number[]) {
@@ -235,13 +236,24 @@ export const Ball: Game = (() => {
 
   // ── アイテム ──
   function undo() {
-    if (busy || booming.size || !hist.length || !items.use('undo')) return; // アイテムは爆発が終わってから
+    if (busy || booming.size || !hist.length) return; // 戻すのは爆発が終わってから
     const { t, m: [from, to, n] } = hist.pop()!;
     setPicking(false);
     if (t.length === tubes.length) return move(to, from, n, false);
-    // 爆発したフラスコごと戻す：消えたフラスコが元の場所にふくらんで戻る
+    restore(t, [to]); // 爆発したフラスコごと戻す
+  }
+  // 巻き戻し：もう動かせない・もうそろえられないみたい、と出ている間だけ。解けなくなった手の直前まで一気に戻す
+  function rewind() {
+    if (busy || booming.size || !hist.length || !screen.matches('.full, .hopeless') || !items.use('rewind')) return;
+    setPicking(false);
+    let { t } = hist.pop()!;
+    while (hist.length && ballSolve(t) === null) ({ t } = hist.pop()!);
+    restore(t, range(t.length));
+  }
+  // 盤面ごと戻す：flasks 番目のフラスコが元の場所にふくらんで戻る
+  function restore(t: Tubes, flasks: number[]) {
     tubes = t; sel = -1; render(); layout(); buzz(TAP);
-    if (!calm()) el.children[to].animate([{ scale: .3, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
+    if (!calm()) for (const i of flasks) el.children[i].animate([{ scale: .3, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
     check();
   }
   function addTube() {
@@ -270,6 +282,7 @@ export const Ball: Game = (() => {
   }
 
   $('#ballUndo').onclick = undo;
+  $('#ballRewind').onclick = rewind;
   $('#ballTube').onclick = addTube;
   $('#ballErase').onclick = () => { if (busy || booming.size || items.count('erase') <= 0) return; sel = -1; render(); setPicking(!picking); };
   $('#ballNew').onclick = () => screen.classList.contains('full') && !picking ? defeat() : confirmNew('ball', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
