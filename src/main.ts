@@ -10,7 +10,7 @@ import '@fontsource/baloo-2/latin-800.css';
 import '@fontsource/mochiy-pop-one/400.css';
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
-import { $, store, showStreaks, type Game, hideResult } from './ui.ts';
+import { $, store, showStreaks, type Game, hideResult, go } from './ui.ts';
 import { Dist } from './games/dist.ts';
 import { Bang } from './games/bang.ts';
 import { Ball } from './games/ball.ts';
@@ -41,19 +41,20 @@ let current: Game | null = null;
 function show(id: string) {
   document.querySelectorAll<HTMLElement>('.screen').forEach(s => s.hidden = s.id !== id);
   if (id === 'menu') {
-    for (const b of document.querySelectorAll<HTMLElement>('[data-go]')) b.querySelector('em')!.hidden = !store.load(b.dataset.go!);
+    for (const b of document.querySelectorAll<HTMLElement>('[data-go]')) b.querySelector('em')!.hidden = !store.load(b.dataset.save ?? b.dataset.go!);
   }
   Help.close(); hideResult();
   current = games[id] ?? null;
   // 初めて開いたとき、またはクリア・敗退で盤面の保存が消えていたら、続きを読むか新しい盤面を作る
   if (current && (!started.has(id) || !store.load(id))) { started.add(id); if (!current.resume()) current.start(); }
   else current?.layout();
+  if (id === 'ballmap') Ball.map();
   if (current) Help.firstTime(id);
 }
 const screenInHistory = (): string => history.state?.screen ?? 'menu';
 showStreaks();
 show(screenInHistory());
-document.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.onclick = () => { history.pushState({ screen: b.dataset.go }, ''); show(b.dataset.go!); });
+document.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go!));
 document.querySelectorAll<HTMLElement>('.back').forEach(b => b.onclick = () => history.back());
 addEventListener('popstate', () => show(screenInHistory()));
 addEventListener('resize', () => current?.layout());
