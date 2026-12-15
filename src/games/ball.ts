@@ -74,7 +74,8 @@ export const Ball: Game & { map(): void } = (() => {
   // 爆発中のフラスコ（中身の配列 → 要素）。爆発の間も盤面は触れるので、描き直しても同じ要素を使い続け、消えるまで中身は tubes に残す
   const booming = new Map<number[], HTMLElement>();
   const full = (t: number[]) => t.length === BALL_CAP && t.every(c => c === t[0]);
-  interface Save { tubes: Tubes; hist: Step[]; lv: number; diff: number; used: boolean }
+  interface Save { tubes: Tubes; hist: Step[]; lv: number; diff: number; used: boolean; first: Tubes } // first：最初の盤面（最初からやり直す用）
+  let first: Tubes = [];
 
   // レベル（1〜20）× 難易度。マップで選ぶ。どの難易度でもクリアすると次のレベルが開く
   // marks[`${lv}:${diff}`]：1 クリア、2 アイテムを使わずにクリア
@@ -107,23 +108,33 @@ export const Ball: Game & { map(): void } = (() => {
   const use = (k: string) => items.use(k) && (used = true); // 使うと、クリアの印がアイテムなしにならない
 
   function start() {
-    tubes = ballGenerate(lv, BALL_EMPTY[diff]); hist = []; used = false;
+    first = ballGenerate(lv, BALL_EMPTY[diff]);
+    restart();
+  }
+  // 最初から：同じ盤面を、アイテムも配り直してやり直す
+  function restart() {
+    tubes = first.map(t => [...t]); hist = []; used = false;
     items.refill(ALLOW);
     mount();
     deal();
   }
+  // 保存された盤面として正しいか（色ごとにちょうど BALL_CAP 個）
+  function valid(ts: unknown): ts is Tubes {
+    if (!Array.isArray(ts) || !ts.every(t => Array.isArray(t) && t.length <= BALL_CAP && t.every(c => Number.isInteger(c) && c >= 0 && c < BALL_COLORS))) return false;
+    const per = new Map<number, number>(); for (const c of (ts as Tubes).flat()) per.set(c, (per.get(c) ?? 0) + 1);
+    return [...per.values()].every(n => n === BALL_CAP);
+  }
   const resume = () => tryResume<Save>('ball', d => {
-    must(Array.isArray(d.tubes) && d.tubes.every(t => Array.isArray(t) && t.length <= BALL_CAP && t.every(c => Number.isInteger(c) && c >= 0 && c < BALL_COLORS)));
-    const per = new Map<number, number>(); for (const c of d.tubes.flat()) per.set(c, (per.get(c) ?? 0) + 1);
-    must([...per.values()].every(n => n === BALL_CAP));
+    must(valid(d.tubes));
     tubes = d.tubes; hist = Array.isArray(d.hist) && d.hist.every(h => Array.isArray(h?.t) && Array.isArray(h?.m)) ? d.hist : [];
     if (okLv(d.lv) && okDiff(d.diff)) { lv = prog.lv = d.lv; diff = prog.diff = d.diff; saveProg(); } // マップも遊んでいる難易度にする。以前の版の保存にはないので、今の選択のまま
     used = d.used === true;
+    first = valid(d.first) ? d.first : tubes.map(t => [...t]); // 以前の版の保存にはないので、今の盤面を最初にする
     mount();
     check(); // 詰んだまま閉じていたら同じ画面にする
   });
   function mount() { sel = -1; busy = false; warned = false; booming.clear(); setPicking(false); screen.classList.remove('full', 'hopeless'); render(); layout(); }
-  const save = () => store.save('ball', { tubes, hist, lv, diff, used } satisfies Save);
+  const save = () => store.save('ball', { tubes, hist, lv, diff, used, first } satisfies Save);
 
   // ── 描く ──
   function render() {
@@ -247,7 +258,7 @@ export const Ball: Game & { map(): void } = (() => {
   }
   function defeat() {
     store.clear('ball');
-    result(false, '失敗…', ['もう動かせません'], [['マップへ', goHome], ['新しい盤面', start, 'primary']]);
+    result(false, '失敗…', ['もう動かせません'], [['マップへ', goHome], ['最初から', restart], ['新しい盤面', start, 'primary']]);
   }
   // 新しい盤面：ボールが上から落ちてきて、下から順に積もる
   function deal() {

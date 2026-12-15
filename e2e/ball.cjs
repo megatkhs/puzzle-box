@@ -135,6 +135,15 @@ const assert = require('assert');
   await open([[0, 1, 0, 1], [1, 0, 1, 0]]);
   const lost = await res(); console.log('詰み・アイテムなし:', lost); assert.strictEqual(lost, '失敗… / もう動かせません');
   assert.strictEqual((await get('map:ball')).open, open0, '失敗してもレベルは閉じない');
+  // 最初から：同じ盤面を最初の並びから、アイテムも配り直してやり直す
+  const F = [[0, 1, 0, 1], [1, 0, 1, 0], []];
+  await set('v1:ball', { tubes: [[0, 1, 0, 1], [1, 0, 1, 0]], hist: [], lv: 1, diff: 1, used: true, first: F }); await open();
+  assert.deepStrictEqual(await p.$$eval('#result button', bs => bs.map(b => b.textContent)), ['マップへ', '最初から', '新しい盤面']);
+  await p.click('#result button >> text=最初から'); await p.waitForTimeout(150);
+  assert.deepStrictEqual(await board(), F); assert(!(await full()));
+  for (const id of ['ballRewind', 'ballTube', 'ballErase']) assert.strictEqual(await count(id), '1', id);
+  assert.strictEqual((await get('v1:ball')).used, false, '最初からなら、アイテムなしでクリアし直せる');
+  console.log('失敗 → 最初から OK');
 
   // 爆発の間も動かせる（動きありで確かめる）
   const q = await (await b.newContext({ ...devices['Pixel 7'] })).newPage(); q.on('pageerror', e => errs.push(e.message));
