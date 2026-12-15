@@ -438,6 +438,9 @@ dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 
 #ball .full-msg { display: none; }
 #ball.full:not(.picking) .if-stuck, #ball.picking .if-pick { display: block; animation: result-fade .25s; }
 #ball.picking .if-pick { background: var(--accent); box-shadow: 0 2px 0 #b5563d; }
+/* 見込みなし：盤面は触れたまま、控えめに知らせてアイテムを光らせる */
+#ball.hopeless:not(.picking) .if-hopeless { display: block; animation: result-fade .25s; background: #8e8696; box-shadow: 0 2px 0 #6a6372; }
+#ball.hopeless:not(.picking) .sq:not(:disabled):not(.primary):not([data-idle]) { animation: beckon 1.2s ease-in-out infinite; }
 #ball .flasks { transition: filter .25s; }
 #ball.full:not(.picking) .flasks { filter: brightness(.55) saturate(.4); pointer-events: none; }
 #ball.full:not(.picking) .sq:not(:disabled):not(.primary):not([data-idle]) { animation: beckon 1.2s ease-in-out infinite; }

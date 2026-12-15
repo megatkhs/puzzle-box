@@ -1,4 +1,4 @@
-import { ballGenerate, ballCanMove, ballDone, ballStuck, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
+import { ballGenerate, ballCanMove, ballDone, ballAnyMove, ballHopeless, ballKey, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLEAR, store, streak, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
 
@@ -67,7 +67,7 @@ type Move = [from: number, to: number, n: number];
 interface Step { t: Tubes; m: Move } // 動かす前の盤面と、その手（爆発で消えたフラスコも1手戻すで戻せるように、盤面ごと残す）
 export const Ball: Game = (() => {
   const el = $('#ballBoard'), screen = $('#ball');
-  let tubes: Tubes = [], hist: Step[] = [], sel = -1, busy = false, picking = false;
+  let tubes: Tubes = [], hist: Step[] = [], sel = -1, busy = false, picking = false, warned = false;
   // 爆発中のフラスコ（中身の配列 → 要素）。爆発の間も盤面は触れるので、描き直しても同じ要素を使い続け、消えるまで中身は tubes に残す
   const booming = new Map<number[], HTMLElement>();
   const full = (t: number[]) => t.length === BALL_CAP && t.every(c => c === t[0]);
@@ -106,7 +106,7 @@ export const Ball: Game = (() => {
     mount();
     check(); // 詰んだまま閉じていたら同じ画面にする
   });
-  function mount() { sel = -1; busy = false; booming.clear(); setPicking(false); screen.classList.remove('full'); render(); layout(); }
+  function mount() { sel = -1; busy = false; warned = false; booming.clear(); setPicking(false); screen.classList.remove('full', 'hopeless'); render(); layout(); }
   const save = () => store.save('ball', { tubes, hist } satisfies Save);
 
   // ── 描く ──
@@ -186,7 +186,14 @@ export const Ball: Game = (() => {
     for (const t of tubes) if (full(t) && !booming.has(t)) void explode(t);
     if (booming.size) return; // クリア・詰みは、爆発が終わってから見る
     if (ballDone(tubes)) return win();
-    if (!ballStuck(tubes)) { screen.classList.remove('full'); return; }
+    if (ballAnyMove(tubes)) {
+      // 手はあるが、もうそろえられない：取り上げず（ロックせず）、前と同じ並びに戻ってきたら（ぐるぐる回り始めたら）そっと知らせる
+      const k = ballKey(tubes);
+      warned = (warned || hist.some(h => ballKey(h.t) === k)) && ballHopeless(tubes);
+      screen.classList.remove('full'); screen.classList.toggle('hopeless', warned);
+      return;
+    }
+    screen.classList.remove('hopeless');
     // 詰み：アイテムが残っていれば、盤面を暗くしてアイテムだけ押せるようにする（雀牌BANG の満杯と同じ）
     if (items.count('undo') > 0 && hist.length || items.count('tube') > 0 || items.count('erase') > 0) { buzz('error'); screen.classList.add('full'); }
     else defeat();

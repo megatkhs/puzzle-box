@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { parkGenerate, parkOrder, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballCanMove, ballDone, ballStuck, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
+import { parkGenerate, parkOrder, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballCanMove, ballDone, ballHopeless, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -62,12 +62,12 @@ for (let lv = 1; lv <= BALL_MAX_LV; lv++) {
   }
   if (lv % 4 === 1 || lv === BALL_MAX_LV) console.log(`ball Lv${lv} ${ballColors(lv)}色: ${((Date.now() - t0) / N).toFixed(1)}ms/盤・解く手順 平均${(moves / N).toFixed(0)}手`);
 }
-// 詰み：同じ色の上へ行き来できるだけで、もう1本もそろえられない盤面（Issue #2）。新しい盤面は詰みではない
-assert(ballStuck([[0, 2, 1, 2], [1, 2, 1, 0], [0, 1, 2], [0]]), '行き来しかできないのに詰みにならない');
-assert(!ballStuck([[0, 0, 0], [1, 1, 1, 0], [1, 2, 2, 2], [2]]), 'そろえられるのに詰みになる');
-// もうそろえられなくても、空のフラスコがあるうちはまだ動かせるので詰みにしない（PR #3 のコメント）
-assert(!ballStuck([[4, 7, 6, 7], [3, 6, 9, 2], [1, 5, 6, 8], [4, 6, 9, 0], [1, 3, 4, 9], [7, 0, 1, 8], [10, 1, 9, 0], [10, 2, 2, 8], [5, 0, 2, 7], [4, 8, 5], [10, 5, 3, 10], [3], []]), '空のフラスコがあるのに詰みになる');
-for (let lv = 1; lv <= BALL_MAX_LV; lv += 4) assert(!ballStuck(ballGenerate(lv)));
+// 見込みなし：手は残っていても、もう1本もそろえられない盤面（Issue #2）。そろえられる盤面・新しい盤面は見込みなしではない
+assert(ballHopeless([[0, 2, 1, 2], [1, 2, 1, 0], [0, 1, 2], [0]]), '行き来しかできないのに見込みなしにならない');
+// 空のフラスコがあっても、そろえられないものはそろえられない（ロックはせず、ぐるぐる回り始めたら知らせる）
+assert(ballHopeless([[4, 7, 6, 7], [3, 6, 9, 2], [1, 5, 6, 8], [4, 6, 9, 0], [1, 3, 4, 9], [7, 0, 1, 8], [10, 1, 9, 0], [10, 2, 2, 8], [5, 0, 2, 7], [4, 8, 5], [10, 5, 3, 10], [3], []]));
+assert(!ballHopeless([[0, 0, 0], [1, 1, 1, 0], [1, 2, 2, 2], [2]]), 'そろえられるのに見込みなしになる');
+for (let lv = 1; lv <= BALL_MAX_LV; lv += 4) assert(!ballHopeless(ballGenerate(lv)));
 console.log('ball ok');
 
 // ダイナマイト駐車場：重ならず、駐車場からはみ出さず、全部抜ける

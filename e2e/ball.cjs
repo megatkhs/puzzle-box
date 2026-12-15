@@ -68,9 +68,15 @@ const assert = require('assert');
   // 再開：同じ盤面に戻る
   await open(); assert.deepStrictEqual(await board(), [[0, 1, 0], [1, 0, 1, 0], [1]]);
   console.log('詰み → フラスコ追加・再開 OK');
-  // 同じ色の上へ行き来できるだけで、もう1本もそろえられないときも詰み（Issue #2）
+  // 手は残っていても、もう1本もそろえられない（Issue #2）：ロックはせず、前と同じ並びに戻ってきたら知らせる
+  const hopeless = () => p.evaluate(() => document.querySelector('#ball').classList.contains('hopeless'));
   await open([[0, 2, 1, 2], [1, 2, 1, 0], [0, 1, 2], [0]]);
-  assert(await full(), '行き来しかできないのに詰みの画面にならない');
+  assert(!(await full()) && !(await hopeless()), '手が残っているのにロックされる');
+  for (const [a, b] of [[0, 2], [1, 3], [0, 1], [2, 0], [1, 2], [0, 1]]) { await tap(a); await tap(b); assert(!(await hopeless()), '初めての並びで知らせる'); }
+  await tap(1); await tap(0); // 1つ前の並びに戻る
+  assert(await hopeless() && !(await full()), '同じ並びに戻っても知らせない'); assert(await p.isVisible('#ball .if-hopeless'));
+  assert.deepStrictEqual(await board(), [[0, 2, 2, 2], [1, 2], [0, 1, 1, 1], [0, 0]]);
+  console.log('見込みなし → ぐるぐる回り始めたら知らせる OK');
   // アイテムが全部 0 で詰むと、すぐ失敗。連勝が途切れ、レベルが下がる
   await set('items:ball', { n: { undo: 0, tube: 0, erase: 0 }, plan: null, turn: 0 });
   await set('streak:ball', { cur: 1, best: 1, playing: true });
