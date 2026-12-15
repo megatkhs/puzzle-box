@@ -1,6 +1,6 @@
-import { range, ballGenerate, ballCanMove, ballDone, ballAnyMove, ballHopeless, ballKey, ballSolve, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
+import { range, ballGenerate, ballColors, BALL_EMPTY, ballCanMove, ballDone, ballAnyMove, ballHopeless, ballKey, ballSolve, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLEAR, store, streak, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
+import { praise, result, goHome, go, popup, $, div, buzz, flash, TAP, THUD, CLEAR, store, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
 
 // ── ボムスコ（フラスコの中のボールを、同じ色どうしにまとめる） ──
 // 色ごとに違う模様を入れて、色が似ていても見分けられるようにする（白で描く。viewBox 0 0 24 24）
@@ -65,35 +65,49 @@ export function reflow(el: HTMLElement, removed: number, mutate: () => void) {
 
 type Move = [from: number, to: number, n: number];
 interface Step { t: Tubes; m: Move } // 動かす前の盤面と、その手（爆発で消えたフラスコも1手戻すで戻せるように、盤面ごと残す）
-export const Ball: Game = (() => {
+/** 難易度の名前（空のフラスコの数は BALL_EMPTY）。ゲキムズは、そのレベルをむずかしいでクリアすると選べる */
+export const DIFF_NAME = ['かんたん', 'ふつう', 'むずかしい', 'ゲキムズ'];
+const HARD = 2, GEKI = 3;
+export const Ball: Game & { map(): void } = (() => {
   const el = $('#ballBoard'), screen = $('#ball');
-  let tubes: Tubes = [], hist: Step[] = [], sel = -1, busy = false, picking = false, warned = false;
+  let tubes: Tubes = [], hist: Step[] = [], sel = -1, busy = false, picking = false, warned = false, used = false; // used：この盤面でアイテムを使った
   // 爆発中のフラスコ（中身の配列 → 要素）。爆発の間も盤面は触れるので、描き直しても同じ要素を使い続け、消えるまで中身は tubes に残す
   const booming = new Map<number[], HTMLElement>();
   const full = (t: number[]) => t.length === BALL_CAP && t.every(c => c === t[0]);
-  interface Save { tubes: Tubes; hist: Step[] }
+  interface Save { tubes: Tubes; hist: Step[]; lv: number; diff: number; used: boolean }
 
-  // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（雀牌BANG と同じ）
-  const levels = kv('puzzle-box:level:');
-  let lv = 1;
-  function setLv(n: number) {
-    lv = Math.min(Math.max(Math.round(n) || 1, 1), BALL_MAX_LV);
-    levels.save('ball', lv);
+  // レベル（1〜20）× 難易度。マップで選ぶ。どの難易度でもクリアすると次のレベルが開く
+  // marks[`${lv}:${diff}`]：1 クリア、2 アイテムを使わずにクリア
+  interface Progress { open: number; marks: Record<string, number>; lv: number; diff: number }
+  const progress = kv('puzzle-box:map:');
+  const okLv = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= BALL_MAX_LV;
+  const okDiff = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < DIFF_NAME.length;
+  const p0 = progress.load<Partial<Progress>>('ball') ?? {};
+  const old = kv('puzzle-box:level:').load<number>('ball'); // 以前の版のレベルまでは開いている
+  const prog: Progress = {
+    open: okLv(p0.open) ? p0.open! : okLv(old) ? old! : 1,
+    marks: Object.fromEntries(Object.entries(p0.marks ?? {}).filter(([, v]) => v === 1 || v === 2)),
+    lv: okLv(p0.lv) ? p0.lv! : 1, diff: okDiff(p0.diff) ? p0.diff! : 1,
+  };
+  let { lv, diff } = prog;
+  const mark = (l: number, d: number) => prog.marks[`${l}:${d}`] ?? 0;
+  const canPlay = (l: number, d: number) => l <= prog.open && (d !== GEKI || mark(l, HARD) > 0);
+  function saveProg() {
+    progress.save('ball', prog);
     for (const e of document.querySelectorAll('[data-level=ball]')) e.textContent = `Lv.${lv}`;
+    $('#ballDiff').textContent = DIFF_NAME[diff];
   }
-  setLv(levels.load<number>('ball') ?? 1);
+  saveProg();
+  // マップで選んだレベル・難易度で始める
+  function pick(l: number, d: number) { lv = prog.lv = l; diff = prog.diff = d; saveProg(); start(); }
 
   // お助けアイテム：盤面ごとに1回ずつ使える（持ち越さない）。1手戻すはアイテムではなく何度でも使える
   const ALLOW = { rewind: 1, tube: 1, erase: 1 };
   const items = makeItems('ball', { rewind: '巻き戻し', tube: 'フラスコ追加', erase: '色を消す' }, () => []);
-  function lose() {
-    if (!streak.get('ball').playing) return;
-    setLv(lv - 1); streak.abandoned('ball');
-  }
+  const use = (k: string) => items.use(k) && (used = true); // 使うと、クリアの印がアイテムなしにならない
 
   function start() {
-    lose();
-    tubes = ballGenerate(lv); hist = [];
+    tubes = ballGenerate(lv, BALL_EMPTY[diff]); hist = []; used = false;
     items.refill(ALLOW);
     mount();
     deal();
@@ -103,11 +117,13 @@ export const Ball: Game = (() => {
     const per = new Map<number, number>(); for (const c of d.tubes.flat()) per.set(c, (per.get(c) ?? 0) + 1);
     must([...per.values()].every(n => n === BALL_CAP));
     tubes = d.tubes; hist = Array.isArray(d.hist) && d.hist.every(h => Array.isArray(h?.t) && Array.isArray(h?.m)) ? d.hist : [];
+    if (okLv(d.lv) && okDiff(d.diff)) { lv = prog.lv = d.lv; diff = prog.diff = d.diff; saveProg(); } // マップも遊んでいる難易度にする。以前の版の保存にはないので、今の選択のまま
+    used = d.used === true;
     mount();
     check(); // 詰んだまま閉じていたら同じ画面にする
   });
   function mount() { sel = -1; busy = false; warned = false; booming.clear(); setPicking(false); screen.classList.remove('full', 'hopeless'); render(); layout(); }
-  const save = () => store.save('ball', { tubes, hist } satisfies Save);
+  const save = () => store.save('ball', { tubes, hist, lv, diff, used } satisfies Save);
 
   // ── 描く ──
   function render() {
@@ -161,7 +177,7 @@ export const Ball: Game = (() => {
   // from の上 n 個を to へ。ボールは持ち上がった位置から、行き先の口の上を通って落ちる
   function move(from: number, to: number, n: number, record: boolean) {
     const fromRects = [...el.children[from].children].slice(-n).map(b => b.getBoundingClientRect());
-    if (record) { hist.push({ t: tubes.map(t => [...t]), m: [from, to, n] }); streak.played('ball'); }
+    if (record) hist.push({ t: tubes.map(t => [...t]), m: [from, to, n] });
     tubes[to].push(...tubes[from].splice(tubes[from].length - n));
     sel = -1; render();
     const dest = el.children[to] as HTMLElement, moved = [...dest.children].slice(-n) as HTMLElement[];
@@ -215,16 +231,23 @@ export const Ball: Game = (() => {
   }
   function win() {
     store.clear('ball'); buzz(CLEAR);
-    const c = streak.won('ball'), up = lv < BALL_MAX_LV;
-    setLv(lv + 1);
+    // クリアの印を付け、次のレベルを開く。むずかしいで初めてクリアすると、そのレベルのゲキムズが出る
+    const geki = diff === HARD && !mark(lv, HARD), opened = lv === prog.open && lv < BALL_MAX_LV;
+    prog.marks[`${lv}:${diff}`] = Math.max(mark(lv, diff), used ? 1 : 2);
+    if (opened) prog.open++;
+    saveProg();
+    const next = lv + 1, nextDiff = canPlay(next, diff) ? diff : HARD; // ゲキムズが出ていないレベルへは、むずかしいで進む
     if (!calm()) [...el.children].forEach((f, i) => f.animate([{ transform: 'none' }, { transform: 'translateY(-14%)', offset: .35 }, { transform: 'none' }], { duration: 500, delay: i * 60, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
-    setTimeout(() => result(true, praise(), [`${c}連勝`, up ? `Lv.${lv} へ` : ''], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), calm() ? 0 : 600);
+    setTimeout(() => result(true, praise(), [
+      `Lv.${lv} ${DIFF_NAME[diff]}${used ? '' : '　👑 アイテムなし'}`,
+      opened ? `Lv.${next} が開きました` : '', geki ? `Lv.${lv} のゲキムズが出ました` : '',
+    ], lv < BALL_MAX_LV
+      ? [['マップへ', goHome], ['もう一度', start], [`Lv.${next} へ`, () => pick(next, nextDiff), 'primary']]
+      : [['マップへ', goHome], ['もう一度', start, 'primary']]), calm() ? 0 : 600);
   }
   function defeat() {
-    const s = streak.get('ball'), was = lv;
-    lose(); store.clear('ball');
-    const msg = !s.playing ? '' : `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
-    result(false, '失敗…', ['もう動かせません', msg], [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
+    store.clear('ball');
+    result(false, '失敗…', ['もう動かせません'], [['マップへ', goHome], ['新しい盤面', start, 'primary']]);
   }
   // 新しい盤面：ボールが上から落ちてきて、下から順に積もる
   function deal() {
@@ -244,7 +267,7 @@ export const Ball: Game = (() => {
   }
   // 巻き戻し：もう動かせない・もうそろえられないみたい、と出ている間だけ。解けなくなった手の直前まで一気に戻す
   function rewind() {
-    if (busy || booming.size || !hist.length || !screen.matches('.full, .hopeless') || !items.use('rewind')) return;
+    if (busy || booming.size || !hist.length || !screen.matches('.full, .hopeless') || !use('rewind')) return;
     setPicking(false);
     let { t } = hist.pop()!;
     while (hist.length && ballSolve(t) === null) ({ t } = hist.pop()!);
@@ -257,7 +280,7 @@ export const Ball: Game = (() => {
     check();
   }
   function addTube() {
-    if (busy || booming.size || !items.use('tube')) return;
+    if (busy || booming.size || !use('tube')) return;
     setPicking(false); sel = -1;
     tubes.push([]); for (const h of hist) h.t.push([]); // 1手戻しても、足したフラスコは残す
     render(); layout();
@@ -270,13 +293,13 @@ export const Ball: Game = (() => {
     const t = tubes[i];
     if (!t.length) return;
     const c = t[t.length - 1];
-    if (!items.use('erase')) return setPicking(false);
+    if (!use('erase')) return setPicking(false);
     setPicking(false); sel = -1; busy = true;
     const pops = [...el.querySelectorAll<HTMLElement>(`.ball[data-c="${c}"]`)];
     buzz([30, 30, 60]);
     if (!calm()) pops.forEach((b, k) => b.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: 280, delay: k * 50, easing: 'ease-out', fill: 'forwards' }));
     setTimeout(() => {
-      tubes = tubes.map(t => t.filter(x => x !== c)); hist = []; streak.played('ball');
+      tubes = tubes.map(t => t.filter(x => x !== c)); hist = [];
       busy = false; render(); check();
     }, calm() ? 0 : 280 + pops.length * 50);
   }
@@ -285,6 +308,46 @@ export const Ball: Game = (() => {
   $('#ballRewind').onclick = rewind;
   $('#ballTube').onclick = addTube;
   $('#ballErase').onclick = () => { if (busy || booming.size || items.count('erase') <= 0) return; sel = -1; render(); setPicking(!picking); };
-  $('#ballNew').onclick = () => screen.classList.contains('full') && !picking ? defeat() : confirmNew('ball', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
-  return { start, resume, layout };
+  $('#ballNew').onclick = () => screen.classList.contains('full') && !picking ? defeat()
+    : hist.length ? popup('いまの盤面を捨てて、新しい盤面にします', [['やめる'], ['新しい盤面にする', start, 'primary']]) : start();
+
+  // ── マップ：Lv.1〜20 を蛇行する道でつないで並べる（4列×5段）。上で難易度を切り替える ──
+  const COLS = 4, ROWS = BALL_MAX_LV / COLS;
+  const cell = (i: number) => { const r = Math.floor(i / COLS), c = r % 2 ? COLS - 1 - i % COLS : i % COLS; return { r, c }; };
+  function map() {
+    // 難易度：ゲキムズは、どれかのレベルをむずかしいでクリアしてから出る
+    const shown = DIFF_NAME.flatMap((name, d) => d !== GEKI || range(BALL_MAX_LV).some(i => canPlay(i + 1, GEKI)) ? [{ name, d }] : []);
+    if (!shown.some(s => s.d === prog.diff)) prog.diff = HARD;
+    $('#ballDiffs').replaceChildren(...shown.map(({ name, d }) => {
+      const b = document.createElement('button');
+      b.textContent = name; b.classList.toggle('on', d === prog.diff);
+      b.onclick = () => { prog.diff = d; progress.save('ball', prog); map(); };
+      return b;
+    }));
+    const s = store.load<Save>('ball'), cont = $('#ballContinue');
+    cont.hidden = !s;
+    if (s) { cont.textContent = `つづきから　Lv.${s.lv ?? lv} ${DIFF_NAME[s.diff ?? diff]}`; cont.onclick = () => go('ball'); }
+    const line = range(BALL_MAX_LV).map(i => { const { r, c } = cell(i); return `${c + .5},${r + .5}`; }).join(' ');
+    const svg = `<svg viewBox="0 0 ${COLS} ${ROWS}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${line}"/></svg>`;
+    $('#ballMap').innerHTML = svg;
+    const goal = range(BALL_MAX_LV).map(i => i + 1).find(l => canPlay(l, prog.diff) && !mark(l, prog.diff)); // 次に遊ぶレベル
+    $('#ballMap').append(...range(BALL_MAX_LV).map(i => {
+      const l = i + 1, d = prog.diff, { r, c } = cell(i), m = mark(l, d), b = document.createElement('button');
+      b.className = 'node'; b.dataset.lv = String(l);
+      b.style.gridArea = `${r + 1} / ${c + 1}`;
+      b.classList.toggle('locked', !canPlay(l, d));
+      b.classList.toggle('next', l === goal);
+      b.innerHTML = `<b>${l}</b><small>${ballColors(l)}色</small>${m ? `<span class="mark">${m === 2 ? '👑' : '✓'}</span>` : ''}`;
+      b.setAttribute('aria-label', `Lv.${l}${canPlay(l, d) ? '' : '（まだ遊べない）'}${m === 2 ? '・アイテムなしでクリア' : m ? '・クリア' : ''}`);
+      b.onclick = () => {
+        if (!canPlay(l, d)) { buzz('error'); flash(b, 'no'); return; }
+        const begin = () => { pick(l, d); go('ball'); };
+        // 遊びかけ（1手でも動かした盤面）を捨てるときだけ確かめる
+        if (s?.hist?.length) popup(`遊びかけの盤面（Lv.${s.lv ?? lv} ${DIFF_NAME[s.diff ?? diff]}）を捨てて、Lv.${l} ${DIFF_NAME[d]}を始めます`, [['やめる'], ['始める', begin, 'primary']]);
+        else begin();
+      };
+      return b;
+    }));
+  }
+  return { start, resume, layout, map };
 })();

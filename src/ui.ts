@@ -154,6 +154,8 @@ export const streak = {
 };
 // 動かした盤面を捨てる前に、連勝が途切れることを知らせる。動かしていなければそのまま進める
 export const goHome = () => history.back(); // 左上の ← と同じ
+/** 画面を進める（← で戻れる） */
+export function go(id: string) { history.pushState({ screen: id }, ''); dispatchEvent(new PopStateEvent('popstate')); }
 
 export function confirmNew(id: string, go: () => void, extra = '') {
   const s = streak.get(id);

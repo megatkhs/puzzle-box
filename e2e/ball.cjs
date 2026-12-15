@@ -1,6 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
-// ボムスコ：動かし方（まとめて移る・移せない）・そろうとフラスコごと消える・クリアでレベルと連勝・1手戻す・フラスコ追加・色を消す・詰み・再開
+// ボムスコ：マップ（レベル×難易度・解放・クリアの印）・動かし方（まとめて移る・移せない）・そろうとフラスコごと消える・1手戻す・フラスコ追加・色を消す・詰み・再開
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await (await b.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' })).newPage(); // 動きなしで、操作の結果だけを見る
@@ -8,7 +8,13 @@ const assert = require('assert');
   const U = 'http://localhost:5173/';
   const set = (k, v) => p.evaluate(([k, v]) => localStorage.setItem('puzzle-box:' + k, JSON.stringify(v)), [k, v]);
   const get = k => p.evaluate(k => JSON.parse(localStorage.getItem('puzzle-box:' + k)), k);
-  const open = async (tubes, hist = []) => { if (tubes) await set('v1:ball', { tubes, hist }); await p.goto('about:blank'); await p.goto(U); if (await p.isVisible('[data-go=ball]')) await p.click('[data-go=ball]'); await p.waitForTimeout(200); };
+  // ホーム → マップ → つづきから（遊びかけがなければ Lv.1）。tubes を渡すと、その盤面（Lv.lv・難易度 diff）を遊びかけにしておく
+  const open = async (tubes, hist = [], lv = 1, diff = 1) => {
+    if (tubes) await set('v1:ball', { tubes, hist, lv, diff, used: false });
+    await p.goto('about:blank'); await p.goto(U); await p.click('[data-go=ballmap]'); await p.waitForTimeout(100);
+    await p.click(await p.isVisible('#ballContinue') ? '#ballContinue' : '#ballMap .node >> nth=0'); await p.waitForTimeout(200);
+  };
+  const toMap = async () => { await p.click('#result button >> text=マップへ'); await p.waitForTimeout(150); };
   const board = () => p.evaluate(() => [...document.querySelectorAll('#ballBoard .flask')].map(f => [...f.children].map(b => +b.dataset.c)));
   const tap = async i => { await p.click(`#ballBoard .flask >> nth=${i}`); await p.waitForTimeout(60); };
   const count = id => p.textContent(`#${id} .count`);
@@ -16,12 +22,23 @@ const assert = require('assert');
   const full = () => p.evaluate(() => document.querySelector('#ball').classList.contains('full'));
 
   await p.goto(U); await p.evaluate(() => (localStorage.clear(), localStorage.setItem('puzzle-box:seen:ball', '1')));
-  // Lv.1：3色＋空2本。色ごとに4個
-  await open();
+  // マップ：最初は Lv.1 だけ遊べる。難易度は かんたん〜むずかしい（ゲキムズはまだ出ない）。Lv.1 ふつう：3色＋空3本
+  await p.goto(U); await p.click('[data-go=ballmap]');
+  assert.deepStrictEqual(await p.$$eval('#ballDiffs button', bs => bs.map(b => b.textContent)), ['かんたん', 'ふつう', 'むずかしい']);
+  assert.strictEqual(await p.locator('#ballMap .node.locked').count(), 19);
+  await p.click('#ballMap .node >> nth=1'); assert(await p.isVisible('#ballmap'), 'まだ開いていないレベルが始まる');
+  await p.click('#ballMap .node >> nth=0'); await p.waitForTimeout(200);
+  assert.strictEqual(await p.textContent('#ball h2'), 'ボムスコ Lv.1 ふつう');
   const first = await board();
-  assert.strictEqual(first.length, 5); assert.strictEqual(first.filter(t => !t.length).length, 2);
+  assert.strictEqual(first.length, 6); assert.strictEqual(first.filter(t => !t.length).length, 3);
   for (const c of [0, 1, 2]) assert.strictEqual(first.flat().filter(x => x === c).length, 4);
-  console.log('Lv.1:', JSON.stringify(first));
+  console.log('Lv.1 ふつう:', JSON.stringify(first));
+  // ← でマップへ戻る。遊びかけは「つづきから」で同じ盤面に戻る。難易度を むずかしい にすると空2本
+  await p.click('#ball .back'); assert(await p.isVisible('#ballmap')); assert.match(await p.textContent('#ballContinue'), /つづきから\s*Lv\.1 ふつう/);
+  await p.click('#ballContinue'); assert.deepStrictEqual(await board(), first);
+  await p.click('#ball .back'); await p.click('#ballDiffs button >> text=むずかしい'); await p.click('#ballMap .node >> nth=0'); await p.waitForTimeout(200);
+  assert.strictEqual((await board()).filter(t => !t.length).length, 2, 'むずかしいは空2本');
+  console.log('マップ・難易度・つづきから OK');
 
   // 移せない（一番上の色が違う）→ そのまま。同じ色の上へは移る。1色で4個そろうとフラスコごと消える
   await open([[0, 0, 0, 1], [1, 1, 1], [0], []]);
@@ -29,11 +46,27 @@ const assert = require('assert');
   assert.strictEqual(await p.locator('#ballBoard .flask.sel').count(), 1, '移せないときは、タップしたフラスコを選び直す');
   await tap(1); // 選び直したのを外す
   await tap(0); await tap(1); assert.deepStrictEqual(await board(), [[0, 0, 0], [0], []]);
-  // 最後の1色がそろって消えるとクリア → Lv.2・1連勝
+  // 最後の1色がそろって消えるとクリア → アイテムなしの印（👑）・Lv.2 が開く
   await tap(1); await tap(0); await p.waitForTimeout(200);
-  const won = await res(); console.log('クリア:', won); assert.match(won, /1連勝 \/ Lv\.2 へ/);
-  assert.strictEqual(await get('level:ball'), 2); assert.strictEqual((await get('streak:ball')).cur, 1);
+  const won = await res(); console.log('クリア:', won); assert.match(won, /Lv\.1 ふつう　👑 アイテムなし \/ Lv\.2 が開きました/);
+  assert.strictEqual((await get('map:ball')).open, 2); assert.strictEqual((await get('map:ball')).marks['1:1'], 2);
   assert.strictEqual(await get('v1:ball'), null, 'クリアした盤面は残さない');
+  // 次のレベルへ：Lv.2 の新しい盤面
+  await p.click('#result button >> text=Lv.2 へ'); await p.waitForTimeout(150);
+  assert.strictEqual(await p.textContent('#ball h2'), 'ボムスコ Lv.2 ふつう');
+  // アイテムを使ってクリアすると ✓（👑 にならない）。むずかしいで初めてクリアすると、そのレベルのゲキムズが出る
+  await open([[0, 0, 0, 1], [1, 1, 1], [0], []], [], 2, 2);
+  await p.click('#ballTube'); await tap(0); await tap(1); await tap(1); await tap(0); await p.waitForTimeout(200);
+  const won2 = await res(); console.log('アイテムを使ってクリア:', won2); assert.match(won2, / \/ Lv\.2 むずかしい \/ Lv\.3 が開きました \/ Lv\.2 のゲキムズが出ました$/);
+  assert(!won2.includes('👑')); assert.strictEqual((await get('map:ball')).marks['2:2'], 1);
+  await toMap();
+  assert.deepStrictEqual(await p.$$eval('#ballDiffs button', bs => bs.map(b => b.textContent)), ['かんたん', 'ふつう', 'むずかしい', 'ゲキムズ']);
+  assert.strictEqual(await p.textContent('#ballMap .node[data-lv="2"] .mark'), '✓');
+  await p.click('#ballDiffs button >> text=ゲキムズ');
+  assert.deepStrictEqual(await p.$$eval('#ballMap .node:not(.locked)', ns => ns.map(n => n.dataset.lv)), ['2'], 'ゲキムズはむずかしいでクリアしたレベルだけ');
+  await p.click('#ballMap .node[data-lv="2"]'); await p.waitForTimeout(200);
+  assert.strictEqual((await board()).filter(t => !t.length).length, 1, 'ゲキムズは空1本');
+  console.log('クリアの印・解放・ゲキムズ OK');
 
   // まとめて移る（上に続く同じ色が、入るだけ）→ 1手戻すで元に戻る
   await open([[0, 1, 1], [1, 1], [0, 0, 0], []]);
@@ -49,8 +82,7 @@ const assert = require('assert');
   console.log('まとめて移る・爆発・1手戻す OK');
 
   // アイテムは盤面ごとに1回ずつ（持ち越さない）：新しい盤面で1個ずつに戻る
-  await set('items:ball', { n: { rewind: 0, tube: 5, erase: 0 }, plan: null, turn: 0 }); await set('v1:ball', null);
-  await set('streak:ball', { ...(await get('streak:ball')), playing: false }); await open(); // 遊びかけを捨てた扱いにしない（レベルを下げない）
+  await set('items:ball', { n: { rewind: 0, tube: 5, erase: 0 }, plan: null, turn: 0 }); await set('v1:ball', null); await open();
   for (const id of ['ballRewind', 'ballTube', 'ballErase']) assert.strictEqual(await count(id), '1', id);
   assert(await p.isHidden('[data-reward=ball]'), '連勝のごほうびはない');
   // フラスコ追加：空のフラスコが1本増える
@@ -97,28 +129,28 @@ const assert = require('assert');
   assert.deepStrictEqual(await board(), [[3, 1, 1], [0, 1, 1, 4], [4, 0, 0], [3, 2, 4, 4], [0, 2, 2, 2], [], [3, 3]]);
   assert(!(await hopeless())); assert.strictEqual(await count('ballRewind'), '0');
   console.log('巻き戻し OK');
-  // アイテムが全部 0 で詰むと、すぐ失敗。連勝が途切れ、レベルが下がる
+  // アイテムが全部 0 で詰むと、すぐ失敗（レベルは下がらない）
   await set('items:ball', { n: { rewind: 0, tube: 0, erase: 0 }, plan: null, turn: 0 });
-  await set('streak:ball', { cur: 1, best: 1, playing: true });
+  const open0 = (await get('map:ball')).open;
   await open([[0, 1, 0, 1], [1, 0, 1, 0]]);
-  const lost = await res(); console.log('詰み・アイテムなし:', lost); assert.match(lost, /失敗…/); assert.match(lost, /1連勝でストップ・Lv\.1 に下がります/);
-  assert.strictEqual(await get('level:ball'), 1);
+  const lost = await res(); console.log('詰み・アイテムなし:', lost); assert.strictEqual(lost, '失敗… / もう動かせません');
+  assert.strictEqual((await get('map:ball')).open, open0, '失敗してもレベルは閉じない');
 
   // 爆発の間も動かせる（動きありで確かめる）
   const q = await (await b.newContext({ ...devices['Pixel 7'] })).newPage(); q.on('pageerror', e => errs.push(e.message));
-  await q.goto(U); await q.evaluate(() => { localStorage.clear(); localStorage.setItem('puzzle-box:seen:ball', '1'); localStorage.setItem('puzzle-box:v1:ball', JSON.stringify({ tubes: [[0, 0, 0], [1, 1, 1], [0], [1]], hist: [] })); });
-  await q.goto('about:blank'); await q.goto(U); await q.click('[data-go=ball]'); await q.waitForTimeout(300);
+  await q.goto(U); await q.evaluate(() => { localStorage.clear(); localStorage.setItem('puzzle-box:seen:ball', '1'); localStorage.setItem('puzzle-box:v1:ball', JSON.stringify({ tubes: [[0, 0, 0], [1, 1, 1], [0], [1]], hist: [], lv: 1, diff: 1 })); });
+  await q.goto('about:blank'); await q.goto(U); await q.click('[data-go=ballmap]'); await q.click('#ballContinue'); await q.waitForTimeout(300);
   const qtap = i => q.click(`#ballBoard .flask >> nth=${i}`);
   await qtap(2); await qtap(0); await q.waitForTimeout(450); // 1本目がそろって爆発中
   assert(await q.isVisible('#ballBoard .flask.done'));
   await qtap(3); await qtap(1); await q.waitForTimeout(100);
   assert.strictEqual(await q.locator('#ballBoard .flask.done').count(), 2, '爆発中に2本目をそろえられない');
   await q.waitForTimeout(2000);
-  assert.match(await q.textContent('#result'), /1連勝/, '両方の爆発のあとにクリアにならない');
+  assert.match(await q.textContent('#result'), /Lv\.1/, '両方の爆発のあとにクリアにならない');
   // 爆発中に動かした手も、爆発のあとで順に1手戻せる（爆発したフラスコは、それをそろえた手を戻したときだけ戻る）
   const T = [[0, 0, 0], [1, 1, 2], [0], [2, 2, 2, 1], [1], []];
-  await q.evaluate(T => { localStorage.setItem('puzzle-box:v1:ball', JSON.stringify({ tubes: T, hist: [] })); localStorage.removeItem('puzzle-box:items:ball'); }, T);
-  await q.goto('about:blank'); await q.goto(U); await q.click('[data-go=ball]'); await q.waitForTimeout(300);
+  await q.evaluate(T => { localStorage.setItem('puzzle-box:v1:ball', JSON.stringify({ tubes: T, hist: [], lv: 1, diff: 1 })); localStorage.removeItem('puzzle-box:items:ball'); }, T);
+  await q.goto('about:blank'); await q.goto(U); await q.click('[data-go=ballmap]'); await q.click('#ballContinue'); await q.waitForTimeout(300);
   await qtap(2); await qtap(0); await q.waitForTimeout(450);
   await qtap(1); await qtap(5); await q.waitForTimeout(1500);
   const qb = () => q.evaluate(() => [...document.querySelectorAll('#ballBoard .flask')].map(f => [...f.children].filter(b => b.classList.contains('ball')).map(b => +b.dataset.c)));
