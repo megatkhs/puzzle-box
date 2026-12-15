@@ -421,12 +421,12 @@ export const Help = (() => {
           root.append(msg, row);
           return async w => { await w(3000); };
         }) },
-      { title: 'お助けアイテム', text: '巻き戻し（もう動かせない・もうそろえられないときに、まだ解けた所まで一気に戻す）・空のフラスコを1本足す・選んだ色のボールを全部消す、の3つです。最初は3個ずつ。3連勝ごとに1つもらえます。1手戻すはアイテムではなく、何度でも使えます。',
+      { title: 'お助けアイテム', text: '巻き戻し（もう動かせない・もうそろえられないときに、まだ解けた所まで一気に戻す）・空のフラスコを1本足す・選んだ色のボールを全部消す、の3つです。どれも盤面ごとに1回ずつ使えます。1手戻すはアイテムではなく、何度でも使えます。',
         demo: () => scene(root => {
-          const { row, fs } = flasks([0, 1, 2, 1], [2, 1, 0, 0], [2, 0, 2]), btn = itemBtn(ITEM_ICON.erase, '色を消す', 3); root.append(row, btn.el); const f = finger(root);
+          const { row, fs } = flasks([0, 1, 2, 1], [2, 1, 0, 0], [2, 0, 2]), btn = itemBtn(ITEM_ICON.erase, '色を消す', 1); root.append(row, btn.el); const f = finger(root);
           return async w => {
             await w(300); await f.tap(btn.el, w); btn.el.classList.add('on'); await w(300);
-            await f.tap(fs[0], w); btn.el.classList.remove('on'); btn.set(2);
+            await f.tap(fs[0], w); btn.el.classList.remove('on'); btn.set(0);
             const pops = [...row.querySelectorAll<HTMLElement>('.ball[data-c="1"]')];
             await Promise.all(pops.map((b, k) => b.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: 280, delay: k * 60, fill: 'forwards' }).finished));
             // 消えたぶん、上のボールが下に詰まる
