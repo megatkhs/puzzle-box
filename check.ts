@@ -1,6 +1,6 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { parkGenerate, parkOrder, parkBigCount, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballEase, BALL_EMPTY, ballCanMove, ballDone, ballHopeless, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
+import { MINE_MAX_LV, mineLevel, mineGenerate, mineSolvable, mineNeighbors, mineCounts, mineFlood, mineHint, parkGenerate, parkOrder, parkBigCount, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballEase, BALL_EMPTY, ballCanMove, ballDone, ballHopeless, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
 
 for (const n of [7, 8, 9, 10]) {
   const t0 = Date.now();
@@ -90,3 +90,29 @@ for (let lv = 1; lv <= PARK_MAX_LV; lv++) {
   if (lv % 4 === 1 || lv >= 20) console.log(`park Lv${lv}: ${(n / N).toFixed(0)}本 最初に出られる${(free / N * 100).toFixed(0)}% ${(depth / N).toFixed(1)}段階 出られそうで出られない${(decoy / N).toFixed(1)}本 ${((Date.now() - t0) / N).toFixed(0)}ms/盤`);
 }
 console.log('park ok');
+
+// マインスイーパー：Lv.1〜MINE_MAX_LV で初手3×3安全、爆弾数一致、重複なし、論理だけ（tier指定）で100%解ける
+for (let lv = 1; lv <= MINE_MAX_LV; lv++) {
+  const { cols, rows, total, tier } = mineLevel(lv);
+  const t0 = Date.now(), N = 15;
+  for (let i = 0; i < N; i++) {
+    const first = i % 3 === 0 ? 0 : i % 3 === 1 ? (rows >> 1) * cols + (cols >> 1) : cols * rows - 1;
+    const mines = mineGenerate(cols, rows, total, first, tier);
+    assert.strictEqual(mines.length, total);
+    assert.strictEqual(new Set(mines).size, total);
+    const excl = new Set([first, ...mineNeighbors(cols, rows, first)]);
+    for (const m of mines) { assert(m >= 0 && m < cols * rows); assert(!excl.has(m), '初手3×3に爆弾'); }
+    const counts = mineCounts(cols, rows, mines);
+    assert.strictEqual(counts[first], 0, '初手が0ではない');
+    assert(mineSolvable(cols, rows, mines, first, tier), `Lv.${lv}: tier${tier}で解けない`);
+    // ヒントが初手オープン後に正しい手（爆弾に open しない・安全に flag しない）を返す
+    const st = new Array<number>(cols * rows).fill(0);
+    for (const j of mineFlood(cols, rows, counts, first)) st[j] = 1;
+    const h = mineHint(cols, rows, mines, st, total);
+    assert(h, `Lv.${lv}: ヒントが返らない`);
+    if (h.kind === 'open') assert(!mines.includes(h.i), 'ヒントが爆弾を開けようとした');
+    else assert(mines.includes(h.i), 'ヒントが安全マスに旗を立てようとした');
+  }
+  if (lv === 1 || lv % 5 === 0 || lv === MINE_MAX_LV) console.log(`mine Lv.${lv} (${cols}×${rows}, ${total}個, tier${tier}): ${((Date.now() - t0) / N).toFixed(1)}ms/盤`);
+}
+console.log('mine ok');

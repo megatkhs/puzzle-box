@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#d8cebe"/>
+  <rect x="4" y="4" width="56" height="52" rx="14" fill="#ece4d6"/>
+  <rect x="9" y="9" width="21" height="21" rx="6" fill="#fffdf8"/>
+  <text x="19.5" y="25.5" font-family="system-ui, sans-serif" font-size="16" font-weight="900" text-anchor="middle" fill="#3d7bd9">1</text>
+  <rect x="34" y="9" width="21" height="21" rx="6" fill="#fffdf8"/>
+  <text x="44.5" y="25.5" font-family="system-ui, sans-serif" font-size="16" font-weight="900" text-anchor="middle" fill="#3e9a5f">2</text>
+  <rect x="9" y="34" width="21" height="21" rx="6" fill="#c9beaa"/>
+  <rect x="9" y="34" width="21" height="18" rx="6" fill="#e5dccc"/>
+  <rect x="16.5" y="38.5" width="2.4" height="11" rx="1.2" fill="#5e4b45"/>
+  <path d="M18.2 38.2 L26.5 41.2 L18.2 44.5 Z" fill="#e0554a"/>
+  <rect x="34" y="34" width="21" height="21" rx="6" fill="#e0554a"/>
+  <circle cx="44.5" cy="45" r="6" fill="#3b3346"/>
+  <circle cx="42.5" cy="43" r="1.8" fill="#ffffffaa"/>
+  <rect x="47" y="37.5" width="3.5" height="2.4" rx="1" transform="rotate(42 48.5 38.5)" fill="#5d5368"/>
+  <circle cx="51" cy="36.5" r="2" fill="#ffd23f"/>
+</svg>

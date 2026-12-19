@@ -15,6 +15,7 @@ import { Dist } from './games/dist.ts';
 import { Bang } from './games/bang.ts';
 import { Ball } from './games/ball.ts';
 import { Park } from './games/park.ts';
+import { Mine } from './games/mine.ts';
 import { Help } from './help.ts';
 import './settings.ts';
 
@@ -36,7 +37,7 @@ for (const id of ['sh', 'tr']) for (const p of ['v1:', 'streak:', 'seen:']) loca
 
 // ── 画面切り替え ──
 // 今の画面は history.state に持つので、再読み込み（更新）しても同じ画面に戻る
-const games: Record<string, Game> = { dist: Dist, bang: Bang, ball: Ball, park: Park }, started = new Set<string>();
+const games: Record<string, Game> = { dist: Dist, bang: Bang, ball: Ball, park: Park, mine: Mine }, started = new Set<string>();
 let current: Game | null = null;
 function show(id: string) {
   document.querySelectorAll<HTMLElement>('.screen').forEach(s => s.hidden = s.id !== id);
