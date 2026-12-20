@@ -110,7 +110,7 @@ export function setFace(e: HTMLElement, k: number) {
 export const faceUrl = (k: number): string | undefined => FACES[`./assets/tiles/${FILE[k]}.svg`] ?? FACES[`./assets/tiles/${FILE[k]}.png`];
 export const tileEl = (k: number) => { const e = div('tile'); setFace(e, k); return e; };
 
-export interface Game { start(): void; resume(): boolean; layout(): void }
+export interface Game { start(): void; resume(): boolean; layout(): void; renew(): void; restart?(): void; sync?(): void }
 
 // ── 端末内（localStorage）への保存 ──
 export function kv(prefix: string) {
@@ -145,12 +145,18 @@ export const streak = {
   get: (id: string): Streak => ({ cur: 0, best: 0, playing: false, ...records.load<Streak>(id) }),
   set(id: string, s: Streak) { records.save(id, s); showStreaks(); },
   played(id: string) { const s = streak.get(id); if (!s.playing) streak.set(id, { ...s, playing: true }); },
-  won(id: string) {
+  won(id: string, draw = true) {
     const s = streak.get(id), cur = s.cur + 1;
-    streak.set(id, { cur, best: Math.max(s.best, cur), playing: false });
+    records.save(id, { cur, best: Math.max(s.best, cur), playing: false });
+    if (draw) showStreaks();
     return cur;
   },
-  abandoned(id: string) { const s = streak.get(id); if (s.playing) streak.set(id, { ...s, cur: 0, playing: false }); },
+  abandoned(id: string, draw = true) {
+    const s = streak.get(id);
+    if (!s.playing) return;
+    records.save(id, { ...s, cur: 0, playing: false });
+    if (draw) showStreaks();
+  },
 };
 // 動かした盤面を捨てる前に、連勝が途切れることを知らせる。動かしていなければそのまま進める
 export const goHome = () => history.back(); // 左上の ← と同じ
@@ -166,7 +172,9 @@ export function confirmNew(id: string, go: () => void, extra = '') {
 export function showStreaks() {
   for (const e of document.querySelectorAll<HTMLElement>('[data-streak]')) {
     const { cur, best } = streak.get(e.dataset.streak!);
-    e.textContent = cur ? `${cur}連勝中（最高 ${best}）` : best ? `最高 ${best}連勝` : '';
+    e.textContent = e.closest('header')
+      ? (cur ? `${cur}連勝` : '')
+      : (cur ? `${cur}連勝中（最高 ${best}）` : best ? `最高 ${best}連勝` : '');
   }
 }
 // 保存データから復元する。壊れていたら捨てて false（呼び出し側が新しい盤面を作る）

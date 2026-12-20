@@ -28,17 +28,23 @@ export const nbrs = (n: number, i: number) => {
   return out;
 };
 
-// 解を最大 limit 個まで探す
+// 解を最大 limit 個まで探す（ビットマスク版。n <= 16）
 export function distSolve(n: number, reg: number[], limit = 2): number[][] {
-  const sols: number[][] = [], col: boolean[] = [], rg: boolean[] = [], p: number[] = [];
-  (function bt(r: number) {
-    if (r === n) { sols.push([...p]); return; }
+  const sols: number[][] = [], p = new Int8Array(n);
+  const rowRg = new Int32Array(n * n);
+  for (let i = 0; i < n * n; i++) rowRg[i] = 1 << reg[i];
+  (function bt(r: number, colMask: number, rgMask: number, adjBan: number) {
+    if (r === n) { sols.push(Array.from(p)); return; }
+    const base = r * n, ban = colMask | adjBan;
     for (let c = 0; c < n && sols.length < limit; c++) {
-      const g = reg[r * n + c];
-      if (col[c] || rg[g] || (r && Math.abs(c - p[r - 1]) < 2)) continue;
-      col[c] = rg[g] = true; p[r] = c; bt(r + 1); col[c] = rg[g] = false;
+      const cm = 1 << c;
+      if (ban & cm) continue;
+      const gm = rowRg[base + c];
+      if (rgMask & gm) continue;
+      p[r] = c;
+      bt(r + 1, colMask | cm, rgMask | gm, cm | (cm << 1) | (cm >> 1));
     }
-  })(0);
+  })(0, 0, 0, 0);
   return sols;
 }
 
@@ -52,7 +58,162 @@ export function isConnected(n: number, reg: number[], g: number, skip = -1) {
   return seen.size === cells.length;
 }
 
-export function distGenerate(n: number): { reg: number[]; sol: number[] } {
+// レベル（1〜DIST_MAX_LV）ごとの盤面の大きさと難易度（1: かんたん, 2: ふつう, 3: むずかしい, 4: じっくり）
+// サイズが広がるたびに 1（かんたん）から始まり、同じサイズの中で少しずつ難しくなる
+export type DistTier = 1 | 2 | 3 | 4;
+export interface DistLevel { lv: number; n: number; tier: DistTier }
+export const DIST_MAX_LV = 20;
+const DIST_TABLE: [n: number, tier: DistTier][] = [
+  [5, 1],   // Lv.1  かんたん（はじめての人は練習の 5×5）
+  [6, 1],   // Lv.2  かんたん
+  [6, 2],   // Lv.3  ふつう
+  [7, 1],   // Lv.4  かんたん
+  [7, 2],   // Lv.5  ふつう
+  [7, 2],   // Lv.6  ふつう
+  [8, 1],   // Lv.7  かんたん
+  [8, 2],   // Lv.8  ふつう
+  [8, 2],   // Lv.9  ふつう
+  [8, 3],   // Lv.10 むずかしい
+  [9, 1],   // Lv.11 かんたん
+  [9, 2],   // Lv.12 ふつう
+  [9, 2],   // Lv.13 ふつう
+  [9, 3],   // Lv.14 むずかしい
+  [9, 4],   // Lv.15 じっくり
+  [10, 1],  // Lv.16 かんたん
+  [10, 2],  // Lv.17 ふつう
+  [10, 3],  // Lv.18 むずかしい
+  [10, 3],  // Lv.19 むずかしい
+  [10, 4],  // Lv.20 じっくり
+];
+export const distLevel = (lv: number): DistLevel => {
+  const k = Math.min(Math.max(Math.round(lv) || 1, 1), DIST_MAX_LV);
+  const [n, tier] = DIST_TABLE[k - 1];
+  return { lv: k, n, tier };
+};
+export const distSize = (lv: number) => distLevel(lv).n;
+/** その大きさになる最初のレベル（前の版で大きさを選んでいた人のレベルを決めるのに使う） */
+export const distLevelOf = (n: number) => { const i = DIST_TABLE.findIndex(([s]) => s === n); return i < 0 ? 1 : i + 1; };
+
+/** 盤面の難しさを人間向けの推論ステップで判定する
+ *  1（かんたん）  : 残り1マスの確定＋閉じ込め（候補が1つの行・列・色に収まる）だけで解ける
+ *  2（ふつう）    : ＋共通の隣（ある行・列・色の全候補すべてに隣接するマスを×）で解ける
+ *  3（むずかしい）: ＋2個組の独占（2つの行・列・色で2つ分の場所を独占）までで解ける
+ *  4（じっくり）  : ＋3個組以上の独占や仮置きなど、盤面全体を見る深い推論が必要 */
+export function distRate(n: number, reg: number[]): DistTier {
+  const N = n * n, st = new Int8Array(N); // 0: 未定, 1: ×, 2: 爆弾
+  const rows: number[][] = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => r * n + c));
+  const cols: number[][] = Array.from({ length: n }, (_, c) => Array.from({ length: n }, (_, r) => r * n + c));
+  const regs: number[][] = Array.from({ length: n }, () => []);
+  for (let i = 0; i < N; i++) regs[reg[i]].push(i);
+  const groups = [...rows, ...cols, ...regs];
+  const rowOf = (i: number) => (i / n) | 0, colOf = (i: number) => i % n, regOf = (i: number) => reg[i];
+  const candsOf = (g: number[]) => {
+    const c: number[] = [];
+    for (const i of g) { if (st[i] === 2) return null; if (st[i] === 0) c.push(i); }
+    return c;
+  };
+  const place = (i: number) => {
+    st[i] = 2;
+    const r = (i / n) | 0, c = i % n, g = reg[i];
+    for (const j of rows[r]) if (st[j] === 0) st[j] = 1;
+    for (const j of cols[c]) if (st[j] === 0) st[j] = 1;
+    for (const j of regs[g]) if (st[j] === 0) st[j] = 1;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < n && nc >= 0 && nc < n) { const j = nr * n + nc; if (st[j] === 0) st[j] = 1; }
+    }
+  };
+  const stepSingle = () => {
+    let changed = false;
+    for (const g of groups) {
+      let has = false, last = -1, cnt = 0;
+      for (const i of g) {
+        if (st[i] === 2) { has = true; break; }
+        if (st[i] === 0) { last = i; cnt++; if (cnt > 1) break; }
+      }
+      if (!has && cnt === 1) { place(last); changed = true; }
+    }
+    return changed;
+  };
+  const stepClaim = () => {
+    let changed = false;
+    for (const g of groups) {
+      const c = candsOf(g);
+      if (!c || c.length < 2) continue;
+      const r0 = (c[0] / n) | 0, c0 = c[0] % n, g0 = reg[c[0]];
+      if (c.every(i => ((i / n) | 0) === r0)) for (const j of rows[r0]) if (st[j] === 0 && !c.includes(j)) { st[j] = 1; changed = true; }
+      if (c.every(i => (i % n) === c0)) for (const j of cols[c0]) if (st[j] === 0 && !c.includes(j)) { st[j] = 1; changed = true; }
+      if (c.every(i => reg[i] === g0)) for (const j of regs[g0]) if (st[j] === 0 && !c.includes(j)) { st[j] = 1; changed = true; }
+    }
+    return changed;
+  };
+  const stepAdj = () => {
+    let changed = false;
+    for (const g of groups) {
+      const c = candsOf(g);
+      if (!c || c.length < 2) continue;
+      let minR = n, maxR = -1, minC = n, maxC = -1;
+      for (const i of c) {
+        const r = (i / n) | 0, col = i % n;
+        if (r < minR) minR = r; if (r > maxR) maxR = r;
+        if (col < minC) minC = col; if (col > maxC) maxC = col;
+      }
+      if (maxR - minR > 2 || maxC - minC > 2) continue;
+      for (let r = Math.max(0, maxR - 1); r <= Math.min(n - 1, minR + 1); r++) {
+        for (let col = Math.max(0, maxC - 1); col <= Math.min(n - 1, minC + 1); col++) {
+          const j = r * n + col;
+          if (st[j] === 0 && !c.includes(j) && c.every(i => Math.abs(((i / n) | 0) - r) <= 1 && Math.abs((i % n) - col) <= 1)) {
+            st[j] = 1; changed = true;
+          }
+        }
+      }
+    }
+    return changed;
+  };
+  const stepPairKind = (src: number[][], dstAttr: (i: number) => number, dstGroups: number[][]) => {
+    const items: { gi: number; m: number }[] = [];
+    for (let gi = 0; gi < n; gi++) {
+      const c = candsOf(src[gi]);
+      if (!c || c.length < 1) continue;
+      let m = 0;
+      for (const i of c) m |= 1 << dstAttr(i);
+      if ((m & (m - 1)) === 0 || ((m & (m - 1)) & ((m & (m - 1)) - 1)) === 0) items.push({ gi, m }); // 1〜2ビット
+    }
+    for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
+      const m = items[a].m | items[b].m;
+      const m1 = m & (m - 1);
+      if (!m1 || (m1 & (m1 - 1))) continue; // ちょうど2ビット
+      const allowed = new Uint8Array(N);
+      for (const i of src[items[a].gi]) allowed[i] = 1;
+      for (const i of src[items[b].gi]) allowed[i] = 1;
+      let changed = false;
+      for (let d = 0; d < n; d++) {
+        if (!((m >> d) & 1)) continue;
+        for (const i of dstGroups[d]) if (st[i] === 0 && !allowed[i]) { st[i] = 1; changed = true; }
+      }
+      if (changed) return true;
+    }
+    return false;
+  };
+  const stepPair = () => stepPairKind(regs, rowOf, rows) || stepPairKind(regs, colOf, cols)
+    || stepPairKind(rows, regOf, regs) || stepPairKind(cols, regOf, regs)
+    || stepPairKind(rows, colOf, cols) || stepPairKind(cols, rowOf, rows);
+
+  let tier: DistTier = 1;
+  for (;;) {
+    if (stepSingle()) {
+      let bombs = 0; for (let i = 0; i < N; i++) if (st[i] === 2) bombs++;
+      if (bombs === n) return tier;
+      continue;
+    }
+    if (stepClaim()) continue;
+    if (stepAdj()) { if (tier < 2) tier = 2; continue; }
+    if (stepPair()) { if (tier < 3) tier = 3; continue; }
+    return 4;
+  }
+}
+
+function distGenerateOne(n: number): { reg: number[]; sol: number[] } {
   for (;;) {
     const sol = distPlace(n), reg: number[] = Array(n * n).fill(-1);
     sol.forEach((c, r) => reg[r * n + c] = r);
@@ -77,6 +238,20 @@ export function distGenerate(n: number): { reg: number[]; sol: number[] } {
       if (!done) break;
     }
   }
+}
+
+/** 一意解の盤面を生成する。tier を指定すると、その難しさ（1: かんたん, 2: ふつう, 3: むずかしい, 4: じっくり）に合う盤面を選ぶ */
+export function distGenerate(n: number, tier?: DistTier): { reg: number[]; sol: number[] } {
+  if (!tier) return distGenerateOne(n);
+  let best: { reg: number[]; sol: number[]; got: DistTier } | null = null;
+  for (let tries = 0; tries < 40; tries++) {
+    const p = distGenerateOne(n), got = distRate(n, p.reg);
+    if (got === tier) return p;
+    if (!best || Math.abs(got - tier) < Math.abs(best.got - tier) || (Math.abs(got - tier) === Math.abs(best.got - tier) && got < best.got)) {
+      best = { ...p, got };
+    }
+  }
+  return { reg: best!.reg, sol: best!.sol };
 }
 
 // ── 麻雀パイ共通 ──
@@ -108,6 +283,13 @@ export const BANG_SHAPES: Record<string, string[]> = {
   四つ山: ['XXX.XXX', 'XXX.XXX', 'XXX.XXX', '.......', 'XXX.XXX', 'XXX.XXX', 'XXX.XXX'],
   ピラミッド: ['XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX'],
   矢印: ['..XX..', '.XXXX.', 'XXXXXX', 'XXXXXX', '.XXXX.', '.XXXX.'],
+  // 序盤（練習のすぐあと）向けの小さな形。16〜32枚
+  小二つ山: ['XX.XX', 'XX.XX', 'XX.XX'],
+  小ピラミッド: ['XXXX', 'XXXX', 'XXXX'],
+  小ひし: ['.XX.', 'XXXX', 'XXXX', '.XX.'],
+  横長: ['XXXXX', 'XXXXX', 'XXXXX'],
+  小ハート: ['XX.XX', 'XXXXX', '.XXX.', '..X..'],
+  小十字: ['.XX.', 'XXXX', 'XXXX', '.XX.', '.XX.'],
 };
 export function bangShape(mask: string[], layers: number): { tiles: Tile[]; C: number; R: number } {
   const tiles: Tile[] = [], W = mask[0].length * 2, H = mask.length * 2;
@@ -139,14 +321,16 @@ const BANG_CHOICES = Object.values(BANG_SHAPES)
 export const BANG_MAX_LV = 20;
 export function bangLevel(lv: number) {
   const t = (Math.min(Math.max(lv, 1), BANG_MAX_LV) - 1) / (BANG_MAX_LV - 1); // 0（Lv1）〜 1（最高）
-  const lo = 30 + Math.round(20 * t); // 枚数の目安（lo 〜 lo+25）。幅を広く取り、どのレベルでもいろいろな形が出るようにする
+  // 枚数の目安（lo 〜 hi）。幅を広く取り、どのレベルでもいろいろな形が出るようにする
+  // Lv.1 は練習（8枚）なので、Lv.2 の16枚から Lv.7 まで少しずつ増やし、そこから先は 36 → 50 枚
+  const lo = lv < 7 ? Math.max(16, 8 + 4 * lv) : 30 + Math.round(20 * t);
   return {
-    lo, hi: lo + 25,
-    kinds: 12 + Math.round(14 * t), // 使う絵柄の種類
+    lo, hi: lo + Math.min(25, 3 + 3 * lv),
+    kinds: Math.min(12 + Math.round(14 * t), 4 + 2 * Math.max(lv, 2)), // 使う絵柄の種類。序盤は少なめ（Lv.2 は8種類）
     early: .75 - .7 * t, // ためた札の相手を早めに出す確率（低いほど長くためる＝難しい）
-    hold: lv <= 2 ? 1 : lv <= 6 ? 2 : 3, // 解くのにトレイへためる必要がある最大枚数（トレイ4マスより少なく）
-    // ひりつき：どう取ってもトレイに2枚（3枚）ためる場面が来る盤面にする確率。Lv5〜 ときどき2枚、Lv10〜 いつも2枚、Lv15〜 ときどき3枚
-    must2: lv < 5 ? 0 : lv < 10 ? .5 : 1,
+    hold: lv <= 3 ? 1 : lv <= 7 ? 2 : 3, // 解くのにトレイへためる必要がある最大枚数（トレイ4マスより少なく）
+    // ひりつき：どう取ってもトレイに2枚（3枚）ためる場面が来る盤面にする確率。Lv7〜 ときどき2枚、Lv10〜 いつも2枚、Lv15〜 ときどき3枚
+    must2: lv < 7 ? 0 : lv < 10 ? .5 : 1,
     must3: lv < 15 ? 0 : .5,
   };
 }
@@ -357,7 +541,8 @@ export interface Stick { x: number; y: number; len: number; dir: number; wd?: nu
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 export const PARK_MAX_LV = 30;
 export const PARK_BIG_FROM = 11;
-export const parkSize = (lv: number) => ({ C: Math.min(10, 4 + Math.floor(lv / 4)), R: Math.min(14, 5 + Math.floor(lv / 3)) });
+/** 駐車場の広さ。練習（Lv.1 は 4×4）のあとの 4×5 から、Lv.25 で幅10、Lv.28 で高さ14 */
+export const parkSize = (lv: number) => ({ C: Math.min(10, 4 + Math.floor((lv - 1) / 4)), R: Math.min(14, 5 + Math.floor((lv - 1) / 3)) });
 /** 盤面1枚あたりの太いダイナマイトの本数（Lv.11〜 1本、5レベルごとに1本ずつ増える） */
 export const parkBigCount = (lv: number) => lv < PARK_BIG_FROM ? 0 : 1 + Math.floor((lv - PARK_BIG_FROM) / 5);
 /** ダイナマイトが占めるマス */
@@ -410,7 +595,9 @@ export function parkStats(sticks: Stick[], C: number, R: number) {
 /** Lv の盤面。マスの 60%（Lv.1）〜 85%（Lv.20〜）をダイナマイトで埋める。必ず全部抜ける。
  *  太いダイナマイトを先に置き、残りはふさがる向きを優先して置く（Lv が上がるほど強く）。何枚か作った中から一番難しいものを選ぶ */
 export function parkGenerate(lv: number): { C: number; R: number; sticks: Stick[] } {
-  const { C, R } = parkSize(lv), t = Math.min(1, (lv - 1) / 19), fill = .6 + .25 * t; // 埋め具合・難しさは Lv.20 で頭打ち。その先は広さと太いダイナマイトで難しくする
+  // 埋め具合・難しさは Lv.20 で頭打ち。その先は広さと太いダイナマイトで難しくする
+  // 練習（Lv.1）のすぐあとは易しめにして、上のレベルほど急に上げる（t は Lv.20 で 1 のまま、序盤だけゆるやか）
+  const { C, R } = parkSize(lv), t = Math.min(1, (lv - 1) / 19) ** 1.6, fill = .6 + .25 * t;
   const blockFirst = .6 + .35 * t, tries = 3 + Math.round(9 * t), nBig = parkBigCount(lv);
   let best: { sticks: Stick[]; score: number } | null = null;
   for (let made = 0; made < tries;) {
@@ -449,25 +636,25 @@ export function parkGenerate(lv: number): { C: number; R: number; sticks: Stick[
 export interface MineLevel { lv: number; cols: number; rows: number; total: number; tier: 1 | 2 | 3 }
 export const MINE_MAX_LV = 20;
 const MINE_TABLE: [cols: number, rows: number, total: number, tier: 1 | 2 | 3][] = [
-  [5, 6, 4, 1],   // Lv.1  (30マス, 13.3%) 単純推論のみ
+  [5, 6, 4, 1],   // Lv.1  (30マス, 13.3%) 単純推論のみ（はじめての人は練習の 5×5 になる）
   [5, 6, 5, 1],   // Lv.2  (30マス, 16.7%)
-  [6, 7, 6, 1],   // Lv.3  (42マス, 14.3%)
-  [6, 8, 7, 1],   // Lv.4  (48マス, 14.6%)
-  [6, 8, 8, 1],   // Lv.5  (48マス, 16.7%)
-  [7, 9, 9, 2],   // Lv.6  (63マス, 14.3%) ＋集合差分推論（1-2-1 等）
-  [7, 9, 10, 2],  // Lv.7  (63マス, 15.9%)
-  [7, 10, 11, 2], // Lv.8  (70マス, 15.7%)
-  [8, 10, 13, 2], // Lv.9  (80マス, 16.3%)
-  [8, 11, 15, 2], // Lv.10 (88マス, 17.0%)
-  [8, 12, 16, 2], // Lv.11 (96マス, 16.7%)
-  [9, 12, 18, 3], // Lv.12 (108マス, 16.7%) ＋残爆弾数・局所バックトラッキング
-  [9, 12, 20, 3], // Lv.13 (108マス, 18.5%)
-  [9, 13, 22, 3], // Lv.14 (117マス, 18.8%)
-  [9, 14, 24, 3], // Lv.15 (126マス, 19.0%)
-  [10, 14, 26, 3],// Lv.16 (140マス, 18.6%)
-  [10, 14, 28, 3],// Lv.17 (140マス, 20.0%)
-  [10, 15, 30, 3],// Lv.18 (150マス, 20.0%)
-  [10, 15, 32, 3],// Lv.19 (150マス, 21.3%)
+  [6, 6, 5, 1],   // Lv.3  (36マス, 13.9%)
+  [6, 7, 6, 1],   // Lv.4  (42マス, 14.3%)
+  [6, 8, 7, 1],   // Lv.5  (48マス, 14.6%)
+  [6, 8, 8, 1],   // Lv.6  (48マス, 16.7%)
+  [7, 9, 9, 2],   // Lv.7  (63マス, 14.3%) ＋集合差分推論（1-2-1 等）
+  [7, 9, 10, 2],  // Lv.8  (63マス, 15.9%)
+  [7, 10, 11, 2], // Lv.9  (70マス, 15.7%)
+  [8, 10, 13, 2], // Lv.10 (80マス, 16.3%)
+  [8, 11, 15, 2], // Lv.11 (88マス, 17.0%)
+  [8, 12, 16, 2], // Lv.12 (96マス, 16.7%)
+  [9, 12, 18, 3], // Lv.13 (108マス, 16.7%) ＋残爆弾数・局所バックトラッキング
+  [9, 12, 20, 3], // Lv.14 (108マス, 18.5%)
+  [9, 13, 22, 3], // Lv.15 (117マス, 18.8%)
+  [9, 14, 24, 3], // Lv.16 (126マス, 19.0%)
+  [10, 14, 26, 3],// Lv.17 (140マス, 18.6%)
+  [10, 14, 28, 3],// Lv.18 (140マス, 20.0%)
+  [10, 15, 31, 3],// Lv.19 (150マス, 20.7%)
   [10, 15, 34, 3],// Lv.20 (150マス, 22.7%)
 ];
 /** Lv（1〜MINE_MAX_LV）ごとの盤面サイズ・爆弾数・必要な推論レベル */

@@ -1,5 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
+const { play } = require('./lib/nav.cjs');
 // ソーシャルディスタンス：正解でない場所に人を置くとミス（そのマスは×になる）。3回で失敗
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
@@ -8,7 +9,7 @@ const assert = require('assert');
   const U = 'http://localhost:5173/';
   const reopen = async () => { await p.goto('about:blank'); await p.goto(U); };
   await p.goto(U); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')), localStorage.setItem('puzzle-box:streak:dist', JSON.stringify({ cur: 4, best: 4, playing: false })))); await reopen();
-  await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8×8
+  await play(p, 'dist'); // 遊び方を見た人（前の版で遊んだ人）は Lv.7 の 8×8 から
   const sol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol);
   const wrongIn = r => r * 8 + (sol[r] + 4) % 8; // 行 r の正解でないマス
   // 2回タップは 300ms 以内に。p.tap は待ちが入って間に合わないことがあるので、座標を測って直接タッチする

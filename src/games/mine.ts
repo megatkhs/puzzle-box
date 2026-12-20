@@ -4,7 +4,8 @@ import flagUrl from '../assets/icons/flag.svg';
 import digUrl from '../assets/icons/dig.svg';
 import { range, MINE_MAX_LV, mineLevel, mineNeighbors, mineCounts, mineFlood, mineHint, mineGenerate } from '../gen.ts';
 import { makeItems } from '../items.ts';
-import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, CLEAR, store, streak, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
+import { makeTutor } from '../tutor.ts';
+import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, CLEAR, store, streak, showStreaks, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
 
 // ── マインスイーパー（数字をたよりに、爆弾を避けて全部開ける） ──
 // ライフ3・ヒントあり。盤面はすべて論理だけで解ける（No-Guess）
@@ -20,10 +21,13 @@ export const Mine: Game = (() => {
   // レベル（1〜MINE_MAX_LV）：クリアで +1、動かした盤面を捨てたり失敗したりで -1（雀牌BANG・ダイナマイト駐車場と同じ）
   const levels = kv('puzzle-box:level:');
   let lv = 1;
-  function setLv(n: number) {
+  function showLv() {
+    for (const e of document.querySelectorAll('[data-level=mine]')) e.textContent = `Lv.${lv}`;
+  }
+  function setLv(n: number, draw = true) {
     lv = Math.min(Math.max(Math.round(n) || 1, 1), MINE_MAX_LV);
     levels.save('mine', lv);
-    for (const e of document.querySelectorAll('[data-level=mine]')) e.textContent = `Lv.${lv}`;
+    if (draw) showLv();
   }
   setLv(levels.load<number>('mine') ?? 1);
 
@@ -38,22 +42,47 @@ export const Mine: Game = (() => {
   const items = makeItems('mine', { hint: 'ヒント' }, () => ['hint']);
   const isFlagged = (v: number) => v === FLAG || v === DEFUSED;
   const rc = (i: number): [number, number] => [i / cols | 0, i % cols];
-  function lose() {
+  function lose(draw = true) {
     if (!streak.get('mine').playing) return;
-    setLv(lv - 1); streak.abandoned('mine'); items.drop();
+    setLv(lv - 1, draw); streak.abandoned('mine', draw); items.drop();
+  }
+
+  // ── 練習盤面（初めての人の Lv.1）。5×5・爆弾4つで、真ん中から開いた状態で始める ──
+  // 左の「1」から真ん中左の爆弾が、右上の「2」から右上の2つが決まり、その下の「2」で残りの安全なマスがわかる
+  const TUT = { cols: 5, rows: 5, first: 12, mines: [4, 9, 10, 19] };
+  const TUT_OPEN = mineFlood(5, 5, mineCounts(5, 5, TUT.mines), TUT.first).length; // 最初から開いているマスの数
+  const tut = makeTutor('mine', 'mine', {
+    start: '数字は、<b>まわり8マスにある爆弾の数</b>。光った「1」のまわりで閉じているのは1マスだけ…そこは爆弾！<b>長押し</b>で旗を立てよう',
+    flag: 'ナイス！旗は下の「旗」に切り替えてタップでも立てられるよ。次は光った「2」。まわりの閉じたマスは2つだけ…どちらも爆弾だね',
+    safe: 'すると、光った「2」のまわりで残りの1マスは安全！<b>タップで掘ろう</b>',
+    dug: 'その調子！爆弾でないマスをぜんぶ掘ったらクリア',
+    miss: 'ドカン！練習なので、ミスには数えないよ。数字をよく見てみよう',
+  }, step => ({ start: [5, 10], flag: [3, 4, 9], safe: [8, 14] } as Record<string, number[]>)[step]?.map(i => el.children[i]) ?? []);
+  function tutStep() {
+    if (!tut.on) return;
+    const flags = st.filter(isFlagged).length, opened = st.filter(v => v === OPEN).length;
+    tut.say(opened > TUT_OPEN ? 'dug' : flags >= 3 ? 'safe' : flags ? 'flag' : 'start');
   }
 
   function start() {
-    lose();
-    const cfg = mineLevel(lv);
+    lose(); showLv(); showStreaks();
+    const cfg = mineLevel(lv), practice = lv === 1 && tut.eligible();
     cols = cfg.cols; rows = cfg.rows; total = cfg.total;
     first = -1; mines = []; mineSet = new Set(); counts = [];
     st = new Array<number>(cols * rows).fill(HIDDEN);
+    if (practice) {
+      // 爆弾は決まっていて、真ん中から開いた状態で始める
+      ({ cols, rows, first } = TUT); mines = [...TUT.mines]; total = mines.length;
+      mineSet = new Set(mines); counts = mineCounts(cols, rows, mines);
+      st = new Array<number>(cols * rows).fill(HIDDEN);
+      for (const i of mineFlood(cols, rows, counts, first)) st[i] = OPEN;
+    } else tut.end();
     miss = 0; busy = false; over = false; revealedAll = false;
     exploding.clear(); hinted.clear(); setFlagMode(false);
     items.plan();
     mount();
     save();
+    if (practice) tut.begin('start');
   }
 
   const resume = () => tryResume<Save>('mine', d => {
@@ -79,6 +108,7 @@ export const Mine: Game = (() => {
     exploding.clear(); hinted.clear(); setFlagMode(false);
     if (Number.isInteger(d.lv)) setLv(d.lv!);
     mount();
+    tut.show();
   });
 
   function mount() {
@@ -157,6 +187,7 @@ export const Mine: Game = (() => {
       }
       if (isFlagged(v)) flags++;
     }
+    if (!over) tutStep();
 
     // 残りの爆弾カウンタ
     const leftMines = Math.max(0, total - flags);
@@ -165,7 +196,7 @@ export const Mine: Game = (() => {
     // ライフ
     const lives = $('#mineLives'), left = LIVES - miss;
     lives.replaceChildren(...range(LIVES).map(k => { const e = document.createElement('i'); e.textContent = '♥'; e.classList.toggle('lost', k >= left); return e; }));
-    lives.append(Object.assign(document.createElement('span'), { textContent: left > 0 ? `ミスあと${left}回` : 'ミス' }));
+    lives.setAttribute('aria-label', left > 0 ? `ミスあと${left}回` : 'ミス');
     lives.classList.toggle('last', left === 1);
 
     const won = first !== -1 && opened === cols * rows - total;
@@ -269,8 +300,9 @@ export const Mine: Game = (() => {
     render();
     setTimeout(() => {
       for (const i of cells) { exploding.delete(i); st[i] = DEFUSED; }
-      miss = Math.min(LIVES, miss + 1);
       busy = false;
+      if (tut.on) { render(); return tut.say('miss'); } // 練習中はミスに数えない
+      miss = Math.min(LIVES, miss + 1);
       flash($('#mineLives'), 'hit');
       render();
       if (miss >= LIVES) fail(cells, `ミスが${LIVES}回`);
@@ -279,7 +311,7 @@ export const Mine: Game = (() => {
 
   function fail(hitCells: number[], reason: string) {
     const s = streak.get('mine'), was = lv;
-    lose();
+    lose(false);
     over = true; busy = true; revealedAll = true;
     for (const i of hitCells) exploding.add(i);
     store.clear('mine');
@@ -291,15 +323,16 @@ export const Mine: Game = (() => {
   }
 
   function win() {
+    tut.end();
     over = true; busy = true;
     // 残っている爆弾マスをすべて旗にする
     for (const m of mines) if (st[m] === HIDDEN) st[m] = FLAG;
     store.clear('mine');
     buzz(CLEAR);
-    const c = streak.won('mine'), up = lv < MINE_MAX_LV, got = items.claim();
-    setLv(lv + 1);
+    const c = streak.won('mine', false), got = items.claim(false);
+    setLv(lv + 1, false);
     render();
-    const lines = [`${c}連勝`, up ? `Lv.${lv} へ` : '', got];
+    const lines = [`${c}連勝`, got];
     setTimeout(() => {
       result(true, praise(), lines, [['タイトルへ', goHome], ['次の盤面', start, 'primary']]);
     }, calm() ? 0 : 350);
@@ -383,7 +416,7 @@ export const Mine: Game = (() => {
     };
   }
   $('#mineHint').onclick = hint;
-  $('#mineNew').onclick = () => confirmNew('mine', start, dropNote());
+  const renew = () => confirmNew('mine', start, dropNote());
 
-  return { start, resume, layout };
+  return { start, resume, layout, renew, sync: showLv };
 })();

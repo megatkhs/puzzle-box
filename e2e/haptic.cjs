@@ -1,5 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
+const { play } = require('./lib/nav.cjs');
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const ctx = await b.newContext({ ...devices['Pixel 7'] });
@@ -11,7 +12,7 @@ const assert = require('assert');
   const last = () => p.evaluate(() => { const v = window.__v.splice(0); return v.length ? v.at(-1) : null; });
   const out = {};
   // ソーシャルディスタンス 8x8
-  await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8x8
+  await play(p, 'dist'); // 遊び方を見た人（前の版で遊んだ人）は Lv.7 の 8×8 から
   const setSol = async pos => { await p.evaluate(pos => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); for (const [r, c] of Object.entries(pos)) s.sol[r] = c; localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); }, pos); await p.reload(); await p.waitForTimeout(300); }; // 人を置く場所を正解にしておく（ミスにならないように）
   const origSol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol); await setSol({ 0: 2, 1: 6 }); await take(); // 2行目は隣のマス(列3)が偶然正解にならないよう、離れた列を正解にしておく
   const tap = async i => { await p.tap(`#distBoard .cell:nth-child(${i + 1})`); await p.waitForTimeout(350); return last(); };
@@ -26,13 +27,13 @@ const assert = require('assert');
   out['なぞって8マス塗る（回数）'] = await take();
   // 正解をそのまま置いてクリア
   await p.evaluate(sol0 => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); s.st = s.st.map(() => 0); s.sol = sol0; s.miss = 0; localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); }, origSol);
-  await p.goBack(); await p.reload(); await p.click('[data-go=dist]'); await take();
+  await p.goBack(); await p.reload(); await play(p, 'dist'); await take();
   const sol = await p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:dist')).sol);
   for (let r = 0; r < 8; r++) { const s = `#distBoard .cell:nth-child(${r * 8 + sol[r] + 1})`; await p.tap(s); await p.tap(s); await p.waitForTimeout(350); }
   out['最後の1人でクリア'] = await last();
   await p.click(':is(#dlgBtns, #resultBtns) button.primary >> visible=true'); await p.goBack();
   // 雀牌BANG
-  await p.click('[data-go=bang]'); await take();
+  await play(p, 'bang'); await take();
   const one = await p.locator('#bangBoard .tile:not(.gone):not(.blocked)').first().elementHandle();
   await one.click(); out['BANG: トレイへ'] = await last();
   await p.evaluate(() => document.querySelector('#bangBoard .tile.blocked').click()); out['BANG: 暗いパイ'] = await last();

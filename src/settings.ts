@@ -16,6 +16,7 @@ for (const seg of segs) for (const b of seg.querySelectorAll<HTMLElement>('butto
   saveSettings(); apply();
   if (seg.dataset.key === 'haptics') buzz(TAP); // オンにしたら振動で確かめられる（オフなら鳴らない）
 };
-for (const b of document.querySelectorAll<HTMLElement>('[data-settings]')) b.onclick = () => dlg.showModal();
+export const openSettings = () => dlg.showModal();
+for (const b of document.querySelectorAll<HTMLElement>('[data-settings]')) b.onclick = openSettings;
 $('#settingsClose').onclick = () => dlg.close();
 apply();

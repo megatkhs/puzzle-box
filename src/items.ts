@@ -26,11 +26,12 @@ export function makeItems(id: string, labels: Record<string, string>, choose: (t
     chip.hidden = !bag.plan;
     chip.textContent = bag.plan ? `🎁 クリアで ${names2text(bag.plan)}` : '';
   }
-  const save = () => { bags.save(id, bag); show(); };
+  const save = (draw = true) => { bags.save(id, bag); if (draw) show(); };
   show();
 
   return {
     count: (k: string) => bag.n[k],
+    sync: show,
     /** 1個使う。持っていなければ false */
     use(k: string) { if (bag.n[k] <= 0) return false; bag.n[k]--; save(); return true; },
     /** 新しい盤面の始まりに呼ぶ。この盤面のクリアで連勝が3の倍数になるなら、もらえる物を決めて知らせる */
@@ -39,12 +40,12 @@ export function makeItems(id: string, labels: Record<string, string>, choose: (t
       save();
       if (bag.plan) { chip.classList.remove('get'); void chip.offsetWidth; chip.classList.add('get'); } // 出てくる演出
     },
-    /** クリアしたときに呼ぶ。決めてあった物を渡し、結果に添える表示（アイコン＋名前と「ゲット！」）を返す */
-    claim() {
+    /** クリアしたときに呼ぶ。決めてあった物を渡し、結果に添える表示（アイコン＋名前と「ゲット！」）を返す。draw が false なら保存だけして裏の表示は次までそのまま */
+    claim(draw = true) {
       const p = bag.plan;
       if (!p) return '';
       for (const k of p) bag.n[k]++;
-      bag.turn++; bag.plan = null; save();
+      bag.turn++; bag.plan = null; save(draw);
       return giftEl(p.map(k => ({ icon: ITEM_ICON[k], label: labels[k] })));
     },
     /** コンボのごほうびなど、その場で1個渡す */

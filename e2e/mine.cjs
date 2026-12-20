@@ -1,5 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
+const { play } = require('./lib/nav.cjs');
 const fs = require('fs');
 // マインスイーパー：初手安全・旗モード＆長押し・コード一括オープン・通常ライフ3／クラシック1ミス即終了・ヒント・クリア・中断復元・遊び方
 (async () => {
@@ -14,11 +15,12 @@ const fs = require('fs');
   const cell = i => p.locator(`#mineBoard .mcell[data-i="${i}"]`);
 
   await p.goto(U);
-  await p.evaluate(() => localStorage.clear());
+  await p.evaluate(() => (localStorage.clear(), localStorage.setItem('puzzle-box:seen:mine', '1'))); // 練習盤面（初めての人）は tutorial.cjs で見る
   await reopen();
 
-  // 初回アクセスで遊び方が自動表示される。Tips タブもある
-  await p.click('[data-go=mine]');
+  // 遊び方は ？ で開く。Tips タブもある
+  await play(p, 'mine');
+  await p.click('#mine .help');
   await p.waitForSelector('#help[open]');
   assert(!(await p.isHidden('#helpTabs')), 'Tips タブが表示されていない');
   await p.click('#helpTabs button[data-tab=tips]');
@@ -63,8 +65,8 @@ const fs = require('fs');
 
   // 中断復元（同じ盤面と旗が戻る）
   await reopen();
-  assert(!(await p.isHidden('[data-go=mine] em')), '続きからが出ていない');
-  await p.click('[data-go=mine]');
+  assert.strictEqual(await p.textContent('#titleStart'), 'つづきから', '続きからが出ていない');
+  await play(p, 'mine');
   assert(await cell(hiddenIdx).evaluate(e => e.classList.contains('flag')), '旗が復元されない');
   console.log('中断復元 OK');
 
@@ -83,11 +85,11 @@ const fs = require('fs');
   await set('level:mine', 1);
   await set('streak:mine', { cur: 2, best: 2, playing: true });
   await set('items:mine', { n: { hint: 3 }, plan: ['hint'], turn: 0 });
-  await reopen(); await p.click('[data-go=mine]');
+  await reopen(); await play(p, 'mine');
   await cell(1).tap(); // コード一括オープン → 残り全部安全でクリア
   await p.waitForTimeout(600);
   const res = await resultText();
-  assert(res && /3連勝/.test(res) && /Lv\.2 へ/.test(res), `クリア表示異常: ${res}`);
+  assert(res && /3連勝/.test(res) && !/Lv\./.test(res), `クリア表示異常: ${res}`);
   assert.strictEqual(await get('level:mine'), 2, 'クリアでレベルが上がらない');
   assert.strictEqual((await get('items:mine')).n.hint, 4, '3連勝でヒントが増えない');
   console.log('コード一括オープン・クリア・Lv上昇・連勝報酬 OK');
@@ -98,7 +100,7 @@ const fs = require('fs');
   await set('v1:mine', threeBoom);
   await set('level:mine', 3);
   await set('streak:mine', { cur: 3, best: 3, playing: true });
-  await reopen(); await p.click('[data-go=mine]');
+  await reopen(); await play(p, 'mine');
   for (const m of [0, 1, 2]) {
     await cell(m).tap();
     await p.waitForTimeout(550);

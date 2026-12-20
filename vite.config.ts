@@ -6,7 +6,7 @@ import { execSync } from 'node:child_process';
 // develop ブランチ（ステージング）のビルドか。Workers Builds がブランチ名を入れてくれる
 const staging = process.env.WORKERS_CI_BRANCH === 'develop';
 
-// メニューに出すバージョン（コミット・ビルド日時）。index.html の %VITE_VERSION% に入る
+// 設定シートに出すバージョン（コミット・ビルド日時）。index.html の %VITE_VERSION% に入る
 function version(dev: boolean) {
   if (dev) return 'dev';
   const sha = execSync('git rev-parse --short HEAD').toString().trim();

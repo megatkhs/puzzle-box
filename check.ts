@@ -1,24 +1,29 @@
 // node check.ts — 盤面生成の自己チェック
 import assert from 'node:assert';
-import { MINE_MAX_LV, mineLevel, mineGenerate, mineSolvable, mineNeighbors, mineCounts, mineFlood, mineHint, parkGenerate, parkOrder, parkBigCount, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballEase, BALL_EMPTY, ballCanMove, ballDone, ballHopeless, BALL_CAP, BALL_MAX_LV, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
+import { MINE_MAX_LV, mineLevel, mineGenerate, mineSolvable, mineNeighbors, mineCounts, mineFlood, mineHint, parkGenerate, parkOrder, parkBigCount, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballEase, BALL_EMPTY, ballCanMove, ballDone, ballHopeless, BALL_CAP, BALL_MAX_LV, DIST_MAX_LV, distLevel, distRate, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
 
-for (const n of [7, 8, 9, 10]) {
-  const t0 = Date.now();
-  for (let i = 0; i < 20; i++) {
-    const { reg, sol } = distGenerate(n);
+// BOMB BOOM BANG：Lv.1〜DIST_MAX_LV の各サイズ・難易度（1〜4）で一意解・連結・難易度一致を確かめる
+for (let lv = 1; lv <= DIST_MAX_LV; lv++) {
+  const { n, tier } = distLevel(lv);
+  const t0 = Date.now(), N = n === 10 ? 5 : 10;
+  let miss = 0;
+  for (let i = 0; i < N; i++) {
+    const { reg, sol } = distGenerate(n, tier);
     const sols = distSolve(n, reg, 5);
     assert.deepStrictEqual(sols, [sol]);
     assert.strictEqual(new Set(reg).size, n);
-    // 各色の領域がひとつながり
     for (let g = 0; g < n; g++) assert(isConnected(n, reg, g));
+    if (distRate(n, reg) !== tier) miss++;
   }
-  console.log(`dist ${n}x${n}: ${(Date.now() - t0) / 20}ms/盤`);
+  assert.strictEqual(miss, 0, `dist Lv.${lv} (${n}x${n} tier${tier}): 難易度が一致しない盤面 ${miss}/${N}`);
+  if (lv === 1 || lv % 4 === 0 || lv === DIST_MAX_LV || n >= 9) console.log(`dist Lv.${lv} (${n}x${n}, tier${tier}): ${((Date.now() - t0) / N).toFixed(1)}ms/盤`);
 }
+console.log('dist ok');
 
 // 雀牌BANG：各レベルで、生成時に決めた順番どおりに取れて、トレイ（4マス）が満杯にならずに解ける
 for (let lv = 1; lv <= BANG_MAX_LV; lv++) for (let i = 0; i < 100; i++) {
   const { tiles } = bangLayout(lv);
-  assert(tiles.length % MATCH === 0 && tiles.length >= 20, 'tiles ' + tiles.length);
+  assert(tiles.length % MATCH === 0 && tiles.length >= 16, 'tiles ' + tiles.length);
   const order = bangDeal(tiles, lv), alive = [...tiles];
   if (i % 2) for (const k of [KEY, CHEST]) { bangAddSpecial(order, k); assert.strictEqual(tiles.filter(t => t.k === k).length, MATCH, '特別なパイは1組ずつ'); } // 半分の盤面は鍵・宝箱パイ入りで確かめる
   let tray: number[] = [];

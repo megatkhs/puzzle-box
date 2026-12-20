@@ -1,5 +1,6 @@
 import { range, ballGenerate, ballColors, BALL_EMPTY, ballCanMove, ballDone, ballAnyMove, ballHopeless, ballKey, ballSolve, topRun, BALL_CAP, BALL_MAX_LV, BALL_COLORS, type Tubes } from '../gen.ts';
 import { makeItems } from '../items.ts';
+import { makeTutor } from '../tutor.ts';
 import { praise, result, goHome, go, popup, $, div, buzz, flash, TAP, THUD, CLEAR, store, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
 
 // ── ボムスコ（フラスコの中のボールを、同じ色どうしにまとめる） ──
@@ -96,7 +97,9 @@ export const Ball: Game & { map(): void } = (() => {
   function saveProg() {
     progress.save('ball', prog);
     for (const e of document.querySelectorAll('[data-level=ball]')) e.textContent = `Lv.${lv}`;
-    $('#ballDiff').textContent = DIFF_NAME[diff];
+    const tag = $('#ballDiff');
+    tag.textContent = DIFF_NAME[diff];
+    tag.dataset.tier = String(diff === GEKI ? 5 : diff + 1);
   }
   saveProg();
   // マップで選んだレベル・難易度で始める
@@ -107,7 +110,27 @@ export const Ball: Game & { map(): void } = (() => {
   const items = makeItems('ball', { rewind: '巻き戻し', tube: 'フラスコ追加', erase: '色を消す' }, () => []);
   const use = (k: string) => items.use(k) && (used = true); // 使うと、クリアの印がアイテムなしにならない
 
+  // ── 練習盤面（初めての人の Lv.1）。2色・4本。赤の上の橙を空きへ移すと、赤と橙が順にそろう ──
+  const TUT: Tubes = [[0, 0, 0, 1], [1, 1, 1, 0], [], []];
+  const tut = makeTutor('ball', 'ball', {
+    start: 'フラスコをタップして選び、別のフラスコをタップすると、<b>上のボール</b>が移るよ。光っているフラスコを選んでみよう',
+    picked: '移せるのは、<b>同じ色のボールの上</b>か、<b>空のフラスコ</b>だけ。移したいフラスコをタップ！',
+    moved: '<b>同じ色を4つ</b>そろえると、爆発して消えるよ',
+    boom: 'その調子！ぜんぶ爆発させたらクリア',
+    no: 'そこには移せないよ。同じ色の上か、空のフラスコへ',
+  }, step => step === 'start' && tubes.length ? [el.children[0]] : []);
+  function tutStep() {
+    if (!tut.on) return;
+    const left = new Set(tubes.filter(t => !booming.has(t)).flat()).size;
+    tut.say(left < 2 ? 'boom' : hist.length ? 'moved' : sel >= 0 ? 'picked' : 'start');
+  }
   function start() {
+    if (lv === 1 && tut.eligible() && !Object.keys(prog.marks).length) {
+      first = TUT.map(t => [...t]);
+      restart(); tut.begin('start');
+      return;
+    }
+    tut.end();
     first = ballGenerate(lv, BALL_EMPTY[diff]);
     restart();
   }
@@ -153,6 +176,7 @@ export const Ball: Game & { map(): void } = (() => {
     $<HTMLButtonElement>('#ballUndo').disabled = !hist.length;
     $('#ballRewind').toggleAttribute('data-idle', !hist.length); // 戻す記録がなければ、巻き戻しに変わらない
     save();
+    tutStep(); // フラスコを描き直したので、説明と光らせるフラスコも付け直す
   }
   // 画面の大きさに合わせて、ボールの大きさとフラスコの並び（1段か2段）を決める
   function layout() {
@@ -180,7 +204,7 @@ export const Ball: Game & { map(): void } = (() => {
     if (!n) {
       // 動かせない：行き先を揺らして、選び直す（そのフラスコにボールがあればそれを選ぶ）
       buzz('error'); flash(el.children[i] as HTMLElement, 'no');
-      sel = tubes[i].length ? i : -1; render();
+      sel = tubes[i].length ? i : -1; render(); tut.say('no');
       return;
     }
     move(sel, i, n, true);
@@ -241,6 +265,7 @@ export const Ball: Game & { map(): void } = (() => {
     check();
   }
   function win() {
+    tut.end();
     store.clear('ball'); buzz(CLEAR);
     // クリアの印を付け、次のレベルを開く。むずかしいで初めてクリアすると、そのレベルのゲキムズが出る
     const geki = diff === HARD && !mark(lv, HARD), opened = lv === prog.open && lv < BALL_MAX_LV;
@@ -319,8 +344,9 @@ export const Ball: Game & { map(): void } = (() => {
   $('#ballRewind').onclick = rewind;
   $('#ballTube').onclick = addTube;
   $('#ballErase').onclick = () => { if (busy || booming.size || items.count('erase') <= 0) return; sel = -1; render(); setPicking(!picking); };
-  $('#ballNew').onclick = () => screen.classList.contains('full') && !picking ? defeat()
+  const renew = () => screen.classList.contains('full') && !picking ? defeat()
     : hist.length ? popup('いまの盤面を捨てて、新しい盤面にします', [['やめる'], ['新しい盤面にする', start, 'primary']]) : start();
+  $('#ballNew').onclick = defeat;
 
   // ── マップ：Lv.1〜20 を蛇行する道でつないで並べる（4列×5段）。上で難易度を切り替える ──
   const COLS = 4, ROWS = BALL_MAX_LV / COLS;
@@ -360,5 +386,5 @@ export const Ball: Game & { map(): void } = (() => {
       return b;
     }));
   }
-  return { start, resume, layout, map };
+  return { start, resume, layout, map, renew, restart };
 })();
