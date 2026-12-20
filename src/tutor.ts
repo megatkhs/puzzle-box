@@ -24,13 +24,22 @@ export interface Tutor {
 /**
  * id：ゲーム（保存の名前）、screen：画面の id、texts：説明の文、spots：その説明で光らせる要素
  */
-export function makeTutor(id: string, screen: string, texts: Record<string, string>, spots: (step: string) => Element[] = () => []): Tutor {
+export function makeTutor(
+  id: string,
+  screen: string,
+  texts: Record<string, string>,
+  spots: (step: string) => Element[] = () => [],
+): Tutor {
   let st = steps.load<{ step: string; said: string[] }>(id);
   const el = div('tutor');
   el.setAttribute('role', 'status');
-  const save = () => { if (st) steps.save(id, st); };
+  const save = () => {
+    if (st) steps.save(id, st);
+  };
   const relayout = () => dispatchEvent(new Event('resize')); // 吹き出しの分、盤面の大きさが変わる
-  function unspot() { for (const e of document.querySelectorAll(`#${screen} .tut-spot`)) e.classList.remove('tut-spot'); }
+  function unspot() {
+    for (const e of document.querySelectorAll(`#${screen} .tut-spot`)) e.classList.remove('tut-spot');
+  }
   function show() {
     unspot();
     if (!st) return void (el.isConnected && (el.remove(), relayout()));
@@ -38,20 +47,44 @@ export function makeTutor(id: string, screen: string, texts: Record<string, stri
     const changed = el.dataset.step !== st.step;
     el.dataset.step = st.step;
     el.innerHTML = `<b class="tutor-tag">れんしゅう</b><span>${text}</span>`;
-    if (!el.isConnected) { $(`#${screen} .stage`).before(el); relayout(); }
-    if (changed && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0' }], { duration: 250, easing: 'ease-out' });
+    if (!el.isConnected) {
+      $(`#${screen} .stage`).before(el);
+      relayout();
+    }
+    if (changed && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate(
+        [
+          { opacity: 0, translate: '0 -6px' },
+          { opacity: 1, translate: '0' },
+        ],
+        { duration: 250, easing: 'ease-out' },
+      );
     for (const e of spots(st.step)) e.classList.add('tut-spot');
   }
   return {
     eligible: () => !helpSeen.load(id) && !store.load(id) && !records.load(id),
-    get on() { return st !== null; },
-    begin(step) { helpSeen.save(id, 1); st = { step, said: [step] }; save(); show(); },
+    get on() {
+      return st !== null;
+    },
+    begin(step) {
+      helpSeen.save(id, 1);
+      st = { step, said: [step] };
+      save();
+      show();
+    },
     say(step, once = false) {
       if (!st || (once && st.said.includes(step))) return;
-      st.step = step; if (!st.said.includes(step)) st.said.push(step);
-      save(); show();
+      st.step = step;
+      if (!st.said.includes(step)) st.said.push(step);
+      save();
+      show();
     },
     show,
-    end() { if (!st && !el.isConnected) return; st = null; steps.clear(id); show(); },
+    end() {
+      if (!st && !el.isConnected) return;
+      st = null;
+      steps.clear(id);
+      show();
+    },
   };
 }

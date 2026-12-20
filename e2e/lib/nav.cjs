@@ -15,7 +15,13 @@ async function pick(p, id) {
   await p.click(`#games [data-pick=${id}]`);
   await p.waitForFunction(() => !document.querySelector('#games').open);
 }
-async function play(p, id) { await pick(p, id); await p.click('#titleStart'); }
+async function play(p, id) {
+  await pick(p, id);
+  await p.click('#titleStart');
+}
 // ゲーム盤面の左上にあるポーズボタンを開いて、中のボタン（#pauseNew / #pauseSettings / #pauseHome / #pauseRestart）を押す
-async function pause(p, id, btn) { await p.click(`#${id} [data-pause]`); await p.click(btn); }
+async function pause(p, id, btn) {
+  await p.click(`#${id} [data-pause]`);
+  await p.click(btn);
+}
 module.exports = { launch, pick, play, pause };

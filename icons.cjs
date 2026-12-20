@@ -5,7 +5,7 @@ const fs = require('fs');
 
 const data = (f, type) => `data:${type};base64,` + fs.readFileSync(`${__dirname}/src/assets/${f}`).toString('base64');
 const bomb = data('icon-bomb.png', 'image/png'); // Fluent Emoji 3D の元の大きさ（256px）
-const html = dev => `<!doctype html><meta charset="utf-8"><style>
+const html = (dev) => `<!doctype html><meta charset="utf-8"><style>
 body { margin: 0; }
 .icon { width: 512px; height: 512px; background: radial-gradient(circle at 50% 38%, #fff6df, #f3ede2 60%); position: relative; overflow: hidden; }
 .bomb { position: absolute; left: 100px; top: 46px; width: 316px; rotate: -10deg; filter: drop-shadow(0 10px 14px #3b334640); }
@@ -28,10 +28,14 @@ body { margin: 0; }
 
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
-  for (const [dir, dev] of [['pwa', false], ['pwa-dev', true]]) {
+  for (const [dir, dev] of [
+    ['pwa', false],
+    ['pwa-dev', true],
+  ]) {
     for (const n of [180, 192, 512]) {
       const p = await b.newPage({ viewport: { width: 512, height: 512 }, deviceScaleFactor: n / 512 });
-      await p.setContent(html(dev)); await p.evaluate(() => document.fonts.ready);
+      await p.setContent(html(dev));
+      await p.evaluate(() => document.fonts.ready);
       await p.screenshot({ path: `${__dirname}/public/${dir}/icon-${n}.png` });
       await p.close();
     }

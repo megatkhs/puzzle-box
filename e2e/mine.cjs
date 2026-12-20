@@ -5,13 +5,25 @@ const { launch, play } = require('./lib/nav.cjs');
 (async () => {
   const b = await launch();
   const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
   const U = 'http://localhost:5173/';
-  const reopen = async () => { await p.goto('about:blank'); await p.goto(U); };
+  const reopen = async () => {
+    await p.goto('about:blank');
+    await p.goto(U);
+  };
   const set = (k, v) => p.evaluate(([k, v]) => localStorage.setItem('puzzle-box:' + k, JSON.stringify(v)), [k, v]);
-  const get = k => p.evaluate(k => JSON.parse(localStorage.getItem('puzzle-box:' + k)), k);
-  const resultText = () => p.evaluate(() => document.querySelector('#result').hidden ? null : [document.querySelector('#result h2').getAttribute('aria-label'), ...[...document.querySelectorAll('#result .line')].map(e => e.textContent)].join('\n'));
-  const cell = i => p.locator(`#mineBoard .mcell[data-i="${i}"]`);
+  const get = (k) => p.evaluate((k) => JSON.parse(localStorage.getItem('puzzle-box:' + k)), k);
+  const resultText = () =>
+    p.evaluate(() =>
+      document.querySelector('#result').hidden
+        ? null
+        : [
+            document.querySelector('#result h2').getAttribute('aria-label'),
+            ...[...document.querySelectorAll('#result .line')].map((e) => e.textContent),
+          ].join('\n'),
+    );
+  const cell = (i) => p.locator(`#mineBoard .mcell[data-i="${i}"]`);
 
   await p.goto(U);
   await p.evaluate(() => (localStorage.clear(), localStorage.setItem('puzzle-box:seen:mine', '1'))); // 練習盤面（初めての人）は tutorial.cjs で見る
@@ -44,12 +56,12 @@ const { launch, play } = require('./lib/nav.cjs');
   const totalText = await p.textContent('#mineLeft span');
   await p.click('#mineMode [data-mode="flag"]');
   assert.strictEqual(await p.getAttribute('#mineMode [data-mode="flag"]', 'aria-pressed'), 'true');
-  const hiddenIdx = after.st.findIndex(v => v === 0);
+  const hiddenIdx = after.st.findIndex((v) => v === 0);
   await cell(hiddenIdx).tap();
-  assert(await cell(hiddenIdx).evaluate(e => e.classList.contains('flag')));
+  assert(await cell(hiddenIdx).evaluate((e) => e.classList.contains('flag')));
   assert.strictEqual(Number(await p.textContent('#mineLeft span')), Number(totalText) - 1);
   await cell(hiddenIdx).tap(); // 外す
-  assert(!(await cell(hiddenIdx).evaluate(e => e.classList.contains('flag'))));
+  assert(!(await cell(hiddenIdx).evaluate((e) => e.classList.contains('flag'))));
   await p.click('#mineMode [data-mode="dig"]');
   assert.strictEqual(await p.getAttribute('#mineMode [data-mode="dig"]', 'aria-pressed'), 'true');
 
@@ -59,14 +71,14 @@ const { launch, play } = require('./lib/nav.cjs');
   await p.mouse.down();
   await p.waitForTimeout(380);
   await p.mouse.up();
-  assert(await cell(hiddenIdx).evaluate(e => e.classList.contains('flag')), '長押しで旗が立たない');
+  assert(await cell(hiddenIdx).evaluate((e) => e.classList.contains('flag')), '長押しで旗が立たない');
   console.log('旗モード切替・長押し旗 OK');
 
   // 中断復元（同じ盤面と旗が戻る）
   await reopen();
   assert.strictEqual(await p.textContent('#titleStart'), 'つづきから', '続きからが出ていない');
   await play(p, 'mine');
-  assert(await cell(hiddenIdx).evaluate(e => e.classList.contains('flag')), '旗が復元されない');
+  assert(await cell(hiddenIdx).evaluate((e) => e.classList.contains('flag')), '旗が復元されない');
   console.log('中断復元 OK');
 
   // ヒントが1個減り、正しい手が進む
@@ -84,7 +96,8 @@ const { launch, play } = require('./lib/nav.cjs');
   await set('level:mine', 1);
   await set('streak:mine', { cur: 2, best: 2, playing: true });
   await set('items:mine', { n: { hint: 3 }, plan: ['hint'], turn: 0 });
-  await reopen(); await play(p, 'mine');
+  await reopen();
+  await play(p, 'mine');
   await cell(1).tap(); // コード一括オープン → 残り全部安全でクリア
   await p.waitForTimeout(600);
   const res = await resultText();
@@ -94,20 +107,38 @@ const { launch, play } = require('./lib/nav.cjs');
   console.log('コード一括オープン・クリア・Lv上昇・連勝報酬 OK');
 
   // 誤った旗を公開してミス3回で失敗（Lv.3 → Lv.2）
-  const threeBoom = { lv: 3, cols: 5, rows: 5, total: 3, first: 24, mines: [0, 1, 2], st: new Array(25).fill(0), miss: 0 };
-  threeBoom.st[24] = 1; threeBoom.st[3] = 2; // 3に誤った旗
+  const threeBoom = {
+    lv: 3,
+    cols: 5,
+    rows: 5,
+    total: 3,
+    first: 24,
+    mines: [0, 1, 2],
+    st: new Array(25).fill(0),
+    miss: 0,
+  };
+  threeBoom.st[24] = 1;
+  threeBoom.st[3] = 2; // 3に誤った旗
   await set('v1:mine', threeBoom);
   await set('level:mine', 3);
   await set('streak:mine', { cur: 3, best: 3, playing: true });
-  await reopen(); await play(p, 'mine');
+  await reopen();
+  await play(p, 'mine');
   for (const m of [0, 1, 2]) {
     await cell(m).tap();
     await p.waitForTimeout(550);
   }
   await p.waitForTimeout(650);
   const lost = await resultText();
-  assert(lost && /ドカン/.test(lost) && /ミスが3回/.test(lost) && /3連勝でストップ/.test(lost) && /Lv\.2 に下がります/.test(lost), `失敗表示異常: ${lost}`);
-  assert(await cell(3).evaluate(e => e.classList.contains('wrong-flag')), '誤った旗に×が出ない');
+  assert(
+    lost &&
+      /ドカン/.test(lost) &&
+      /ミスが3回/.test(lost) &&
+      /3連勝でストップ/.test(lost) &&
+      /Lv\.2 に下がります/.test(lost),
+    `失敗表示異常: ${lost}`,
+  );
+  assert(await cell(3).evaluate((e) => e.classList.contains('wrong-flag')), '誤った旗に×が出ない');
   assert.strictEqual((await get('streak:mine')).cur, 0);
   assert.strictEqual(await get('level:mine'), 2, '失敗でレベルが下がらない');
   console.log('ライフ3失敗・誤旗表示・Lv下降 OK');
