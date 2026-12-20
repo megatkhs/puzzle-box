@@ -143,6 +143,30 @@ const { launch, play } = require('./lib/nav.cjs');
   assert.strictEqual(await get('level:mine'), 2, '失敗でレベルが下がらない');
   console.log('ライフ3失敗・誤旗表示・Lv下降 OK');
 
+  // 初手前に中央マスへ旗を立てた状態でヒントを押しても、旗を外して中央が開く
+  await p.evaluate(() => localStorage.removeItem('puzzle-box:v1:mine'));
+  await set('items:mine', { n: { hint: 2 }, plan: ['hint'], turn: 0 });
+  await reopen();
+  await play(p, 'mine');
+  const center = await p.evaluate(() => {
+    const b = document.getElementById('mineBoard');
+    const cols = getComputedStyle(b).gridTemplateColumns.split(' ').length;
+    const rows = b.querySelectorAll('.mcell').length / cols;
+    return (rows >> 1) * cols + (cols >> 1);
+  });
+  await p.click('#mineMode [data-mode="flag"]');
+  await cell(center).tap();
+  assert(await cell(center).evaluate((e) => e.classList.contains('flag')), '中央に旗が立たない');
+  await p.click('#mineHint');
+  await p.waitForTimeout(200);
+  assert(
+    await cell(center).evaluate((e) => e.classList.contains('open') && !e.classList.contains('flag')),
+    '初手ヒントで中央マスが開かない',
+  );
+  assert.strictEqual((await get('v1:mine')).first, center, '初手ヒントの盤面が保存されていない');
+  assert.strictEqual(await p.textContent('#mineHint .count'), '1', 'ヒント数が1減っていない');
+  console.log('初手前に中央旗→ヒント OK');
+
   console.log('errors:', errs);
   assert.deepStrictEqual(errs, []);
   await b.close();
