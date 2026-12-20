@@ -43,7 +43,6 @@ const flasks = (...ts: number[][]) => {
   const fs = ts.map((t) => flaskEl(t));
   return { row: h('flasks demo-flasks', ...fs), fs };
 };
-// ダイナマイト駐車場の部品：小さな駐車場・図の外まで走って端で爆発・ぶつかって戻る
 
 export const ballPages: Page[] = [
   {

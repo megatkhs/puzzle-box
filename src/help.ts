@@ -6,7 +6,8 @@ import { minePages, mineTips } from './help/mine.ts';
 import { parkPages } from './help/park.ts';
 import { $, div, kv } from './ui.ts';
 
-// ── 遊び方（？ボタンや初回案内で出す） ──
+// ── 遊び方（初回は自動で、？ボタンでいつでも出す） ──
+// 1ページ・1つの話題。短い説明の下に、そのページの内容を実際の操作のように見せる図（デモ）を置き、開いているページのデモだけをループ再生する
 // 各ゲームのページ定義とデモは src/help/ に分割している
 const PAGES: Record<string, Page[]> = {
   dist: distPages,

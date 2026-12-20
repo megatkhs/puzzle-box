@@ -3,6 +3,7 @@ import { DIRS, type Stick } from '../gen.ts';
 import { ITEM_ICON } from '../ui.ts';
 import { finger, h, itemBtn, type Page, scene } from './common.ts';
 
+// ダイナマイト駐車場の部品：小さな駐車場・図の外まで走って端で爆発・ぶつかって戻る
 const CS = 34;
 const lot = (C: number, R: number, ss: Stick[]) => {
   const l = h('lot');

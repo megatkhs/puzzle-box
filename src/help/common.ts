@@ -141,7 +141,6 @@ export const pop = (e: Element, ms = 300) =>
 export const shake = (e: Element) =>
   e.animate([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '0' }], { duration: 250 })
     .finished;
-// ボール仕分けの部品：フラスコの上の n 個を口の上へ持ち上げる・a の上の n 個を b へ移す（本物と同じく、行き先の口の上を通って落ちる）
 // 文字を出して消す（BANG! やボーナスの名前）
 export function label(root: HTMLElement, text: string, x: number, y: number, cls = 'demo-label', ms = 900) {
   const e = div(cls);
