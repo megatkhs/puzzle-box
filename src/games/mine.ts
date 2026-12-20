@@ -489,6 +489,7 @@ export const Mine: Game = (() => {
       if (!items.use('hint')) return;
       const center = (rows >> 1) * cols + (cols >> 1);
       ensureBoard(center);
+      if (st[center] === FLAG) st[center] = HIDDEN; // 初手前に立てた旗を外して中央を開く
       openCells([center], center);
       return;
     }
