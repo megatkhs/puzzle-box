@@ -1,32 +1,32 @@
 import bombUrl from '../assets/bomb.png';
 import boomUrl from '../assets/boom.png';
-import flagUrl from '../assets/icons/flag.svg';
 import digUrl from '../assets/icons/dig.svg';
-import { range, MINE_MAX_LV, mineLevel, mineNeighbors, mineCounts, mineFlood, mineHint, mineGenerate } from '../gen.ts';
+import flagUrl from '../assets/icons/flag.svg';
+import { MINE_MAX_LV, mineCounts, mineFlood, mineGenerate, mineHint, mineLevel, mineNeighbors, range } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
 import {
-  praise,
-  result,
-  goHome,
-  confirmNew,
   $,
-  div,
   buzz,
-  flash,
-  TICK,
-  TAP,
-  THUD,
   CLEAR,
+  confirmNew,
+  div,
+  flash,
+  type Game,
+  goHome,
+  innerSize,
+  makeLevel,
+  must,
+  praise,
+  renderLives,
+  result,
+  showStreaks,
   store,
   streak,
-  showStreaks,
-  makeLevel,
-  renderLives,
+  TAP,
+  THUD,
+  TICK,
   tryResume,
-  must,
-  innerSize,
-  type Game,
 } from '../ui.ts';
 
 // ── マインスイーパー（数字をたよりに、爆弾を避けて全部開ける） ──

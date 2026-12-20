@@ -1,4 +1,4 @@
-import { $, div, kv, store, records } from './ui.ts';
+import { $, div, kv, records, store } from './ui.ts';
 
 // ── 練習盤面（各ゲームの Lv.1。そのゲームを遊んだことがない人だけ） ──
 // 盤面は固定。操作は自由で、要所で盤面の上に吹き出しを出して説明する。練習中のミスは数えない

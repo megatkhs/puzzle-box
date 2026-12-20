@@ -1,6 +1,6 @@
 const fs = require('fs');
 const { chromium } = require('playwright');
-// 環境に応じて Chrome または Chromium で起動する（どちらもなければ Playwright 同梱版）
+// 環境に応じて Chrome または Chromium で起動する（Linux の既定パスを確認し、見つからない環境〈macOS 等〉では Playwright 同梱版 Chromium にフォールバック）
 function launch() {
   if (fs.existsSync('/opt/google/chrome/chrome')) return chromium.launch({ channel: 'chrome' });
   if (fs.existsSync('/usr/bin/chromium')) return chromium.launch({ executablePath: '/usr/bin/chromium' });

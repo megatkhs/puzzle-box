@@ -1,29 +1,29 @@
 import bombUrl from '../assets/bomb.png';
 import boomUrl from '../assets/boom.png';
-import { rnd, range, distGenerate, distLevel, distRate, distLevelOf, DIST_MAX_LV, type DistTier } from '../gen.ts';
+import { DIST_MAX_LV, type DistTier, distGenerate, distLevel, distLevelOf, distRate, range, rnd } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
 import {
-  praise,
-  result,
-  goHome,
-  confirmNew,
   $,
-  div,
   buzz,
+  CLEAR,
+  confirmNew,
+  div,
   flash,
-  TICK,
-  TAP,
-  THUD,
+  type Game,
+  goHome,
+  makeLevel,
+  must,
+  praise,
+  renderLives,
+  result,
+  showStreaks,
   store,
   streak,
-  showStreaks,
-  makeLevel,
-  renderLives,
+  TAP,
+  THUD,
+  TICK,
   tryResume,
-  must,
-  CLEAR,
-  type Game,
 } from '../ui.ts';
 
 // ── BOMB BOOM BANG（各行・列・色に爆弾を1つ。縦横は爆風の通り道、斜めも含めた隣は誘爆するので置けない） ──

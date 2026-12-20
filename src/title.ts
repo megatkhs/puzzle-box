@@ -1,4 +1,4 @@
-import { $, store, kv, go, flash, buzz, TAP } from './ui.ts';
+import { $, buzz, flash, go, kv, store, TAP } from './ui.ts';
 
 // ── タイトル画面とゲーム切り替えのハーフモーダル ──
 // 起動したら、最後に遊んだゲームのタイトル画面を開く。左上の「ほかのゲーム」からシートを出して別のゲームに切り替える

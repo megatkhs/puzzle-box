@@ -10,15 +10,15 @@ import '@fontsource/baloo-2/latin-800.css';
 import '@fontsource/mochiy-pop-one/400.css';
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
-import { $, store, showStreaks, type Game, hideResult } from './ui.ts';
-import { Dist } from './games/dist.ts';
-import { Bang } from './games/bang.ts';
 import { Ball } from './games/ball.ts';
-import { Park } from './games/park.ts';
+import { Bang } from './games/bang.ts';
+import { Dist } from './games/dist.ts';
 import { Mine } from './games/mine.ts';
+import { Park } from './games/park.ts';
 import { Help } from './help.ts';
 import { openSettings } from './settings.ts';
-import { renderTitle, closeSheet, lastGame, gameOf, played, titleIntro } from './title.ts';
+import { closeSheet, gameOf, lastGame, played, renderTitle, titleIntro } from './title.ts';
+import { $, type Game, hideResult, showStreaks, store } from './ui.ts';
 
 // 新しい版は待機させておき、「更新する」を押したときだけ切り替える（勝手に再読み込みしない）
 let reg: ServiceWorkerRegistration | undefined,

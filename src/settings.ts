@@ -1,4 +1,4 @@
-import { $, buzz, TAP, settings, saveSettings, type Settings } from './ui.ts';
+import { $, buzz, type Settings, saveSettings, settings, TAP } from './ui.ts';
 
 // ── 設定シート（メニューと各ゲームの ⚙ から開く） ──
 const dlg = $<HTMLDialogElement>('#settings');

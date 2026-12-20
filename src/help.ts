@@ -1,13 +1,12 @@
 import bombUrl from './assets/bomb.png';
 import boomUrl from './assets/boom.png';
-import { range } from './gen.ts';
-import { $, div, kv, tileEl, giftEl, faceUrl, ribbon, ITEM_ICON } from './ui.ts';
-import { DIST_COLORS, X_SVG } from './games/dist.ts';
+import { boomFx, flaskEl, reflow } from './games/ball.ts';
 import { comboWord } from './games/bang.ts';
-import { flaskEl, boomFx, reflow } from './games/ball.ts';
+import { DIST_COLORS, X_SVG } from './games/dist.ts';
+import { MINE_DIG_URL, MINE_FLAG_URL } from './games/mine.ts';
 import { stickEl } from './games/park.ts';
-import { MINE_FLAG_URL, MINE_DIG_URL } from './games/mine.ts';
-import { DIRS, type Stick } from './gen.ts';
+import { DIRS, range, type Stick } from './gen.ts';
+import { $, div, faceUrl, giftEl, ITEM_ICON, kv, ribbon, tileEl } from './ui.ts';
 
 // ── 遊び方（初回は自動で、？ボタンでいつでも出す） ──
 // 1ページ・1つの話題。短い説明の下に、そのページの内容を実際の操作のように見せる図（デモ）を置き、開いているページのデモだけをループ再生する

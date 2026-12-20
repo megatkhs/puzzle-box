@@ -1,12 +1,12 @@
 import { WebHaptics } from 'web-haptics';
-import type { Tile } from './gen.ts';
-import hintIcon from './assets/icons/hint.png';
-import undoIcon from './assets/icons/undo.png';
-import shuffleIcon from './assets/icons/shuffle.png';
-import tubeIcon from './assets/icons/tube.png';
 import eraseIcon from './assets/icons/erase.png';
-import tossIcon from './assets/icons/toss.png';
+import hintIcon from './assets/icons/hint.png';
 import rewindIcon from './assets/icons/rewind.png';
+import shuffleIcon from './assets/icons/shuffle.png';
+import tossIcon from './assets/icons/toss.png';
+import tubeIcon from './assets/icons/tube.png';
+import undoIcon from './assets/icons/undo.png';
+import type { Tile } from './gen.ts';
 
 // index.html にある要素だけを引く。なければ書き間違いなので即落とす
 export function $<T extends HTMLElement = HTMLElement>(s: string): T {
@@ -301,7 +301,9 @@ export function showStreaks() {
 const levelStore = kv('puzzle-box:level:');
 export function makeLevel(id: string, maxLv: number, initial = 1, onShow?: (lv: number) => void) {
   const clamp = (k: number) => Math.min(Math.max(Math.round(k) || 1, 1), maxLv);
-  let lv = clamp(levelStore.load<number>(id) ?? initial);
+  const savedLv = levelStore.load<number>(id);
+  let lv = clamp(savedLv ?? initial);
+  if (savedLv === null) levelStore.save(id, lv);
   const show = () => {
     for (const e of document.querySelectorAll(`[data-level=${id}]`)) e.textContent = `Lv.${lv}`;
     onShow?.(lv);

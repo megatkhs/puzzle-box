@@ -18,7 +18,7 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "check": "tsc && biome lint . && node check.ts",
+    "check": "tsc && biome ci . && node check.ts",
     "deploy": "pnpm check && cf deploy",
     "e2e": "for f in e2e/*.cjs; do echo \"▶ $f\"; node $f > /dev/null || exit 1; done"
   },

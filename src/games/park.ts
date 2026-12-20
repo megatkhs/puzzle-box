@@ -1,27 +1,27 @@
-import { parkGenerate, stickPath, stickCells, DIRS, PARK_MAX_LV, type Stick } from '../gen.ts';
+import { DIRS, PARK_MAX_LV, parkGenerate, type Stick, stickCells, stickPath } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
 import {
-  praise,
-  result,
-  goHome,
-  confirmNew,
   $,
-  div,
   buzz,
-  flash,
-  TAP,
-  THUD,
   CLEAR,
+  confirmNew,
+  div,
+  flash,
+  type Game,
+  goHome,
+  innerSize,
+  makeLevel,
+  must,
+  praise,
+  renderLives,
+  result,
+  showStreaks,
   store,
   streak,
-  showStreaks,
-  makeLevel,
-  renderLives,
+  TAP,
+  THUD,
   tryResume,
-  must,
-  innerSize,
-  type Game,
 } from '../ui.ts';
 
 // ── ダイナマイト駐車場（矢印の向きへ走らせて、駐車場から全部出す。外に出たダイナマイトは画面の外で爆発する） ──

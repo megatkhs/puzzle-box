@@ -1,7 +1,7 @@
-import { defineConfig } from 'vite';
-import { cloudflare } from '@cloudflare/vite-plugin';
-import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'node:child_process';
+import { cloudflare } from '@cloudflare/vite-plugin';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 // develop ブランチ（ステージング）のビルドか。Workers Builds がブランチ名を入れてくれる
 const staging = process.env.WORKERS_CI_BRANCH === 'develop';

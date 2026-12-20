@@ -1,4 +1,4 @@
-import { $, kv, streak, giftEl, ITEM_ICON } from './ui.ts';
+import { $, giftEl, ITEM_ICON, kv, streak } from './ui.ts';
 
 // ── お助けアイテム。最初は3個ずつ。連勝が3の倍数になる盤面をクリアするともらえる（上限なし） ──
 // 盤面の始まりに「この盤面をクリアすると何がもらえるか」を決めて保存し、帯で知らせる
