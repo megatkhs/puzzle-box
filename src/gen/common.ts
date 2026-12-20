@@ -1,4 +1,4 @@
-// 盤面生成（DOM なし）。check.ts からも使う
+// ゲーム共通の小道具（乱数・シャッフル・連番）
 export const rnd = (n: number) => (Math.random() * n) | 0;
 export const shuffle = <T>(a: T[]): T[] => {
   for (let i = a.length - 1; i > 0; i--) {
