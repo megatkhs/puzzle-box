@@ -5,7 +5,7 @@ import digUrl from '../assets/icons/dig.svg';
 import { range, MINE_MAX_LV, mineLevel, mineNeighbors, mineCounts, mineFlood, mineHint, mineGenerate } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
-import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, CLEAR, store, streak, showStreaks, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
+import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, CLEAR, store, streak, showStreaks, makeLevel, renderLives, tryResume, must, innerSize, type Game } from '../ui.ts';
 
 // ── マインスイーパー（数字をたよりに、爆弾を避けて全部開ける） ──
 // ライフ3・ヒントあり。盤面はすべて論理だけで解ける（No-Guess）
@@ -19,19 +19,10 @@ export const Mine: Game = (() => {
   const LONG_PRESS_MS = 300, MOVE_CANCEL_PX = 10;
 
   // レベル（1〜MINE_MAX_LV）：クリアで +1、動かした盤面を捨てたり失敗したりで -1（雀牌BANG・ダイナマイト駐車場と同じ）
-  const levels = kv('puzzle-box:level:');
-  let lv = 1;
-  function showLv() {
-    for (const e of document.querySelectorAll('[data-level=mine]')) e.textContent = `Lv.${lv}`;
-  }
-  function setLv(n: number, draw = true) {
-    lv = Math.min(Math.max(Math.round(n) || 1, 1), MINE_MAX_LV);
-    levels.save('mine', lv);
-    if (draw) showLv();
-  }
-  setLv(levels.load<number>('mine') ?? 1);
+  const level = makeLevel('mine', MINE_MAX_LV);
+  const setLv = level.set, showLv = level.show;
 
-  let cols = mineLevel(lv).cols, rows = mineLevel(lv).rows, total = mineLevel(lv).total;
+  let cols = mineLevel(level.get()).cols, rows = mineLevel(level.get()).rows, total = mineLevel(level.get()).total;
   let first = -1, mines: number[] = [], mineSet = new Set<number>(), counts: number[] = [];
   let st: number[] = [], miss = 0, busy = false, over = false, revealedAll = false;
   let flagMode = false;
@@ -44,7 +35,7 @@ export const Mine: Game = (() => {
   const rc = (i: number): [number, number] => [i / cols | 0, i % cols];
   function lose(draw = true) {
     if (!streak.get('mine').playing) return;
-    setLv(lv - 1, draw); streak.abandoned('mine', draw); items.drop();
+    setLv(level.get() - 1, draw); streak.abandoned('mine', draw); items.drop();
   }
 
   // ── 練習盤面（初めての人の Lv.1）。5×5・爆弾4つで、真ん中から開いた状態で始める ──
@@ -61,14 +52,14 @@ export const Mine: Game = (() => {
   function tutStep() {
     if (!tut.on) return;
     // マス10を先に踏んで DEFUSED になった場合でも実行できない案内が出続けないよう、対象マスの状態で判定する
-    const flags = st.filter(v => v === FLAG).length, opened = st.filter(v => v === OPEN).length;
+    const opened = st.filter(v => v === OPEN).length;
     const done = (is: number[]) => is.every(i => isFlagged(st[i]));
-    tut.say(opened > TUT_OPEN ? 'dug' : done([4, 9, 10]) ? 'safe' : done([10]) || flags ? 'flag' : 'start');
+    tut.say(opened > TUT_OPEN ? 'dug' : done([4, 9, 10]) ? 'safe' : done([10]) ? 'flag' : 'start');
   }
 
   function start() {
     lose(); showLv(); showStreaks();
-    const cfg = mineLevel(lv), practice = lv === 1 && tut.eligible();
+    const cfg = mineLevel(level.get()), practice = level.get() === 1 && tut.eligible();
     cols = cfg.cols; rows = cfg.rows; total = cfg.total;
     first = -1; mines = []; mineSet = new Set(); counts = [];
     st = new Array<number>(cols * rows).fill(HIDDEN);
@@ -139,7 +130,7 @@ export const Mine: Game = (() => {
   }
 
   function save() {
-    if (!over) store.save('mine', { lv, cols, rows, total, first, mines, st, miss } satisfies Save);
+    if (!over) store.save('mine', { lv: level.get(), cols, rows, total, first, mines, st, miss } satisfies Save);
   }
 
   function setFlagMode(on: boolean) {
@@ -196,10 +187,7 @@ export const Mine: Game = (() => {
     $('#mineLeft').innerHTML = `<img src="${bombUrl}" alt="爆弾"><span>${leftMines}</span>`;
 
     // ライフ
-    const lives = $('#mineLives'), left = LIVES - miss;
-    lives.replaceChildren(...range(LIVES).map(k => { const e = document.createElement('i'); e.textContent = '♥'; e.classList.toggle('lost', k >= left); return e; }));
-    lives.setAttribute('aria-label', left > 0 ? `ミスあと${left}回` : 'ミス');
-    lives.classList.toggle('last', left === 1);
+    renderLives($('#mineLives'), LIVES - miss, LIVES);
 
     const won = first !== -1 && opened === cols * rows - total;
     if (won && !over) {
@@ -213,7 +201,7 @@ export const Mine: Game = (() => {
   function ensureBoard(i: number) {
     if (first !== -1) return;
     first = i;
-    mines = mineGenerate(cols, rows, total, i, mineLevel(lv).tier);
+    mines = mineGenerate(cols, rows, total, i, mineLevel(level.get()).tier);
     mineSet = new Set(mines);
     counts = mineCounts(cols, rows, mines);
     streak.played('mine');
@@ -312,13 +300,14 @@ export const Mine: Game = (() => {
   }
 
   function fail(hitCells: number[], reason: string) {
-    const s = streak.get('mine'), was = lv;
+    const s = streak.get('mine'), was = level.get();
     lose(false);
     over = true; busy = true; revealedAll = true;
     for (const i of hitCells) exploding.add(i);
     store.clear('mine');
     render();
-    const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
+    const cur = level.get();
+    const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
     setTimeout(() => {
       result(false, 'ドカン…', [reason, msg], [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
     }, calm() ? 0 : 500);
@@ -332,7 +321,7 @@ export const Mine: Game = (() => {
     store.clear('mine');
     buzz(CLEAR);
     const c = streak.won('mine', false), got = items.claim(false);
-    setLv(lv + 1, false);
+    setLv(level.get() + 1, false);
     render();
     const lines = [`${c}連勝`, got];
     setTimeout(() => {
@@ -408,7 +397,7 @@ export const Mine: Game = (() => {
   el.onpointercancel = clearPress;
 
   // 操作ボタン
-  const dropNote = () => lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '';
+  const dropNote = () => level.get() > 1 ? `\nLv.${level.get()} → Lv.${level.get() - 1} に下がります` : '';
   $('#mineLives').onanimationend = e => { if (e.animationName === 'hit') $('#mineLives').classList.remove('hit'); };
   for (const b of $('#mineMode').querySelectorAll<HTMLElement>('button')) {
     b.onclick = () => {

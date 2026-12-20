@@ -1,8 +1,8 @@
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright');
 const assert = require('assert');
-const { play } = require('./lib/nav.cjs');
+const { launch, play } = require('./lib/nav.cjs');
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' });
+  const b = await launch();
   const ctx = await b.newContext({ ...devices['iPhone 13'] });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));

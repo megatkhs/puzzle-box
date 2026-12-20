@@ -1,10 +1,9 @@
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright');
 const assert = require('assert');
-const fs = require('fs');
-const { play } = require('./lib/nav.cjs');
+const { launch, play } = require('./lib/nav.cjs');
 // 練習盤面：初めての人の Lv.1 は固定の盤面で、盤面の上に説明が出る。ミスは数えない。遊び方は自動で開かない。クリアすると次からはふつうの盤面
 (async () => {
-  const b = await chromium.launch(fs.existsSync('/opt/google/chrome/chrome') ? { channel: 'chrome' } : { executablePath: '/usr/bin/chromium' });
+  const b = await launch();
   const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const U = 'http://localhost:5173/';

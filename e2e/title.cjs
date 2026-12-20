@@ -1,9 +1,9 @@
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright');
 const assert = require('assert');
-const { pick, pause } = require('./lib/nav.cjs');
+const { launch, pick, pause } = require('./lib/nav.cjs');
 // タイトル画面：起動すると最後に遊んだゲームのタイトル。左上の「ほかのゲーム」からハーフモーダルを出してゲームを切り替える
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' });
+  const b = await launch();
   const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const U = 'http://localhost:5173/';

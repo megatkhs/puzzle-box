@@ -3,7 +3,7 @@ import boomUrl from '../assets/boom.png';
 import { rnd, range, distGenerate, distLevel, distRate, distLevelOf, DIST_MAX_LV, type DistTier } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
-import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, store, streak, showStreaks, tryResume, must, kv, CLEAR, type Game } from '../ui.ts';
+import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, store, streak, showStreaks, makeLevel, renderLives, tryResume, must, CLEAR, type Game } from '../ui.ts';
 
 // ── BOMB BOOM BANG（各行・列・色に爆弾を1つ。縦横は爆風の通り道、斜めも含めた隣は誘爆するので置けない） ──
 // やわらかめの10色。色の系統がかぶらないように並べてある
@@ -21,27 +21,21 @@ export const Dist: Game = (() => {
   interface Save { n: number; reg: number[]; sol: number[]; st: number[]; miss?: number }
 
   // レベル：クリアで +1、動かした盤面を捨てたり失敗したりで -1（ほかのゲームと同じ）。レベルで盤面の大きさが決まる
-  const levels = kv('puzzle-box:level:');
-  let lv = 1;
   const DIFF_NAME = ['', 'かんたん', 'ふつう', 'むずかしい', 'じっくり'];
-  function showLv(tier = curTier ?? distLevel(lv).tier) {
-    for (const e of document.querySelectorAll('[data-level=dist]')) e.textContent = `Lv.${lv}`;
+  // 前の版（大きさを選ぶ方式）で遊んでいた人は、遊びかけの盤面の大きさ、なければ前の標準の 8×8 のレベルから
+  const old = store.load<Save>('dist')?.n ?? (localStorage.getItem('puzzle-box:seen:dist') || localStorage.getItem('puzzle-box:streak:dist') ? 8 : 0);
+  const showDiff = (tier: DistTier) => {
     const tag = $('#distDiff');
     tag.textContent = DIFF_NAME[tier];
     tag.dataset.tier = String(tier);
-  }
-  function setLv(k: number, draw = true) {
-    lv = Math.min(Math.max(Math.round(k) || 1, 1), DIST_MAX_LV);
-    levels.save('dist', lv);
-    if (draw) showLv();
-  }
-  // 前の版（大きさを選ぶ方式）で遊んでいた人は、遊びかけの盤面の大きさ、なければ前の標準の 8×8 のレベルから
-  const old = store.load<Save>('dist')?.n ?? (localStorage.getItem('puzzle-box:seen:dist') || localStorage.getItem('puzzle-box:streak:dist') ? 8 : 0);
-  setLv(levels.load<number>('dist') ?? (old ? distLevelOf(old) : 1));
+  };
+  const level = makeLevel('dist', DIST_MAX_LV, old ? distLevelOf(old) : 1, k => showDiff(curTier ?? distLevel(k).tier));
+  const showLv = (tier?: DistTier) => { level.show(); if (tier) showDiff(tier); };
+  const setLv = level.set;
   const items = makeItems('dist', { hint: 'ヒント' }, () => ['hint']);
   function lose(draw = true) {
     if (!streak.get('dist').playing) return;
-    setLv(lv - 1, draw); streak.abandoned('dist', draw); items.drop();
+    setLv(level.get() - 1, draw); streak.abandoned('dist', draw); items.drop();
   }
   // ── 練習盤面（初めての人の最初の盤面）。5×5 で、1マスだけの色（左上の段の真ん中）から順に決まっていく ──
   const TUT = { n: 5, reg: [2, 2, 0, 3, 1, 2, 2, 2, 3, 1, 4, 2, 2, 3, 3, 4, 2, 4, 3, 3, 4, 4, 4, 4, 4], sol: [2, 4, 1, 3, 0] }, TUT_ONE = 2;
@@ -60,13 +54,13 @@ export const Dist: Game = (() => {
   }
   function start() {
     lose(); curTier = null; showLv(); showStreaks();
-    if (lv === 1 && tut.eligible()) {
+    if (level.get() === 1 && tut.eligible()) {
       ({ n, reg, sol } = TUT);
       reset(1); items.plan(); tut.begin('start');
       return;
     }
     tut.end();
-    const cfg = distLevel(lv);
+    const cfg = distLevel(level.get());
     n = cfg.n;
     ({ reg, sol } = distGenerate(n, cfg.tier));
     reset();
@@ -132,10 +126,7 @@ export const Dist: Game = (() => {
       d.classList.toggle('bad', wrong.has(i));
     });
     // ハートと「あと何回ミスできるか」。最後の1回は赤く目立たせる
-    const left = LIVES - miss, lives = $('#distLives');
-    lives.replaceChildren(...range(LIVES).map(k => { const e = document.createElement('i'); e.textContent = '♥'; e.classList.toggle('lost', k >= left); return e; }));
-    lives.setAttribute('aria-label', left > 0 ? `ミスあと${left}回` : 'ミス');
-    lives.classList.toggle('last', left === 1);
+    renderLives($('#distLives'), LIVES - miss, LIVES);
     const won = people.length === n;
     // 色の進捗表示：色ごとのチップ（爆弾を置いた色は ✓）と完了数
     const done = new Set(people.filter(i => !wrong.has(i)).map(i => reg[i]));
@@ -157,7 +148,7 @@ export const Dist: Game = (() => {
       const c = streak.won('dist', false);
       const got = items.claim(false);
       curTier = null;
-      setLv(lv + 1, false);
+      setLv(level.get() + 1, false);
       const ms = blast(); // 爆弾が順に爆発し、爆風が縦横に走る。結果は最後の爆発が始まったら重ねる
       setTimeout(() => result(true, praise(), ['ぜんぶ BOOM！', `${c}連勝`, got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), ms);
     }
@@ -202,10 +193,11 @@ export const Dist: Game = (() => {
     }, 450);
   }
   function fail() {
-    const s = streak.get('dist'), was = lv;
+    const s = streak.get('dist'), was = level.get();
     lose(false); store.clear('dist');
+    const cur = level.get();
     busy = true; // 終わった盤面は触れない
-    const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
+    const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
     result(false, '失敗…', [`ミスが${LIVES}回`, msg], [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
   }
 
@@ -266,7 +258,7 @@ export const Dist: Game = (() => {
   };
   el.onpointercancel = () => { drag = null; };
 
-  const renew = () => confirmNew('dist', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
+  const renew = () => confirmNew('dist', start, level.get() > 1 ? `\nLv.${level.get()} → Lv.${level.get() - 1} に下がります` : '');
   $('#distLives').onanimationend = e => { if (e.animationName === 'hit') $('#distLives').classList.remove('hit'); }; // 揺れ終わったら、あと1回の脈打ちに戻す
   $('#distHint').onclick = hint;
   return { start, resume, layout() {}, renew, sync: () => showLv() };

@@ -1,9 +1,9 @@
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright');
 const assert = require('assert');
-const { play, pause } = require('./lib/nav.cjs');
+const { launch, play, pause } = require('./lib/nav.cjs');
 // お助けアイテム：回数・ごほうび・満杯で1手戻せないと敗退・動かした盤面を捨てる前の確認
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' });
+  const b = await launch();
   const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const U = 'http://localhost:5173/';

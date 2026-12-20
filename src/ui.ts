@@ -177,6 +177,35 @@ export function showStreaks() {
       : (cur ? `${cur}連勝中（最高 ${best}）` : best ? `最高 ${best}連勝` : '');
   }
 }
+/** レベル（1〜maxLv）の保存と `[data-level=<id>]` 表示をまとめる */
+const levelStore = kv('puzzle-box:level:');
+export function makeLevel(id: string, maxLv: number, initial = 1, onShow?: (lv: number) => void) {
+  const clamp = (k: number) => Math.min(Math.max(Math.round(k) || 1, 1), maxLv);
+  let lv = clamp(levelStore.load<number>(id) ?? initial);
+  const show = () => {
+    for (const e of document.querySelectorAll(`[data-level=${id}]`)) e.textContent = `Lv.${lv}`;
+    onShow?.(lv);
+  };
+  const set = (k: number, draw = true) => {
+    lv = clamp(k);
+    levelStore.save(id, lv);
+    if (draw) show();
+  };
+  show();
+  return { get: () => lv, set, show };
+}
+/** ハート表示（残りのミス）を描画し、スクリーンリーダー向けの role/aria-label を設定する */
+export function renderLives(el: HTMLElement, left: number, total: number) {
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', left > 0 ? `ミスあと${left}回` : 'ミス');
+  el.replaceChildren(...Array.from({ length: total }, (_, k) => {
+    const i = document.createElement('i');
+    i.textContent = '♥';
+    i.classList.toggle('lost', k >= left);
+    return i;
+  }));
+  el.classList.toggle('last', left === 1);
+}
 // 保存データから復元する。壊れていたら捨てて false（呼び出し側が新しい盤面を作る）
 export function tryResume<T>(id: string, restore: (d: T) => void): boolean {
   const d = store.load<T>(id);

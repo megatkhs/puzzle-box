@@ -1,9 +1,9 @@
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright');
 const assert = require('assert');
-const { play } = require('./lib/nav.cjs');
+const { launch, play } = require('./lib/nav.cjs');
 // 雀牌BANGのコンボ：そろえるたびに +1、取れない牌のタップで 0。宝箱パイ（35）・鍵パイ（34）で宝箱・鍵、1つずつそろうと開いてアイテム
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' });
+  const b = await launch();
   const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const U = 'http://localhost:5173/';

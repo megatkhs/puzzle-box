@@ -1,7 +1,7 @@
 import { range, parkGenerate, stickPath, stickCells, DIRS, PARK_MAX_LV, type Stick } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
-import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLEAR, store, streak, showStreaks, tryResume, must, kv, innerSize, type Game } from '../ui.ts';
+import { praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, CLEAR, store, streak, showStreaks, makeLevel, renderLives, tryResume, must, innerSize, type Game } from '../ui.ts';
 
 // ── ダイナマイト駐車場（矢印の向きへ走らせて、駐車場から全部出す。外に出たダイナマイトは画面の外で爆発する） ──
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,22 +43,13 @@ export const Park: Game = (() => {
   interface Save { C: number; R: number; sticks: Stick[]; miss: number }
 
   // レベル：クリアで +1、動かした盤面を捨てたり失敗したりで -1（雀牌BANG と同じ）
-  const levels = kv('puzzle-box:level:');
-  let lv = 1;
-  function showLv() {
-    for (const e of document.querySelectorAll('[data-level=park]')) e.textContent = `Lv.${lv}`;
-  }
-  function setLv(n: number, draw = true) {
-    lv = Math.min(Math.max(Math.round(n) || 1, 1), PARK_MAX_LV);
-    levels.save('park', lv);
-    if (draw) showLv();
-  }
-  setLv(levels.load<number>('park') ?? 1);
+  const level = makeLevel('park', PARK_MAX_LV);
+  const setLv = level.set, showLv = level.show;
   // お助けアイテム：最初は3個ずつ。連勝が3の倍数になる盤面をクリアすると、順番に1つもらえる
   const items = makeItems('park', { hint: 'ヒント', toss: '放り投げ' }, turn => [['hint', 'toss'][turn % 2]]);
   function lose(draw = true) {
     if (!streak.get('park').playing) return;
-    setLv(lv - 1, draw); streak.abandoned('park', draw); items.drop();
+    setLv(level.get() - 1, draw); streak.abandoned('park', draw); items.drop();
   }
 
   // ── 練習盤面（初めての人の Lv.1）。4×4 に5本。上向きと下向きはすぐ出られる。ほかは前をあけてから ──
@@ -78,9 +69,9 @@ export const Park: Game = (() => {
 
   function start() {
     lose(); showLv(); showStreaks();
-    const practice = lv === 1 && tut.eligible();
+    const practice = level.get() === 1 && tut.eligible();
     if (practice) { C = 4; R = 4; sticks = TUT.map(s => ({ ...s })); }
-    else { tut.end(); ({ C, R, sticks } = parkGenerate(lv)); }
+    else { tut.end(); ({ C, R, sticks } = parkGenerate(level.get())); }
     miss = 0;
     items.plan();
     mount();
@@ -105,12 +96,7 @@ export const Park: Game = (() => {
     lives(); layout(); save();
   }
   const save = () => { if (!over) store.save('park', { C, R, sticks, miss } satisfies Save); };
-  function lives() {
-    const left = LIVES - miss, l = $('#parkLives');
-    l.replaceChildren(...range(LIVES).map(k => { const e = document.createElement('i'); e.textContent = '♥'; e.classList.toggle('lost', k >= left); return e; }));
-    l.setAttribute('aria-label', left > 0 ? `ミスあと${left}回` : 'ミス');
-    l.classList.toggle('last', left === 1);
-  }
+  const lives = () => renderLives($('#parkLives'), LIVES - miss, LIVES);
   function layout() {
     const { w, h } = innerSize(el.parentElement!);
     const cs = Math.floor(Math.min(56, (w - 24) / C, (h - 64 - 24) / R));
@@ -135,7 +121,7 @@ export const Park: Game = (() => {
     ], { duration: t + 260 });
     const myGen = gen;
     setTimeout(() => {
-      if (myGen !== gen) return;
+      if (myGen !== gen || over) return;
       buzz(THUD);
       if (!calm()) other.animate([{ transform: 'none' }, { transform: `translate(${dx * cs * .1}px, ${dy * cs * .1}px)` }, { transform: 'none' }], { duration: 180 });
       if (tut.on) return tut.say('bump'); // 練習中はミスに数えない
@@ -193,13 +179,14 @@ export const Park: Game = (() => {
     tut.end();
     over = true; store.clear('park'); buzz(CLEAR);
     const c = streak.won('park', false), got = items.claim(false);
-    setLv(lv + 1, false);
+    setLv(level.get() + 1, false);
     setTimeout(() => result(true, praise(), ['ぜんぶ爆破！', `${c}連勝`, got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), calm() ? 0 : 450);
   }
   function fail() {
-    const s = streak.get('park'), was = lv;
+    const s = streak.get('park'), was = level.get();
     lose(false); over = true; store.clear('park'); setPicking(false);
-    const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
+    const cur = level.get();
+    const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
     setTimeout(() => result(false, '失敗…', [`ミスが${LIVES}回`, msg], [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]), calm() ? 0 : 400);
   }
 
@@ -215,6 +202,6 @@ export const Park: Game = (() => {
 
   $('#parkHint').onclick = hint;
   $('#parkToss').onclick = () => { if (over || items.count('toss') <= 0) return; setPicking(!picking); };
-  const renew = () => confirmNew('park', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
+  const renew = () => confirmNew('park', start, level.get() > 1 ? `\nLv.${level.get()} → Lv.${level.get() - 1} に下がります` : '');
   return { start, resume, layout, renew, sync: showLv };
 })();

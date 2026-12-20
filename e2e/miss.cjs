@@ -1,9 +1,9 @@
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright');
 const assert = require('assert');
-const { play } = require('./lib/nav.cjs');
+const { launch, play } = require('./lib/nav.cjs');
 // ソーシャルディスタンス：正解でない場所に人を置くとミス（そのマスは×になる）。3回で失敗
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' });
+  const b = await launch();
   const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const U = 'http://localhost:5173/';

@@ -57,7 +57,7 @@
 
 <section class="screen" id="dist" hidden>
   <header><button class="icon" data-pause aria-label="ポーズ"><svg viewBox="0 0 24 24" class="gear" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button><div class="title game-meta"><div class="meta-top"><span class="lv" data-level="dist"></span><span class="diff-tag" id="distDiff"></span></div><small class="streak" data-streak="dist"></small></div><button class="help" data-help="dist" aria-label="遊び方">？</button></header>
-  <div class="stage"><div class="above"><div class="reward" data-reward="dist" hidden></div><span class="lives" id="distLives" aria-label="残りのミス"></span><div class="dist-prog" id="distProg" aria-label="色の進捗"></div></div><div id="distBoard"></div></div>
+  <div class="stage"><div class="above"><div class="reward" data-reward="dist" hidden></div><span class="lives" id="distLives" role="img" aria-label="残りのミス"></span><div class="dist-prog" id="distProg" aria-label="色の進捗"></div></div><div id="distBoard"></div></div>
   <div class="bar"><button id="distHint" class="sq" data-item="dist:hint"><img class="ico" src="/src/assets/icons/hint.png" alt="">ヒント<span class="count"></span></button></div>
 </section>
 
@@ -81,12 +81,12 @@
 </section>
 <section class="screen" id="park" hidden>
   <header><button class="icon" data-pause aria-label="ポーズ"><svg viewBox="0 0 24 24" class="gear" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button><div class="title game-meta"><span class="lv" data-level="park"></span><small class="streak" data-streak="park"></small></div><button class="help" data-help="park" aria-label="遊び方">？</button></header>
-  <div class="stage"><div class="above"><span class="lives" id="parkLives" aria-label="残りのミス"></span><div class="reward" data-reward="park" hidden></div></div><div class="lot" id="parkBoard"></div><div class="full-msg if-pick">放り投げるダイナマイトをタップ</div></div>
+  <div class="stage"><div class="above"><span class="lives" id="parkLives" role="img" aria-label="残りのミス"></span><div class="reward" data-reward="park" hidden></div></div><div class="lot" id="parkBoard"></div><div class="full-msg if-pick">放り投げるダイナマイトをタップ</div></div>
   <div class="bar"><button id="parkHint" class="sq" data-item="park:hint"><img class="ico" src="/src/assets/icons/hint.png" alt="">ヒント<span class="count"></span></button><button id="parkToss" class="sq" data-item="park:toss"><img class="ico" src="/src/assets/icons/toss.png" alt="">放り投げ<span class="count"></span></button></div>
 </section>
 <section class="screen" id="mine" hidden>
   <header><button class="icon" data-pause aria-label="ポーズ"><svg viewBox="0 0 24 24" class="gear" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button><div class="title game-meta"><span class="lv" data-level="mine"></span><small class="streak" data-streak="mine"></small></div><button class="help" data-help="mine" aria-label="遊び方">？</button></header>
-  <div class="stage"><div class="above"><div class="reward" data-reward="mine" hidden></div><div class="status"><span class="lives" id="mineLives" aria-label="残りのミス"></span><span class="mine-left" id="mineLeft" aria-label="残りの爆弾"></span></div></div><div class="mine-board" id="mineBoard"></div></div>
+  <div class="stage"><div class="above"><div class="reward" data-reward="mine" hidden></div><div class="status"><span class="lives" id="mineLives" role="img" aria-label="残りのミス"></span><span class="mine-left" id="mineLeft" aria-label="残りの爆弾"></span></div></div><div class="mine-board" id="mineBoard"></div></div>
   <div class="bar mine-controls"><div class="mine-switch" id="mineMode" role="group" aria-label="操作モード"><button type="button" data-mode="dig" aria-pressed="true"><img src="/src/assets/icons/dig.svg" alt=""><span>掘る</span></button><button type="button" data-mode="flag" aria-pressed="false"><img src="/src/assets/icons/flag.svg" alt=""><span>旗</span></button></div></div>
   <div class="bar"><button id="mineHint" class="sq" data-item="mine:hint"><img class="ico" src="/src/assets/icons/hint.png" alt="">ヒント<span class="count"></span></button></div>
 </section>

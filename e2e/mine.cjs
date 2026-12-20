@@ -1,10 +1,9 @@
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright');
 const assert = require('assert');
-const { play } = require('./lib/nav.cjs');
-const fs = require('fs');
+const { launch, play } = require('./lib/nav.cjs');
 // マインスイーパー：初手安全・旗モード＆長押し・コード一括オープン・通常ライフ3／クラシック1ミス即終了・ヒント・クリア・中断復元・遊び方
 (async () => {
-  const b = await chromium.launch(fs.existsSync('/opt/google/chrome/chrome') ? { channel: 'chrome' } : { executablePath: '/usr/bin/chromium' });
+  const b = await launch();
   const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const U = 'http://localhost:5173/';

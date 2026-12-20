@@ -1,8 +1,8 @@
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright');
 const assert = require('assert');
-const { play, pause } = require('./lib/nav.cjs');
+const { launch, play, pause } = require('./lib/nav.cjs');
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' });
+  const b = await launch();
   const ctx = await b.newContext({ ...devices['Pixel 7'] });
   await ctx.addInitScript(() => { window.__v = []; navigator.vibrate = p => (window.__v.push(JSON.stringify(p)), true); });
   const p = await ctx.newPage();

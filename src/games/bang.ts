@@ -2,7 +2,7 @@ import CHEST_SVG from '../assets/tiles/Chest.svg?raw';
 import { shuffle, range, bangGenerate, bangFree, MATCH, BANG_MAX_LV, KEY, CHEST, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
-import { faceUrl, giftEl, ITEM_ICON, praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, showStreaks, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
+import { faceUrl, giftEl, ITEM_ICON, praise, result, goHome, confirmNew, $, div, buzz, flash, TAP, THUD, setFace, tileEl, store, streak, showStreaks, makeLevel, tryResume, kv, packTiles, unpackTiles, indexes, pick, CLEAR, innerSize, type Game, type TileRow } from '../ui.ts';
 
 // 宝箱の絵（開封の演出では、ふた（.lid）だけを動かす）
 const CHEST_BIG = CHEST_SVG.replace('<svg ', '<svg class="chest-big" aria-hidden="true" ');
@@ -77,17 +77,8 @@ export const Bang: Game = (() => {
   }
 
   // レベル：クリアで +1、1手でも動かした盤面を捨てたら -1（連勝が途切れるのと同じ条件）
-  const levels = kv('puzzle-box:level:');
-  let lv = 1;
-  function showLv() {
-    for (const e of document.querySelectorAll('[data-level=bang]')) e.textContent = `Lv.${lv}`;
-  }
-  function setLv(n: number, draw = true) {
-    lv = Math.min(Math.max(Math.round(n) || 1, 1), BANG_MAX_LV);
-    levels.save('bang', lv);
-    if (draw) showLv();
-  }
-  setLv(levels.load<number>('bang') ?? 1);
+  const level = makeLevel('bang', BANG_MAX_LV);
+  const setLv = level.set, showLv = level.show;
 
   // お助けアイテム：連勝のごほうびはなし（たまりすぎるので）。増えるのは宝箱を開けたときだけ
   const items = makeItems('bang', { undo: '1手戻す', shuffle: 'シャッフル' }, () => []);
@@ -95,7 +86,7 @@ export const Bang: Game = (() => {
   // 負け（動かした盤面を捨てた・満杯で1手戻せない）：連勝が途切れ、レベルが1つ下がる。2回目以降は何もしない
   function lose(draw = true) {
     if (!streak.get('bang').playing) return;
-    setLv(lv - 1, draw); streak.abandoned('bang', draw); items.drop();
+    setLv(level.get() - 1, draw); streak.abandoned('bang', draw); items.drop();
   }
 
   // ── 練習盤面（初めての人の Lv.1）。下の段に3枚×2列、その上に2枚。上の2枚がペアで、取ると下の段の左右の端が取れるようになる
@@ -129,13 +120,13 @@ export const Bang: Game = (() => {
 
   function start() {
     lose(); showLv(); showStreaks();
-    if (lv === 1 && tut.eligible()) {
+    if (level.get() === 1 && tut.eligible()) {
       setup(TUT.map(t => ({ ...t })), 3, 2);
       mount(); deal(); tut.begin('start');
       return;
     }
     tut.end();
-    const L = bangGenerate(lv, [...(Math.random() < KEY_RATE ? [KEY] : []), ...(Math.random() < CHEST_RATE ? [CHEST] : [])]);
+    const L = bangGenerate(level.get(), [...(Math.random() < KEY_RATE ? [KEY] : []), ...(Math.random() < CHEST_RATE ? [CHEST] : [])]);
     setup(L.tiles, L.C, L.R);
     mount();
     deal();
@@ -170,7 +161,7 @@ export const Bang: Game = (() => {
       t.el.onclick = () => tap(t);
     }
     el.replaceChildren(...tiles.map(t => t.el));
-    el.classList.toggle('nohint', lv >= HINT_UNTIL + 1); // 取れない牌を暗くするのは Lv6 まで。Lv7 からは自分で見分ける
+    el.classList.toggle('nohint', level.get() >= HINT_UNTIL + 1); // 取れない牌を暗くするのは Lv6 まで。Lv7 からは自分で見分ける
     update(); layout(); // トレイの枠を描いてから盤面の大きさを測る
   }
   function layout() {
@@ -213,7 +204,7 @@ export const Bang: Game = (() => {
       tut.end();
       store.clear('bang'); buzz(CLEAR);
       const c = streak.won('bang', false), rec = record();
-      setLv(lv + 1, false);
+      setLv(level.get() + 1, false);
       // 最後の BANG や宝箱の開封を見終わってから結果を出す（開封は BANG のあとで始まるので、出す直前に確かめ直す）
       const show = () => { const wait = Math.max(fxUntil, openUntil) - Date.now(); if (wait > 0) return void setTimeout(show, wait); result(true, praise(), [rec, `${c}連勝`], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]); };
       show();
@@ -241,9 +232,10 @@ export const Bang: Game = (() => {
     return e;
   }
   function defeat() {
-    const s = streak.get('bang'), was = lv;
+    const s = streak.get('bang'), was = level.get();
     lose(false); store.clear('bang'); // 終わった盤面は残さない（タイトルに「続きから」を出さない）
-    const msg = !s.playing ? '' : `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > lv ? '・' : ''}${was > lv ? `Lv.${lv} に下がります` : ''}`;
+    const cur = level.get();
+    const msg = !s.playing ? '' : `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
     result(false, '敗退…', ['トレイがいっぱい', msg], [['タイトルへ', goHome], ['新しい盤面', start, 'primary']]);
   }
   function tap(t: BangTile) {
@@ -450,7 +442,7 @@ export const Bang: Game = (() => {
 
   $('#bangUndo').onclick = undo;
   $('#bangShuffle').onclick = reshuffle;
-  const renew = () => screen.classList.contains('full') ? defeat() : confirmNew('bang', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
+  const renew = () => screen.classList.contains('full') ? defeat() : confirmNew('bang', start, level.get() > 1 ? `\nLv.${level.get()} → Lv.${level.get() - 1} に下がります` : '');
   $('#bangNew').onclick = defeat;
   return { start, resume, layout, renew, sync: showLv };
 })();
