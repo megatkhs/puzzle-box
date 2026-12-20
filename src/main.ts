@@ -10,51 +10,159 @@ import '@fontsource/baloo-2/latin-800.css';
 import '@fontsource/mochiy-pop-one/400.css';
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
-import { $, store, showStreaks, type Game, hideResult, go } from './ui.ts';
-import { Dist } from './games/dist.ts';
-import { Bang } from './games/bang.ts';
 import { Ball } from './games/ball.ts';
+import { Bang } from './games/bang.ts';
+import { Dist } from './games/dist.ts';
+import { Mine } from './games/mine.ts';
 import { Park } from './games/park.ts';
 import { Help } from './help.ts';
-import './settings.ts';
+import { openSettings } from './settings.ts';
+import { closeSheet, gameOf, lastGame, played, renderTitle, titleIntro } from './title.ts';
+import { $, type Game, hideResult, showStreaks, store } from './ui.ts';
 
 // 新しい版は待機させておき、「更新する」を押したときだけ切り替える（勝手に再読み込みしない）
+let reg: ServiceWorkerRegistration | undefined,
+  needRefresh = false;
 const updateSW = registerSW({
   immediate: true,
-  onNeedRefresh() { $('#update').hidden = false; },
+  onNeedRefresh() {
+    needRefresh = true;
+    $('#update').hidden = false;
+    showUpdate();
+  },
   // スマホのアプリは裏に残り続けて読み直されないので、表に戻るたびに更新を確かめる
   onRegisteredSW(_url, r) {
-    if (r) addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void r.update(); });
+    reg = r;
+    if (r)
+      addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void r.update();
+      });
   },
 });
 
+// 設定の「アップデート」：押すとその場で新しい版を探す。見つかればボタンが「更新する」に変わる
+const check = $<HTMLButtonElement>('#updateCheck'),
+  updateState = $('#updateState');
+function showUpdate(msg = '') {
+  check.textContent = needRefresh ? '更新する' : '確認する';
+  check.classList.toggle('primary', needRefresh);
+  updateState.textContent = needRefresh ? '新しい版があります' : msg;
+}
+check.onclick = async () => {
+  if (needRefresh) return void updateSW(true);
+  if (!reg) return showUpdate('この環境では確認できません'); // 開発サーバーなど、Service Worker がないとき
+  check.disabled = true;
+  showUpdate('確認中…');
+  try {
+    await reg.update();
+    // 見つかったら入れ終わる（待機に入る）まで待つ。待機に入ると onNeedRefresh が呼ばれる
+    const sw = reg.installing;
+    if (sw && sw.state === 'installing')
+      await new Promise<void>((ok) => {
+        const done = () => {
+          clearTimeout(timer);
+          sw.removeEventListener('statechange', onState);
+          ok();
+        };
+        const onState = () => {
+          if (sw.state !== 'installing') done();
+        };
+        const timer = setTimeout(done, 15000);
+        sw.addEventListener('statechange', onState);
+        if (sw.state !== 'installing') done();
+      });
+    if (sw?.state === 'redundant' || sw?.state === 'installing')
+      showUpdate('確認できませんでした。通信できる場所でもう一度お試しください');
+    else {
+      if (reg.waiting) needRefresh = true;
+      showUpdate('最新の版です');
+    }
+  } catch {
+    showUpdate('確認できませんでした。通信できる場所でもう一度お試しください');
+  }
+  check.disabled = false;
+};
 $('#updateOk').onclick = () => void updateSW(true);
-$('#updateLater').onclick = () => { $('#update').hidden = true; };
+$('#updateLater').onclick = () => {
+  $('#update').hidden = true;
+};
 
 // 消したゲーム（上海・3枚揃え）の保存データと記録を消す。無ければ何もしない
-for (const id of ['sh', 'tr']) for (const p of ['v1:', 'streak:', 'seen:']) localStorage.removeItem('puzzle-box:' + p + id);
+for (const id of ['sh', 'tr'])
+  for (const p of ['v1:', 'streak:', 'seen:']) localStorage.removeItem('puzzle-box:' + p + id);
 
 // ── 画面切り替え ──
 // 今の画面は history.state に持つので、再読み込み（更新）しても同じ画面に戻る
-const games: Record<string, Game> = { dist: Dist, bang: Bang, ball: Ball, park: Park }, started = new Set<string>();
+const games: Record<string, Game> = { dist: Dist, bang: Bang, ball: Ball, park: Park, mine: Mine },
+  started = new Set<string>();
 let current: Game | null = null;
 function show(id: string) {
-  document.querySelectorAll<HTMLElement>('.screen').forEach(s => s.hidden = s.id !== id);
-  if (id === 'menu') {
-    for (const b of document.querySelectorAll<HTMLElement>('[data-go]')) b.querySelector('em')!.hidden = !store.load(b.dataset.save ?? b.dataset.go!);
+  if (!document.getElementById(id)?.classList.contains('screen')) id = 'title'; // 以前の版のメニュー（menu）などはタイトルに読み替える
+  document.querySelectorAll<HTMLElement>('.screen').forEach((s) => (s.hidden = s.id !== id));
+  if (id === 'title') {
+    showStreaks();
+    for (const x of Object.values(games)) x.sync?.();
+    renderTitle(gameOf(history.state?.game ?? '') ?? lastGame());
   }
-  Help.close(); hideResult();
+  const g = gameOf(id);
+  if (g) played(g);
+  Help.close();
+  hideResult();
+  closeSheet(true);
+  if (pauseDlg.open) pauseDlg.close();
+  if (id === 'title') titleIntro();
   current = games[id] ?? null;
   // 初めて開いたとき、またはクリア・敗退で盤面の保存が消えていたら、続きを読むか新しい盤面を作る
-  if (current && (!started.has(id) || !store.load(id))) { started.add(id); if (!current.resume()) current.start(); }
-  else current?.layout();
+  if (current && (!started.has(id) || !store.load(id))) {
+    started.add(id);
+    if (!current.resume()) current.start();
+  } else current?.layout();
   if (id === 'ballmap') Ball.map();
   if (current) Help.firstTime(id);
 }
-const screenInHistory = (): string => history.state?.screen ?? 'menu';
+// ── ポーズシート（各ゲーム盤面の左上 ⏸ から開く） ──
+const GAME_NAMES: Record<string, string> = {
+  dist: 'BOMB BOOM BANG',
+  bang: '雀牌BANG',
+  ball: 'ボムスコ',
+  park: 'ダイナマイト駐車場',
+  mine: 'マインスイーパー',
+};
+const pauseDlg = $<HTMLDialogElement>('#pause');
+function openPause() {
+  if (!current) return;
+  const id = screenInHistory();
+  $('#pauseGame').textContent = GAME_NAMES[id] ?? '';
+  $('#pauseRestart').hidden = !current.restart;
+  $('#pauseHome').textContent = id === 'ball' ? 'マップへ戻る' : 'タイトルへ戻る';
+  pauseDlg.showModal();
+  pauseDlg.focus();
+}
+for (const b of document.querySelectorAll<HTMLElement>('[data-pause]')) b.onclick = openPause;
+$('#pauseResume').onclick = () => pauseDlg.close();
+$('#pauseNew').onclick = () => {
+  pauseDlg.close();
+  current?.renew();
+};
+$('#pauseRestart').onclick = () => {
+  pauseDlg.close();
+  current?.restart?.();
+};
+$('#pauseSettings').onclick = () => {
+  pauseDlg.close();
+  openSettings();
+};
+$('#pauseHome').onclick = () => {
+  pauseDlg.close();
+  history.back();
+};
+pauseDlg.onclick = (e) => {
+  if (e.target === pauseDlg) pauseDlg.close();
+};
+
+const screenInHistory = (): string => history.state?.screen ?? 'title';
 showStreaks();
 show(screenInHistory());
-document.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go!));
-document.querySelectorAll<HTMLElement>('.back').forEach(b => b.onclick = () => history.back());
+document.querySelectorAll<HTMLElement>('.back').forEach((b) => (b.onclick = () => history.back()));
 addEventListener('popstate', () => show(screenInHistory()));
 addEventListener('resize', () => current?.layout());

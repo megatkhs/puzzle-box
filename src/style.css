@@ -1,513 +1,3307 @@
-:root { --bg: #f3ede2; --ink: #3b3346; --accent: #e07a5f;
-  --ui-font: "M PLUS Rounded 1c", system-ui, sans-serif;
-  --fx-font: "Baloo 2", "Mochiy Pop One", var(--ui-font); } /* 演出の文字：英数字は Baloo 2、それにない日本語は Mochiy Pop One */
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+:root {
+  --bg: #f3ede2;
+  --ink: #3b3346;
+  --accent: #e07a5f;
+  --ui-font: 'M PLUS Rounded 1c', system-ui, sans-serif;
+  --fx-font: 'Baloo 2', 'Mochiy Pop One', var(--ui-font);
+} /* 演出の文字：英数字は Baloo 2、それにない日本語は Mochiy Pop One */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--ui-font);
-  overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-  overflow-x: clip; } /* 画面の端で弾む演出（コンボ・得点の拡大など）が数 px はみ出しても、横スクロールバー（Windows）を出さない */
-html.clip-y, html.clip-y body { overflow-y: clip; } /* ダイナマイト駐車場で、画面ごと揺れる間・ダイナマイトが画面の下の外まで走る間だけ、縦のスクロールバーも出さない */
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  overflow-x: clip;
+} /* 画面の端で弾む演出（コンボ・得点の拡大など）が数 px はみ出しても、横スクロールバー（Windows）を出さない */
+html.clip-y,
+html.clip-y body {
+  overflow-y: clip;
+} /* ダイナマイト駐車場で、画面ごと揺れる間・ダイナマイトが画面の下の外まで走る間だけ、縦のスクロールバーも出さない */
 /* 高さは 100dvh ではなく親（html/body の 100%）に合わせる。ホーム画面のアプリで「更新する」の再読み込み直後、
    100dvh だけが実際の画面より大きく計算されて、ヘッダー分くらいスクロールできてしまうことがあったため */
-.screen { display: flex; flex-direction: column; height: 100%;
-  padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px); }
-.screen[hidden] { display: none; }
-header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
-.title { flex: 1 1 auto; min-width: 4em; } /* 狭い画面では情報欄（.info）のほうを先に縮める */
-.streak { display: block; font-size: 12px; font-weight: 700; color: var(--accent); }
-.lv { font-size: .72em; color: var(--accent); margin-left: 2px; }
-#menu small.streak { opacity: 1; }
-header h2 { min-width: 0; font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.info { font-size: 13px; opacity: .7; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 4; }
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px);
+}
+.screen[hidden] {
+  display: none;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+.title {
+  flex: 1 1 auto;
+  min-width: 4em;
+} /* 狭い画面では情報欄（.info）のほうを先に縮める */
+.streak {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.lv {
+  font-size: 0.72em;
+  color: var(--accent);
+  margin-left: 2px;
+}
+.game-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.2;
+  text-align: center;
+}
+.game-meta .lv {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+  margin: 0;
+}
+.game-meta .meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.diff-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #fff;
+  background: #8e8696;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.diff-tag[data-tier='1'] {
+  background: #4caf6a;
+} /* かんたん */
+.diff-tag[data-tier='2'] {
+  background: #3a95c9;
+} /* ふつう */
+.diff-tag[data-tier='3'] {
+  background: #e07a5f;
+} /* むずかしい */
+.diff-tag[data-tier='4'] {
+  background: #8a5cc2;
+} /* じっくり */
+.diff-tag[data-tier='5'] {
+  background: #d94343;
+} /* ゲキムズ */
+.game-meta .meta-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.game-meta .streak {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.game-meta .streak:empty {
+  display: none;
+}
+.game-meta .info {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b6170;
+  opacity: 1;
+}
+#ball .game-meta {
+  flex-direction: row;
+  gap: 6px;
+}
+header h2 {
+  min-width: 0;
+  font-size: 18px;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.info {
+  font-size: 13px;
+  opacity: 0.7;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 4;
+}
 /* 盤面だけ左右を広めに空け、Android のジェスチャー（端からのスワイプで戻る）になぞりが拾われないようにする */
-:root[data-edge=normal] .stage { padding: 0; }
-.stage { position: relative; padding: 0 16px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+:root[data-edge='normal'] .stage {
+  padding: 0;
+}
+.stage {
+  position: relative;
+  padding: 0 16px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 /* 雀牌BANG の上の帯：連勝のごほうびと宝箱チャレンジを縦に並べる */
-#bang .chips { position: absolute; top: 4px; left: 60px; right: 60px; z-index: 5000; /* 左上の持ち物・右上のコンボと重ならないよう、その間で中央寄せ */ display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
-#bang .reward { position: static; transform: none; }
-#bang .chips > * { max-width: 100%; white-space: normal; text-align: center; } /* 狭い画面では折り返す */
+#bang .chips {
+  position: absolute;
+  top: 4px;
+  left: 60px;
+  right: 60px;
+  z-index: 5000; /* 左上の持ち物・右上のコンボと重ならないよう、その間で中央寄せ */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+#bang .reward {
+  position: static;
+  transform: none;
+}
+#bang .chips > * {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+} /* 狭い画面では折り返す */
 /* 盤面の右上のコンボ。色は付けず、大きさで目立たせる */
 /* 上の段：トレイと、その右横のコンボ・得点（幅は bang.ts の BADGE_W と合わせる） */
-.trayrow { position: relative; display: flex; justify-content: center; align-items: center; min-height: 80px; margin-bottom: 8px; } /* 小さい画面でトレイが低くなっても、右横のコンボ・得点が上にはみ出さない高さ */ /* トレイはマスの分だけの幅で中央に */
-.trayrow #tray { margin-top: 0; }
-.combo-badge { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 72px; display: flex; flex-direction: column; align-items: center; line-height: 1; pointer-events: none; color: var(--ink); }
-.combo-badge b { position: relative; font-size: calc(38px + var(--c, 0) * 1.3px); letter-spacing: -.03em; font-weight: 900; font-variant-numeric: tabular-nums; transition: font-size .2s, color .2s; }
+.trayrow {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80px;
+  margin-bottom: 8px;
+} /* 小さい画面でトレイが低くなっても、右横のコンボ・得点が上にはみ出さない高さ */ /* トレイはマスの分だけの幅で中央に */
+.trayrow #tray {
+  margin-top: 0;
+}
+.combo-badge {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  pointer-events: none;
+  color: var(--ink);
+}
+.combo-badge b {
+  position: relative;
+  font-size: calc(38px + var(--c, 0) * 1.3px);
+  letter-spacing: -0.03em;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  transition:
+    font-size 0.2s,
+    color 0.2s;
+}
 /* コンボの段階で色が変わる（BANG! と同じ：1〜 朱、3〜 金、6〜 紫、10〜 虹）。色がつくと白い縁取り */
-.combo-badge:is(.c1, .c3, .c6, .c10) b { -webkit-text-stroke: 5px #fff; paint-order: stroke fill; filter: drop-shadow(0 2px 2px #0002); }
-.combo-badge.c1 b { color: var(--accent); }
-.combo-badge.c3 b { color: #e0a020; }
-.combo-badge.c6 b { color: #a34fd6; }
-.combo-badge.c10 b { color: #fff; }
-.combo-badge.c10 b::after { content: attr(data-n); position: absolute; inset: 0; -webkit-text-stroke: 0;
-  background: linear-gradient(90deg, #e9573f, #f2b632, #4caf6a, #3d8be0, #a34fd6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.combo-badge:is(.c1, .c3, .c6, .c10) b {
+  -webkit-text-stroke: 5px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 2px #0002);
+}
+.combo-badge.c1 b {
+  color: var(--accent);
+}
+.combo-badge.c3 b {
+  color: #e0a020;
+}
+.combo-badge.c6 b {
+  color: #a34fd6;
+}
+.combo-badge.c10 b {
+  color: #fff;
+}
+.combo-badge.c10 b::after {
+  content: attr(data-n);
+  position: absolute;
+  inset: 0;
+  -webkit-text-stroke: 0;
+  background: linear-gradient(90deg, #e9573f, #f2b632, #4caf6a, #3d8be0, #a34fd6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 /* 増えた瞬間の火花（数字の真ん中から） */
-.combo-badge .sparks { position: absolute; left: 50%; top: 32%; width: 0; height: 0; }
-.combo-badge .sparks i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #f2b632;
-  transform: rotate(var(--a)); animation: spark calc(.35s + var(--c, 1) * .03s) ease-out both; }
-.combo-badge .sparks i:nth-child(odd) { background: var(--accent); }
-.combo-badge.c6 .sparks i:nth-child(odd) { background: #c78bff; }
-.combo-badge.c10 .sparks i { background: hsl(var(--a) 85% 60%); }
+.combo-badge .sparks {
+  position: absolute;
+  left: 50%;
+  top: 32%;
+  width: 0;
+  height: 0;
+}
+.combo-badge .sparks i {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f2b632;
+  transform: rotate(var(--a));
+  animation: spark calc(0.35s + var(--c, 1) * 0.03s) ease-out both;
+}
+.combo-badge .sparks i:nth-child(odd) {
+  background: var(--accent);
+}
+.combo-badge.c6 .sparks i:nth-child(odd) {
+  background: #c78bff;
+}
+.combo-badge.c10 .sparks i {
+  background: hsl(var(--a) 85% 60%);
+}
 /* 10〜（数字が虹色になったら）：数字の後ろでカラフルな後光が回り、膨らんだり縮んだりする。大きさはコンボ数（--h、20 まで）に応じて */
-.combo-badge .aura { position: absolute; left: 50%; top: 42%; width: 0; height: 0; }
-.combo-badge.c10 .aura::before { content: ''; position: absolute; --s: calc(30px + var(--h, 10) * 4.6px); left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s); border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, #ff6b6b 0 10deg, #ff6b6b00 10deg 20deg, #ffd23f 20deg 30deg, #ffd23f00 30deg 40deg, #4cd88a 40deg 50deg, #4cd88a00 50deg 60deg,
-    #4aa3e8 60deg 70deg, #4aa3e800 70deg 80deg, #b77cf0 80deg 90deg, #b77cf000 90deg 100deg, #ff8fc8 100deg 110deg, #ff8fc800 110deg 120deg);
-  -webkit-mask: radial-gradient(circle, #000 18%, #0008 45%, #0000 70%); mask: radial-gradient(circle, #000 18%, #0008 45%, #0000 70%);
-  opacity: calc(.35 + var(--c, 0) * .04); animation: halo-spin 6s linear infinite, halo-pulse 1.1s ease-in-out infinite alternate; }
-@keyframes halo-spin { to { rotate: 360deg; } }
-@keyframes halo-pulse { from { scale: .82; } to { scale: 1.12; } }
+.combo-badge .aura {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 0;
+  height: 0;
+}
+.combo-badge.c10 .aura::before {
+  content: '';
+  position: absolute;
+  --s: calc(30px + var(--h, 10) * 4.6px);
+  left: calc(var(--s) / -2);
+  top: calc(var(--s) / -2);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    #ff6b6b 0 10deg,
+    #ff6b6b00 10deg 20deg,
+    #ffd23f 20deg 30deg,
+    #ffd23f00 30deg 40deg,
+    #4cd88a 40deg 50deg,
+    #4cd88a00 50deg 60deg,
+    #4aa3e8 60deg 70deg,
+    #4aa3e800 70deg 80deg,
+    #b77cf0 80deg 90deg,
+    #b77cf000 90deg 100deg,
+    #ff8fc8 100deg 110deg,
+    #ff8fc800 110deg 120deg
+  );
+  -webkit-mask: radial-gradient(circle, #000 18%, #0008 45%, #0000 70%);
+  mask: radial-gradient(circle, #000 18%, #0008 45%, #0000 70%);
+  opacity: calc(0.35 + var(--c, 0) * 0.04);
+  animation:
+    halo-spin 6s linear infinite,
+    halo-pulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes halo-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes halo-pulse {
+  from {
+    scale: 0.82;
+  }
+  to {
+    scale: 1.12;
+  }
+}
 /* つながっている間、COMBO の文字が1文字ずつ小さくうねる */
-.combo-badge small span { display: inline-block; }
+.combo-badge small span {
+  display: inline-block;
+}
 /* 10〜：休まず絶え間なくうねる（コンボが増えた瞬間の動きは bang.ts の comboWord） */
-.combo-badge.c10 small span { animation: combo-wave 1s ease-in-out infinite; animation-delay: calc(var(--i) * -.18s); }
-@keyframes combo-wave { 0%, 100% { translate: 0 .8px; rotate: -2.5deg; } 50% { translate: 0 -1.5px; rotate: 2.5deg; } }
-@media (prefers-reduced-motion: reduce) { .combo-badge .aura::before, .combo-badge small span { animation: none !important; } }
-.combo-badge small { font-size: 11px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
+.combo-badge.c10 small span {
+  animation: combo-wave 1s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.18s);
+}
+@keyframes combo-wave {
+  0%,
+  100% {
+    translate: 0 0.8px;
+    rotate: -2.5deg;
+  }
+  50% {
+    translate: 0 -1.5px;
+    rotate: 2.5deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .combo-badge .aura::before,
+  .combo-badge small span {
+    animation: none !important;
+  }
+}
+.combo-badge small {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
 /* トレイの上の得点。「+N」が届いて弾む（scale）ので、真ん中を軸に */
-.scoreline { align-self: center; margin: 12px 0 4px; font-size: 24px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
+.scoreline {
+  align-self: center;
+  margin: 12px 0 4px;
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
 /* 白い縁取りは text-stroke（線の内側半分は paint-order で文字の下に回すので、見える縁は線の太さの半分） */
 /* BANG の下に出て、得点へ飛んでいく「+300」 */
-.pts { position: fixed; z-index: 55; transform: translate(-50%, -50%); transform-origin: 0 0; text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で。拡大縮小の軸（origin）を見た目の真ん中に合わせる */ pointer-events: none; font-size: 22px; font-weight: 900; color: var(--accent); white-space: nowrap;
-  -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }
-.pts small { display: block; text-align: center; font-size: 13px; color: var(--ink); } /* ボーナスの名前（トレイすっきり・ピンチ脱出！） */
+.pts {
+  position: fixed;
+  z-index: 55;
+  transform: translate(-50%, -50%);
+  transform-origin: 0 0;
+  text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で。拡大縮小の軸（origin）を見た目の真ん中に合わせる */
+  pointer-events: none;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--accent);
+  white-space: nowrap;
+  -webkit-text-stroke: 4px #fff;
+  paint-order: stroke fill;
+}
+.pts small {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink);
+} /* ボーナスの名前（トレイすっきり・ピンチ脱出！） */
 /* クリアの得点の札。ベストを更新したら右上にシールが貼られる */
-.score-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 26px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #0002; color: var(--ink);
-  animation: result-rise .4s calc(.5s + var(--n) * .13s + var(--i) * .15s) both; }
-.score-card small { font-size: 12px; font-weight: 800; opacity: .6; }
-.score-card b { font-size: 34px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.score-card span { font-size: 11px; font-weight: 700; opacity: .6; }
-.score-card .new { position: absolute; top: -14px; right: -34px; rotate: 10deg; padding: 3px 10px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 14px; font-style: normal; font-weight: 900; white-space: nowrap; box-shadow: 0 2px 0 #0003;
-  animation: get-stick .45s cubic-bezier(.3, 1.8, .5, 1) calc(.9s + var(--n) * .13s + var(--i) * .15s) both; }
+.score-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 26px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 3px 0 #0002;
+  color: var(--ink);
+  animation: result-rise 0.4s calc(0.5s + var(--n) * 0.13s + var(--i) * 0.15s) both;
+}
+.score-card small {
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0.6;
+}
+.score-card b {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.score-card span {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+.score-card .new {
+  position: absolute;
+  top: -14px;
+  right: -34px;
+  rotate: 10deg;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #0003;
+  animation: get-stick 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) calc(0.9s + var(--n) * 0.13s + var(--i) * 0.15s) both;
+}
 /* 盤面の左上：持っている宝箱と鍵。0個のものは薄く */
-.treasure { position: absolute; left: 0; top: 50%; translate: 0 -50%; /* トレイの左横（右横のコンボと対）。左端は戻るボタン・下のボタンとそろえる */ display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
-.treasure { align-items: flex-start; gap: 6px; }
-.treasure span { display: flex; align-items: center; gap: 5px; padding: 5px 12px 5px 9px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
-.treasure span.none { opacity: .45; }
-.treasure img { width: 18px; height: 18px; object-fit: contain; }
-.treasure img[alt="宝箱"] { width: 23px; height: 23px; margin: -3px -2px -2px; } /* 宝箱の絵は周りの余白が広いので、鍵と同じ大きさに見えるよう大きめに（ラベルの高さは変えない） */
+.treasure {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  translate: 0 -50%; /* トレイの左横（右横のコンボと対）。左端は戻るボタン・下のボタンとそろえる */
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+}
+.treasure {
+  align-items: flex-start;
+  gap: 6px;
+}
+.treasure span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px 5px 9px;
+  border-radius: 999px;
+  background: #000000a0;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.treasure span.none {
+  opacity: 0.45;
+}
+.treasure img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.treasure img[alt='宝箱'] {
+  width: 23px;
+  height: 23px;
+  margin: -3px -2px -2px;
+} /* 宝箱の絵は周りの余白が広いので、鍵と同じ大きさに見えるよう大きめに（ラベルの高さは変えない） */
 /* 開封の演出（画面の真ん中。操作はさえぎらない） */
-.open-fx { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;
-  background: #3b334655; animation: open-bg 2.3s both; }
-.open-fx .chest-big { width: 150px; overflow: visible; animation: chest-in .4s cubic-bezier(.3, 1.6, .5, 1) both, chest-shake .5s .4s; }
-.open-fx .lid { transform-box: view-box; transform-origin: 16px 58px; animation: lid-open .45s cubic-bezier(.3, 1.6, .5, 1) .95s both; }
-.open-fx .rays { position: absolute; width: 420px; height: 420px; border-radius: 50%;
-  background: repeating-conic-gradient(#ffe17a99 0 10deg, transparent 10deg 30deg); mask: radial-gradient(#000 20%, transparent 70%);
-  animation: rays-in .5s .95s both, rays-spin 6s linear infinite; }
-@keyframes open-bg { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes chest-in { from { scale: 0; } }
-@keyframes chest-shake { 20% { rotate: -8deg; } 40% { rotate: 8deg; } 60% { rotate: -6deg; } 80% { rotate: 5deg; } }
-@keyframes lid-open { to { transform: translate(-6px, -26px) rotate(-28deg); } }
-@keyframes rays-in { from { scale: 0; opacity: 0; } }
-@keyframes rays-spin { to { rotate: 1turn; } }
-@keyframes open-name { 0% { scale: 0; opacity: 0; } 60% { scale: 1.15; opacity: 1; } 100% { scale: 1; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .open-fx *, .open-fx { animation: none !important; } }
-#bang .stage { padding: 0; } /* 雀牌BANG はパイを大きく見せたいので、設定に関係なく横の余白を取らない */
-.bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-top: 10px; }
-button { font: inherit; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ink);
-  box-shadow: 0 2px 0 #d8cfbf; }
-button:active { transform: translateY(2px); box-shadow: none; }
-.primary { background: var(--accent); color: #fff; box-shadow: 0 2px 0 #b5563d; }
-.on { background: var(--ink); color: #fff; }
+.open-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: #3b334655;
+  animation: open-bg 2.3s both;
+}
+.open-fx .chest-big {
+  width: 150px;
+  overflow: visible;
+  animation:
+    chest-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both,
+    chest-shake 0.5s 0.4s;
+}
+.open-fx .lid {
+  transform-box: view-box;
+  transform-origin: 16px 58px;
+  animation: lid-open 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.95s both;
+}
+.open-fx .rays {
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffe17a99 0 10deg, transparent 10deg 30deg);
+  mask: radial-gradient(#000 20%, transparent 70%);
+  animation:
+    rays-in 0.5s 0.95s both,
+    rays-spin 6s linear infinite;
+}
+@keyframes open-bg {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes chest-in {
+  from {
+    scale: 0;
+  }
+}
+@keyframes chest-shake {
+  20% {
+    rotate: -8deg;
+  }
+  40% {
+    rotate: 8deg;
+  }
+  60% {
+    rotate: -6deg;
+  }
+  80% {
+    rotate: 5deg;
+  }
+}
+@keyframes lid-open {
+  to {
+    transform: translate(-6px, -26px) rotate(-28deg);
+  }
+}
+@keyframes rays-in {
+  from {
+    scale: 0;
+    opacity: 0;
+  }
+}
+@keyframes rays-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes open-name {
+  0% {
+    scale: 0;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.15;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .open-fx *,
+  .open-fx {
+    animation: none !important;
+  }
+}
+#bang .stage {
+  padding: 0;
+} /* 雀牌BANG はパイを大きく見せたいので、設定に関係なく横の余白を取らない */
+.bar {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding-top: 10px;
+}
+button {
+  font: inherit;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 2px 0 #d8cfbf;
+}
+button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 0 #b5563d;
+}
+.on {
+  background: var(--ink);
+  color: #fff;
+}
 
-/* メニュー */
-/* ヘッダー（⚙）はゲーム画面と同じ部品で置き、幅の制限は本体にだけかける */
-.menu-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; width: 100%; max-width: 420px; margin: 0 auto; }
-.spacer { flex: 1; }
-#menu .ver { text-align: center; font-size: 11px; opacity: .4; margin: 8px 0 0; }
-#menu h1 { text-align: center; font-size: 30px; margin: 0 0 12px; }
-.menu-body button { display: flex; align-items: center; gap: 14px; padding: 18px; text-align: left; font-size: 18px; font-weight: 700; }
-.menu-body button > img { width: 44px; height: 44px; }
-#menu small { display: block; font-weight: 400; font-size: 13px; opacity: .65; margin-top: 2px; }
-#menu em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; white-space: nowrap;
-  background: var(--accent); color: #fff; padding: 3px 9px; border-radius: 99px; }
+/* タイトル画面 */
+/* ヘッダー（？・⚙）はゲーム画面と同じ部品で置き、幅の制限は本体にだけかける */
+.spacer {
+  flex: 1;
+}
+.title-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding-bottom: 12px;
+}
+.title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  width: 100%;
+}
+.title-card[hidden] {
+  display: none;
+}
+/* 絵の後ろにゲームごとの色の丸を敷き、絵はふわふわ浮かせる */
+[data-game='dist'],
+[data-pick='dist'] {
+  --tc: #f2b8a6;
+}
+[data-game='bang'],
+[data-pick='bang'] {
+  --tc: #a9d8bf;
+}
+[data-game='ball'],
+[data-pick='ball'] {
+  --tc: #b7c8f2;
+}
+[data-game='park'],
+[data-pick='park'] {
+  --tc: #f4d08a;
+}
+[data-game='mine'],
+[data-pick='mine'] {
+  --tc: #cfc6da;
+} /* タイトルの丸と、えらぶシートのタイルで同じ色 */
+.title-art {
+  display: grid;
+  place-items: center;
+  width: min(52vw, 32dvh, 210px);
+  aspect-ratio: 1;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff8 0 18%, transparent 19%), var(--tc);
+  box-shadow:
+    0 6px 0 #0000000f,
+    inset 0 -8px 0 #0000000d;
+}
+.title-art img {
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 6px #0002);
+  animation: bob 3s ease-in-out infinite;
+}
+@keyframes bob {
+  50% {
+    translate: 0 -6%;
+    rotate: -4deg;
+  }
+}
+.title-card h1 {
+  margin: 0;
+  font-family: var(--fx-font);
+  font-size: clamp(26px, 8.4vw, 36px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.title-desc {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.7;
+}
+.title-rec {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  min-height: 26px;
+}
+.title-rec .pill {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #d8cfbf;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.title-rec .pill:empty {
+  display: none;
+}
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 300px);
+} /* はじめる の下に 遊び方 */
+.title-start {
+  width: 100%;
+  padding: 16px;
+  font-size: 20px;
+  font-weight: 800;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #b5563d;
+}
+.title-start:active {
+  transform: translateY(4px);
+}
+.title-help {
+  padding: 10px 28px;
+  font-size: 15px;
+  font-weight: 800;
+  border-radius: 14px;
+}
+/* 切り替えたときの演出：絵がぽんと出て、文字が下から浮かぶ */
+.title-card.enter .title-art {
+  animation: open-name 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.title-card.enter > :not(.title-art) {
+  animation: result-rise 0.35s ease-out both;
+}
+.title-card.enter > :nth-child(3) {
+  animation-delay: 0.05s;
+}
+.title-card.enter > :nth-child(4) {
+  animation-delay: 0.1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-art img,
+  .title-card.enter * {
+    animation: none !important;
+  }
+}
+/* 左上の「ほかのゲーム」（ゲームをえらぶシートを開く）。タイトルの中身に関係なく同じ場所に置く */
+header .other-games {
+  width: auto;
+  padding: 0 14px 0 11px;
+  gap: 7px;
+  font-size: 14px;
+}
+.other-games svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--accent);
+}
+/* 前の版から更新した人への案内：左上のボタンを光らせ、その下から吹き出しで知らせる */
+#title {
+  position: relative;
+}
+#title.coaching .other-games {
+  animation: beckon 1.2s ease-in-out infinite;
+}
+.coach {
+  position: absolute;
+  z-index: 6;
+  top: calc(env(safe-area-inset-top) + 62px);
+  left: 12px;
+  width: min(calc(100% - 24px), 300px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 8px 24px #0004;
+  animation: coach-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.coach[hidden] {
+  display: none;
+}
+.coach::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 34px;
+  width: 16px;
+  height: 16px;
+  rotate: 45deg;
+  border-radius: 3px;
+  background: var(--ink);
+} /* 左上のボタンを指す三角 */
+.coach b {
+  font-size: 15px;
+}
+.coach b[hidden] {
+  display: none;
+}
+.coach b[hidden] + span {
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 1;
+} /* 見出しがないとき（まっさらな人）は本文を見出しの大きさにする */
+.coach span {
+  font-size: 13px;
+  opacity: 0.85;
+  text-wrap: pretty;
+}
+.coach button {
+  align-self: flex-end;
+  margin-top: 8px;
+  padding: 6px 18px;
+  font-size: 14px;
+  font-weight: 800;
+}
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+    scale: 0.96;
+  }
+}
+.grab {
+  display: block;
+  width: 40px;
+  height: 5px;
+  border-radius: 99px;
+  background: #0002;
+}
+
+/* ゲームをえらぶシート（ハーフモーダル）。取っ手を下へなぞるか、外を押すと閉じる */
+#games.sheet {
+  padding: 0;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#games:not([open]) {
+  display: none;
+}
+#games::backdrop {
+  animation: result-fade 0.25s;
+}
+#games.leaving {
+  animation: down 0.2s ease-in forwards;
+}
+#games.leaving::backdrop {
+  animation: fade-out 0.2s forwards;
+}
+@keyframes down {
+  to {
+    transform: translateY(100%);
+  }
+}
+.games-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 0 calc(env(safe-area-inset-bottom) + 10px);
+}
+.games-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px 10px;
+  touch-action: none;
+  cursor: grab;
+}
+.games-head h3 {
+  margin: 0;
+  font-size: 17px;
+  align-self: flex-start;
+}
+.games-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 2px 16px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+} /* 2列のタイル */
+.games-list button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px 12px;
+  text-align: center;
+  background: var(--bg);
+  box-shadow: none;
+  border: 2px solid transparent;
+  border-radius: 16px;
+} /* 白いシートの上なので地の色にする */
+.games-list button.current {
+  border-color: var(--accent);
+  background: #fff;
+}
+#games.first .games-list button.current {
+  border-color: transparent;
+  background: var(--bg);
+} /* 初回はまだ何も選んでいないので、今のゲームの枠を出さない */
+#games:focus {
+  outline: none;
+} /* 開いたときはシート自体にフォーカスを置く（最初のタイルに枠が出ないように） */
+.tile-art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--tc);
+}
+.tile-art img {
+  width: 40px;
+  height: 40px;
+}
+@media (max-height: 700px) {
+  .tile-art {
+    width: 48px;
+    height: 48px;
+  }
+  .tile-art img {
+    width: 30px;
+    height: 30px;
+  }
+  .games-list button {
+    padding: 10px 6px 8px;
+  }
+} /* 背の低い画面：5つが収まるよう詰める */
+.games-list b {
+  font-size: clamp(12px, 3.7vw, 15px);
+  font-weight: 800;
+  line-height: 1.3;
+  word-break: keep-all;
+} /* 狭い画面でも名前を1行に収める */
+.tile-sub {
+  min-height: 1.4em;
+  font-size: 12px;
+  font-weight: 700;
+} /* レベルだけ。連勝・最高記録はタイトル画面で見せる */
+.tile-sub .lv {
+  margin: 0;
+  font-size: inherit;
+}
+#games em {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--accent);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
 
 /* BOMB BOOM BANG */
-#distBoard { touch-action: none; /* なぞってもスクロールしない */ display: grid;
+#distBoard {
+  touch-action: none; /* なぞってもスクロールしない */
+  display: grid;
   grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); /* 中身で行・列の幅を変えない */
-  gap: 3px; padding: 6px; width: min(100%, calc(100cqh - 64px)); aspect-ratio: 1; box-sizing: border-box;
-  background: #fff; border-radius: 16px; box-shadow: 0 2px 0 #d8cfbf; container-type: inline-size; }
-#dist .stage { container-type: size; flex-direction: column; }
-/* 盤面のすぐ上：ごほうびの帯とハートを縦に積む（どちらも真ん中・同じ高さ）。帯が出ても出なくても盤面の大きさは変わらない
-   高さ 58 = 札 26 × 2 ＋ すき間 6、その下に盤面までの余白 6 → 盤面は 100cqh − 64px */
-#dist .above { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; width: min(100%, calc(100cqh - 64px)); height: 58px; margin-bottom: 6px; }
-#dist .reward, #dist .lives { box-sizing: border-box; height: 26px; display: flex; align-items: center; }
-#dist .reward { position: static; transform: none; padding: 0 12px; font-size: 12px; }
-#dist .reward[hidden] { display: none; } /* 上の display: flex に負けないように */
+  gap: 3px;
+  padding: 6px;
+  width: min(100%, calc(100cqh - 100px));
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 0 #d8cfbf;
+  container-type: inline-size;
+}
+#dist .stage {
+  container-type: size;
+  flex-direction: column;
+}
+/* 盤面のすぐ上：ごほうびの帯・ハート・色の進捗を縦に積む（帯が出ても出なくても盤面の大きさは変わらない）
+   高さ 94 = 札 26 × 2 ＋ 進捗 30 ＋ すき間 6 × 2、その下に盤面までの余白 6 → 盤面は 100cqh − 100px */
+#dist .above {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  width: min(100%, calc(100cqh - 100px));
+  height: 94px;
+  margin-bottom: 6px;
+}
+.dist-prog {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  flex: none;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #d8cfbf;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.dp-chip {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--c) 76%, #000);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.dp-chip.done {
+  opacity: 0.5;
+  transform: scale(0.9);
+  box-shadow: none;
+}
+.dp-chip svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 0 #0004);
+}
+.dp-cnt {
+  margin-left: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #6b6170;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .dist-prog {
+    gap: 3px;
+    padding: 0 8px;
+  }
+  .dp-chip {
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+  }
+}
+#dist .reward,
+#dist .lives {
+  box-sizing: border-box;
+  height: 26px;
+  display: flex;
+  align-items: center;
+}
+#dist .reward {
+  position: static;
+  transform: none;
+  padding: 0 12px;
+  font-size: 12px;
+}
+#dist .reward[hidden] {
+  display: none;
+} /* 上の display: flex に負けないように */
 /* 1マス1枚のパネル。色は --c（領域の色）、下に同じ色の濃い影 */
-.cell { display: flex; align-items: center; justify-content: center; line-height: 1; border-radius: 22%;
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  border-radius: 22%;
   padding-bottom: 3px; /* 下の影の分だけ中身を上げて、見える面の真ん中に置く */
-  background-color: var(--c); box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c) 78%, #000); }
-.cell img { width: 80%; pointer-events: none; }
-.cell svg { width: 50%; height: 50%; fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round;
-  filter: drop-shadow(0 1px 1px #0005); pointer-events: none; }
-.cell.bad { box-shadow: inset 0 0 0 3px #e03030; }
-.cell.bad img { animation: no .3s; }
+  background-color: var(--c);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c) 78%, #000);
+}
+.cell img {
+  width: 80%;
+  pointer-events: none;
+}
+.cell svg {
+  width: 50%;
+  height: 50%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 1px #0005);
+  pointer-events: none;
+}
+.cell.bad {
+  box-shadow: inset 0 0 0 3px #e03030;
+}
+.cell.bad img {
+  animation: no 0.3s;
+}
 /* クリア：左上から右下へ、マスが順に跳ねて色が明るくなる波（ずらし 45ms・1マス 550ms は dist.ts と合わせる） */
 /* 新しい盤面：マスが小さい状態から、波の順にポンと現れる */
-#distBoard.enter .cell { animation: enter 550ms calc(var(--d) * 45ms) cubic-bezier(.3, 1.5, .5, 1) both; }
-@keyframes enter { from { transform: scale(.2); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #distBoard.enter .cell { animation: none; } }
-.info img.inline { width: 1.4em; vertical-align: -.35em; }
+#distBoard.enter .cell {
+  animation: enter 550ms calc(var(--d) * 45ms) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes enter {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #distBoard.enter .cell {
+    animation: none;
+  }
+}
+.info img.inline {
+  width: 1.4em;
+  vertical-align: -0.35em;
+}
 
 /* 麻雀パイ */
-.board { position: relative; z-index: 0; } /* 牌の z-index を盤面の中に閉じこめ、トレイへ飛ぶ牌が盤面の上を通れるようにする */
-.tile { position: absolute; width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * .12);
+.board {
+  position: relative;
+  z-index: 0;
+} /* 牌の z-index を盤面の中に閉じこめ、トレイへ飛ぶ牌が盤面の上を通れるようにする */
+.tile {
+  position: absolute;
+  width: var(--tw);
+  height: var(--th);
+  border-radius: calc(var(--tw) * 0.12);
   /* 本物の牌のように、アイボリーの表面の下に白い層と緑の背が重なって見える */
-  background: var(--face, none) no-repeat center / auto 84%, linear-gradient(160deg, #fffdf6, #f1ead8);
+  background:
+    var(--face, none) no-repeat center / auto 84%,
+    linear-gradient(160deg, #fffdf6, #f1ead8);
   border: 1px solid #cbbf9f;
   /* 光は左上から。右下へ落ちる影が、下の段のパイの上にかかる（同じ段の右・下のパイは手前に描かれるので影はかからない） */
-  box-shadow: inset 0 0 0 1px #fff8, calc(var(--tw) * .03) calc(var(--tw) * .04) 0 #e6dcc2, calc(var(--tw) * .06) calc(var(--tw) * .09) 0 #2e7a57,
-    calc(var(--tw) * .1) calc(var(--tw) * .14) calc(var(--tw) * .14) #3b334630;
-  transition: opacity .2s, transform .15s, filter .2s; }
-.tile[data-k="34"], .tile[data-k="35"] { background-size: 92% auto, auto; } /* 鍵・宝箱の絵は正方形なので幅に合わせる */
-.tile.blocked { filter: brightness(.68) saturate(.5); }
-:root:not([data-dim=on]) .board.nohint .tile.blocked { filter: none; } /* Lv5〜：取れるかどうかは見た目では教えない（設定でオンにすれば暗くする） */
-.tile.gone { opacity: 0; pointer-events: none; transform: scale(.6); transition: none; } /* 取った牌はトレイへ飛ぶ写しが動くので、盤面のほうはすぐ消す（1手戻すで戻るときはふわっと出る） */
-.tile.no { animation: no .25s; }
-.tile.flat { position: static; }
-.tile.back { background: linear-gradient(160deg, #3f9a6e, #2e7a57); border-color: #2a6b4c; } /* シャッフルで裏返ったときの背（緑） */
-.tile.ghost { position: fixed; z-index: 60; pointer-events: none; } /* BANG の演出用の写し（操作には関係しない） */
-@keyframes no { 25% { translate: -3px; } 75% { translate: 3px; } }
+  box-shadow:
+    inset 0 0 0 1px #fff8,
+    calc(var(--tw) * 0.03) calc(var(--tw) * 0.04) 0 #e6dcc2,
+    calc(var(--tw) * 0.06) calc(var(--tw) * 0.09) 0 #2e7a57,
+    calc(var(--tw) * 0.1) calc(var(--tw) * 0.14) calc(var(--tw) * 0.14) #3b334630;
+  transition:
+    opacity 0.2s,
+    transform 0.15s,
+    filter 0.2s;
+}
+.tile[data-k='34'],
+.tile[data-k='35'] {
+  background-size:
+    92% auto,
+    auto;
+} /* 鍵・宝箱の絵は正方形なので幅に合わせる */
+.tile.blocked {
+  filter: brightness(0.68) saturate(0.5);
+}
+:root:not([data-dim='on']) .board.nohint .tile.blocked {
+  filter: none;
+} /* Lv5〜：取れるかどうかは見た目では教えない（設定でオンにすれば暗くする） */
+.tile.gone {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.6);
+  transition: none;
+} /* 取った牌はトレイへ飛ぶ写しが動くので、盤面のほうはすぐ消す（1手戻すで戻るときはふわっと出る） */
+.tile.no {
+  animation: no 0.25s;
+}
+.tile.flat {
+  position: static;
+}
+.tile.back {
+  background: linear-gradient(160deg, #3f9a6e, #2e7a57);
+  border-color: #2a6b4c;
+} /* シャッフルで裏返ったときの背（緑） */
+.tile.ghost {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+} /* BANG の演出用の写し（操作には関係しない） */
+@keyframes no {
+  25% {
+    translate: -3px;
+  }
+  75% {
+    translate: 3px;
+  }
+}
 /* そろったときの BANG! と火花（位置は bang.ts が画面座標で置く） */
-.bang-fx { position: fixed; z-index: 50; width: 0; height: 0; pointer-events: none; }
-.bang-fx b { position: absolute; translate: -50% -110%; padding: 0 .25em; /* 斜体で右上へ傾いた分も、虹色の塗り（文字の枠の中だけ）に入れる */ font-size: calc(24px + var(--c, 1) * 2px); font-weight: 900; font-style: italic; color: var(--accent);
-  white-space: nowrap; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; filter: drop-shadow(0 3px 3px #0003); /* 影は縁取りまで描き終えた形に付ける（text-shadow だと白い縁の上に文字の影が乗る） */
-  animation: bang-word .8s cubic-bezier(.3, 1.6, .5, 1) both; } /* ぶつかった瞬間に出す（待たない） */
-.bang-fx i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #f2b632;
-  transform: rotate(var(--a)) translateX(0); animation: spark calc(.4s + var(--c, 1) * .03s) ease-out both; }
-.bang-fx i:nth-child(odd) { background: var(--accent); }
+.bang-fx {
+  position: fixed;
+  z-index: 50;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.bang-fx b {
+  position: absolute;
+  translate: -50% -110%;
+  padding: 0 0.25em; /* 斜体で右上へ傾いた分も、虹色の塗り（文字の枠の中だけ）に入れる */
+  font-size: calc(24px + var(--c, 1) * 2px);
+  font-weight: 900;
+  font-style: italic;
+  color: var(--accent);
+  white-space: nowrap;
+  -webkit-text-stroke: 4px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(
+    0 3px 3px #0003
+  ); /* 影は縁取りまで描き終えた形に付ける（text-shadow だと白い縁の上に文字の影が乗る） */
+  animation: bang-word 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+} /* ぶつかった瞬間に出す（待たない） */
+.bang-fx i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f2b632;
+  transform: rotate(var(--a)) translateX(0);
+  animation: spark calc(0.4s + var(--c, 1) * 0.03s) ease-out both;
+}
+.bang-fx i:nth-child(odd) {
+  background: var(--accent);
+}
 /* コンボの段階で色が変わる：1〜 朱、3〜 金、6〜 紫、10〜 虹 */
-.bang-fx.c3 b { color: #e0a020; } .bang-fx.c3 i:nth-child(odd) { background: #ffd34d; }
-.bang-fx.c6 b { color: #a34fd6; } .bang-fx.c6 i:nth-child(odd) { background: #c78bff; }
-.bang-fx.c10 b { color: #fff; } /* 本体は白い縁付きの白い文字（ほかの BANG! と同じ丸い縁） */
+.bang-fx.c3 b {
+  color: #e0a020;
+}
+.bang-fx.c3 i:nth-child(odd) {
+  background: #ffd34d;
+}
+.bang-fx.c6 b {
+  color: #a34fd6;
+}
+.bang-fx.c6 i:nth-child(odd) {
+  background: #c78bff;
+}
+.bang-fx.c10 b {
+  color: #fff;
+} /* 本体は白い縁付きの白い文字（ほかの BANG! と同じ丸い縁） */
 /* 虹色は背景を文字の形に切り抜いて塗るので、白い線と同じ文字に引くと虹の上に描かれてしまう。虹色の文字を別に作り、真上に重ねる */
-.bang-fx.c10 b::after { content: 'BANG!'; position: absolute; inset: 0; padding: inherit; -webkit-text-stroke: 0; text-shadow: none;
-  background: linear-gradient(90deg, #e9573f, #f2b632, #4caf6a, #3d8be0, #a34fd6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.bang-fx.c10 i { background: hsl(calc(var(--a) * 1) 85% 60%); }
-.bang-fx .gift { position: absolute; translate: -50% 0; top: 8px; white-space: nowrap; font-size: 14px; font-weight: 900; color: var(--ink);
-  padding: 2px 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0002; animation: bang-tag .8s cubic-bezier(.3, 1.6, .5, 1) .08s both; }
-@keyframes bang-tag { 0% { scale: 0; opacity: 0; } 30% { scale: 1.15; opacity: 1; } 45%, 80% { scale: 1; opacity: 1; } 100% { opacity: 0; } }
-.bang-fx .gift { top: calc(-92px - var(--c, 1) * 2px); color: var(--accent); animation-duration: 1.4s; }
-@keyframes bang-word { 0% { scale: 0; opacity: 0; } 30% { scale: 1.2; opacity: 1; } 45%, 75% { scale: 1; opacity: 1; } 100% { scale: 1; opacity: 0; translate: -50% -160%; } }
-@keyframes spark { from { opacity: 1; transform: rotate(var(--a)) translateX(4px) scale(1); } to { opacity: 0; transform: rotate(var(--a)) translateX(calc(40px + var(--c, 1) * 6px)) scale(.4); } }
+.bang-fx.c10 b::after {
+  content: 'BANG!';
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  background: linear-gradient(90deg, #e9573f, #f2b632, #4caf6a, #3d8be0, #a34fd6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.bang-fx.c10 i {
+  background: hsl(calc(var(--a) * 1) 85% 60%);
+}
+.bang-fx .gift {
+  position: absolute;
+  translate: -50% 0;
+  top: 8px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #0002;
+  animation: bang-tag 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) 0.08s both;
+}
+@keyframes bang-tag {
+  0% {
+    scale: 0;
+    opacity: 0;
+  }
+  30% {
+    scale: 1.15;
+    opacity: 1;
+  }
+  45%,
+  80% {
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.bang-fx .gift {
+  top: calc(-92px - var(--c, 1) * 2px);
+  color: var(--accent);
+  animation-duration: 1.4s;
+}
+@keyframes bang-word {
+  0% {
+    scale: 0;
+    opacity: 0;
+  }
+  30% {
+    scale: 1.2;
+    opacity: 1;
+  }
+  45%,
+  75% {
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+    opacity: 0;
+    translate: -50% -160%;
+  }
+}
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(4px) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(calc(40px + var(--c, 1) * 6px)) scale(0.4);
+  }
+}
 
-#tray { position: relative; z-index: 1; }
+#tray {
+  position: relative;
+  z-index: 1;
+}
 /* トレイの余白・すき間・角の丸みはパイの幅に比例させる（遊び方の小さいトレイでも本物と同じ比率になる） */
-#tray, .traybox { display: flex; gap: calc(var(--tw) * .06); justify-content: center; padding: calc(var(--tw) * .16); margin-top: 8px;
-  background: #e6dcc9; border-radius: calc(var(--tw) * .28); }
-.slot { width: calc(var(--tw) * 1.06); height: calc(var(--th) + var(--tw) * .09); border-radius: calc(var(--tw) * .16); background: #0000000d; } /* マスは「表面＋厚み（右下へ 6%・9%）」の大きさ。パイを左上に置くと、厚みの角がちょうどマスの右下に合う */
+#tray,
+.traybox {
+  display: flex;
+  gap: calc(var(--tw) * 0.06);
+  justify-content: center;
+  padding: calc(var(--tw) * 0.16);
+  margin-top: 8px;
+  background: #e6dcc9;
+  border-radius: calc(var(--tw) * 0.28);
+}
+.slot {
+  width: calc(var(--tw) * 1.06);
+  height: calc(var(--th) + var(--tw) * 0.09);
+  border-radius: calc(var(--tw) * 0.16);
+  background: #0000000d;
+} /* マスは「表面＋厚み（右下へ 6%・9%）」の大きさ。パイを左上に置くと、厚みの角がちょうどマスの右下に合う */
 
-dialog { border: 0; border-radius: 18px; padding: 22px; text-align: center; min-width: 240px; color: var(--ink); }
-dialog::backdrop { background: #0005; }
-dialog p { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
-#dlgMsg { white-space: pre-line; } /* 2行目にごほうびや注意を出す */
-#dlgBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+dialog {
+  border: 0;
+  border-radius: 18px;
+  padding: 22px;
+  text-align: center;
+  min-width: 240px;
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #0005;
+}
+dialog p {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+#dlgMsg {
+  white-space: pre-line;
+} /* 2行目にごほうびや注意を出す */
+#dlgBtns {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
 /* 雀牌BANG：トレイが満杯（1手戻すが残っているとき）。盤面は暗くして押せず、画面下の「1手戻す」だけが光る。「新しい盤面」は「あきらめる」になる */
-.if-full, .full .if-play { display: none; }
-.full .if-full { display: inline; } /* 詰んだ間（雀牌BANG の満杯・ボール仕分けの詰み）は「新しい盤面」が「あきらめる」になる */
-.full-msg { display: none; position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 5; padding: 6px 16px; border-radius: 999px;
-  background: #e0554a; color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 0 #a8372e; }
-#bang.full .full-msg { display: block; animation: result-fade .25s; }
-#bang .board, #bang .treasure, #bang .chips { transition: filter .25s, opacity .25s; }
-#bang.full .board, #bang.full .treasure, #bang.full .chips { filter: brightness(.55) saturate(.4); pointer-events: none; }
-#bang.full #tray { box-shadow: 0 0 0 3px #e0554a; }
-#bang.full #bangShuffle { opacity: .35; pointer-events: none; }
-#bang.full #bangUndo { animation: beckon 1.2s ease-in-out infinite; } /* 押せるのはここ、と光の輪で知らせる */
-@keyframes beckon { 50% { box-shadow: 0 2px 0 #d8cfbf, 0 0 0 7px #e07a5f66; } }
+.bar .sq.giveup {
+  display: none;
+}
+#bang.full #bangNew,
+#ball.full:not(.picking) #ballNew {
+  display: inline-flex;
+} /* 詰んだ間だけ「あきらめる」を画面下に出す */
+.full-msg {
+  display: none;
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #e0554a;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #a8372e;
+}
+#bang.full .full-msg {
+  display: block;
+  animation: result-fade 0.25s;
+}
+#bang .board,
+#bang .treasure,
+#bang .chips {
+  transition:
+    filter 0.25s,
+    opacity 0.25s;
+}
+#bang.full .board,
+#bang.full .treasure,
+#bang.full .chips {
+  filter: brightness(0.55) saturate(0.4);
+  pointer-events: none;
+}
+#bang.full #tray {
+  box-shadow: 0 0 0 3px #e0554a;
+}
+#bang.full #bangShuffle {
+  opacity: 0.35;
+  pointer-events: none;
+}
+#bang.full #bangUndo {
+  animation: beckon 1.2s ease-in-out infinite;
+} /* 押せるのはここ、と光の輪で知らせる */
+@keyframes beckon {
+  50% {
+    box-shadow:
+      0 2px 0 #d8cfbf,
+      0 0 0 7px #e07a5f66;
+  }
+}
 
 /* 遊び方（下からせり上がるシート。ページは横スワイプ） */
 /* 戻る・？・⚙ などのアイコンボタンはすべて 40×40 の正方形にそろえる */
-header button, button.icon { width: 40px; height: 40px; padding: 0; flex: none;
-  display: flex; align-items: center; justify-content: center; font-weight: 800; line-height: 1; }
-.gear { width: 20px; height: 20px; fill: currentColor; }
-dialog.sheet { margin: auto auto 0; width: 100%; max-width: 520px; min-width: 0; padding: 20px 0 calc(env(safe-area-inset-bottom) + 14px);
-  border-radius: 22px 22px 0 0; text-align: left; animation: up .25s ease-out; }
-@keyframes up { from { transform: translateY(100%); } }
-.pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.pages::-webkit-scrollbar { display: none; }
-.page { flex: 0 0 100%; scroll-snap-align: center; padding: 0 22px; box-sizing: border-box; display: flex; flex-direction: column; } /* ページの高さはいちばん長いページにそろう */
-.page h3 { margin: 0 0 6px; font-size: 19px; }
-dialog .page p { font-size: 14px; font-weight: 400; line-height: 1.7; margin: 0 0 14px; }
-/* デモ：どのページでも下にそろえて、同じ大きさで置く。中身は help.ts が動かす */
-.demo { position: relative; margin-top: auto; height: 270px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; justify-content: center; align-items: center;
-  padding: 14px; box-sizing: border-box; background: var(--bg); border-radius: 14px; --tw: 46px; --th: 58px; }
-.demo-row { display: flex; gap: 8px; align-items: center; justify-content: center; }
-.demo-row.tight { gap: 0; }
-.demo-row.tight > .tile { position: relative; } /* 暗いパイ（filter 付き）だけが前に出ないよう、並び順どおり右のパイを上に重ねる */
-.demo-row.wide { gap: 20px; }
-.spot { width: var(--tw); height: var(--th); }
+header button,
+button.icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1;
+}
+.gear {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+dialog.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+  padding: 20px 0 calc(env(safe-area-inset-bottom) + 14px);
+  border-radius: 22px 22px 0 0;
+  text-align: left;
+  animation: up 0.25s ease-out;
+}
+@keyframes up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.pages {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.pages::-webkit-scrollbar {
+  display: none;
+}
+.page {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  padding: 0 22px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+} /* ページの高さはいちばん長いページにそろう */
+.page h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+dialog .page p {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.7;
+  margin: 0 0 14px;
+}
+/* デモ：どのページでも下にそろえて、同じ大きさで置く。中身は help.ts / src/help/ が動かす */
+.demo {
+  position: relative;
+  margin-top: auto;
+  height: 270px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  padding: 14px;
+  box-sizing: border-box;
+  background: var(--bg);
+  border-radius: 14px;
+  --tw: 46px;
+  --th: 58px;
+}
+.demo-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.demo-row.tight {
+  gap: 0;
+}
+.demo-row.tight > .tile {
+  position: relative;
+} /* 暗いパイ（filter 付き）だけが前に出ないよう、並び順どおり右のパイを上に重ねる */
+.demo-row.wide {
+  gap: 20px;
+}
+.spot {
+  width: var(--tw);
+  height: var(--th);
+}
 /* 本物の盤面と同じ重なり方：下の段に2枚並べ、上の段の1枚が半分ずつかかる。上の段は 0.1 枚ぶん左上にずれる */
-.demo-stack { --d: calc(var(--tw) * .1); position: relative; width: calc(var(--tw) * 2 + var(--d)); height: calc(var(--th) + var(--d)); }
-.demo-stack .tile { top: var(--d); left: var(--d); }
-.demo-stack .tile:nth-child(2) { left: calc(var(--tw) + var(--d)); }
-.demo-stack .tile:nth-child(3) { left: calc(var(--tw) / 2); top: 0; } /* 3枚目が上の段（取ったあとに残りの1枚が上へ動かないよう、last-child にしない） */
-.finger { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; z-index: 10; pointer-events: none;
-  background: #ffffffb0; box-shadow: 0 0 0 2px #3b3346a0, 0 3px 8px #0003; opacity: 0; } /* 出し入れは help.ts の finger が動かす */
-.demo-bang, .demo-label, .demo-pts { position: absolute; z-index: 9; transform: translate(-50%, -50%); transform-origin: 0 0; /* 拡大の軸を見た目の真ん中に */ white-space: nowrap; pointer-events: none; font-weight: 900; text-align: center;
-  -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }
-.demo-bang { font-size: 26px; font-style: italic; color: var(--accent); }
-.demo-label { font-size: 15px; color: #e0554a; }
-.demo-pts { font-size: 18px; color: var(--accent); }
-.demo-pts small { display: block; font-size: 11px; color: var(--ink); }
-.demo-score { width: 64px; display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--ink); }
-.demo-score b { font-size: 28px; font-weight: 900; }
-.demo-score small { font-size: 9px; font-weight: 900; opacity: .7; letter-spacing: .06em; }
-.demo-score small span { display: inline-block; }
-.demo-scoreline { margin-bottom: -6px; font-size: 18px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
-.demo-pills { display: flex; flex-direction: column; gap: 5px; }
-.demo-pill { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 999px; background: #000000a0; color: #fff; font-size: 12px; font-weight: 800; }
-.demo-pill img { width: 18px; height: 18px; }
-.demo-gift { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: #f3ede2e0; }
-.demo-gift .gift { --get-at: .3s; }
-.demo .score-card { animation-delay: .2s; }
-.demo .score-card .new { animation-delay: .8s; right: -12px; } /* 小さい画面でも図の枠からはみ出さない */
-.demo-lv { padding: 6px 18px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0001; font-size: 15px; font-weight: 800; animation: result-rise .4s 1.1s both; }
-.demo .lives { height: 26px; }
-.demo .result { position: absolute; padding: 0; z-index: 8; justify-content: center; } /* 失敗の結果を図の中に出す */
-.demo .result h2 { width: 90%; }
-.demo-cap { min-height: 22px; padding: 2px 12px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; color: var(--ink); } /* Tips：いま塗っている×の理由 */
-.demo-cap:empty { visibility: hidden; }
-.demo-steps { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; } /* 項目の幅は文字の長さに合わせる */
-.demo-steps div { white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 500; color: var(--ink); opacity: .35; transition: opacity .2s; }
-.demo-steps div.on { opacity: 1; }
-.mini .cell { transition: opacity .25s; }
-.mini.focusing .cell:not(.focus) { opacity: .3; } /* Tips：根拠になるマスだけ残して、ほかを薄く */
-.mini { display: grid; gap: 3px; padding: 5px; background: #fff; border-radius: 12px; }
-.mini .cell { width: 30px; height: 30px; border-radius: 8px; }
-.tabs { margin: 0 22px 14px; }
- /* 遊び方：シートを画面の下から浮かせ、その下の真ん中に閉じるボタン（親指で押しやすい） */
+.demo-stack {
+  --d: calc(var(--tw) * 0.1);
+  position: relative;
+  width: calc(var(--tw) * 2 + var(--d));
+  height: calc(var(--th) + var(--d));
+}
+.demo-stack .tile {
+  top: var(--d);
+  left: var(--d);
+}
+.demo-stack .tile:nth-child(2) {
+  left: calc(var(--tw) + var(--d));
+}
+.demo-stack .tile:nth-child(3) {
+  left: calc(var(--tw) / 2);
+  top: 0;
+} /* 3枚目が上の段（取ったあとに残りの1枚が上へ動かないよう、last-child にしない） */
+.finger {
+  position: absolute;
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  z-index: 10;
+  pointer-events: none;
+  background: #ffffffb0;
+  box-shadow:
+    0 0 0 2px #3b3346a0,
+    0 3px 8px #0003;
+  opacity: 0;
+} /* 出し入れは help/common.ts の finger が動かす */
+.demo-bang,
+.demo-label,
+.demo-pts {
+  position: absolute;
+  z-index: 9;
+  transform: translate(-50%, -50%);
+  transform-origin: 0 0; /* 拡大の軸を見た目の真ん中に */
+  white-space: nowrap;
+  pointer-events: none;
+  font-weight: 900;
+  text-align: center;
+  -webkit-text-stroke: 4px #fff;
+  paint-order: stroke fill;
+}
+.demo-bang {
+  font-size: 26px;
+  font-style: italic;
+  color: var(--accent);
+}
+.demo-label {
+  font-size: 15px;
+  color: #e0554a;
+}
+.demo-pts {
+  font-size: 18px;
+  color: var(--accent);
+}
+.demo-pts small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink);
+}
+.demo-score {
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  color: var(--ink);
+}
+.demo-score b {
+  font-size: 28px;
+  font-weight: 900;
+}
+.demo-score small {
+  font-size: 9px;
+  font-weight: 900;
+  opacity: 0.7;
+  letter-spacing: 0.06em;
+}
+.demo-score small span {
+  display: inline-block;
+}
+.demo-scoreline {
+  margin-bottom: -6px;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.demo-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.demo-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 999px;
+  background: #000000a0;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.demo-pill img {
+  width: 18px;
+  height: 18px;
+}
+.demo-gift {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  background: #f3ede2e0;
+}
+.demo-gift .gift {
+  --get-at: 0.3s;
+}
+.demo .score-card {
+  animation-delay: 0.2s;
+}
+.demo .score-card .new {
+  animation-delay: 0.8s;
+  right: -12px;
+} /* 小さい画面でも図の枠からはみ出さない */
+.demo-lv {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #0001;
+  font-size: 15px;
+  font-weight: 800;
+  animation: result-rise 0.4s 1.1s both;
+}
+.demo .lives {
+  height: 26px;
+}
+.demo .result {
+  position: absolute;
+  padding: 0;
+  z-index: 8;
+  justify-content: center;
+} /* 失敗の結果を図の中に出す */
+.demo .result h2 {
+  width: 90%;
+}
+.demo-cap {
+  min-height: 22px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+} /* Tips：いま塗っている×の理由 */
+.demo-cap:empty {
+  visibility: hidden;
+}
+.demo-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+} /* 項目の幅は文字の長さに合わせる */
+.demo-steps div {
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+.demo-steps div.on {
+  opacity: 1;
+}
+.mini .cell {
+  transition: opacity 0.25s;
+}
+.mini.focusing .cell:not(.focus) {
+  opacity: 0.3;
+} /* Tips：根拠になるマスだけ残して、ほかを薄く */
+.mini {
+  display: grid;
+  gap: 3px;
+  padding: 5px;
+  background: #fff;
+  border-radius: 12px;
+}
+.mini .cell {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+.tabs {
+  margin: 0 22px 14px;
+}
+/* 遊び方：シートを画面の下から浮かせ、その下の真ん中に閉じるボタン（親指で押しやすい） */
 /* dialog 自体は透明な入れ物。白い板（.help-card）だけが弧を描いて動き、×ボタンはその場でフェードする */
-#help.sheet { --gap: max(14px, env(safe-area-inset-bottom)); /* ×ボタンの上下の空き。ホームバーのある端末はその分に合わせて上も広げる */
-  overflow: visible; width: calc(100% - 24px); margin-bottom: calc(var(--gap) * 2 + 40px); padding: 0; background: none; animation: none; }
-.help-card { background: #fff; border-radius: 22px; padding: 20px 0;
-  transform-origin: 50% 260%; animation: sheet-in .3s cubic-bezier(.2, .8, .3, 1); } /* 板のずっと下を軸に回すと弧を描く：右から出てきて、閉じると左へ出ていく */
-#help .page, #help .help-nav { padding: 0 20px; } #help .tabs { margin-left: 20px; margin-right: 20px; } /* 浮かせたシートは上下左右の余白を 20px でそろえる */
-.help-close { position: absolute; left: 50%; bottom: calc(-40px - var(--gap)); translate: -50% 0; border-radius: 50%; box-shadow: 0 2px 8px #0003; animation: result-fade .25s; }
-.help-close svg { width: 20px; height: 20px; fill: none; stroke: #6b6170; stroke-width: 2.6; stroke-linecap: round; } /* 文字の✕は端末で形や位置が変わるので線で描く */
-@media (max-height: 700px) { /* 背の低い画面：シートが上で切れないよう、図・文字・すき間を詰める */
-  #help .demo { height: 186px; --tw: 38px; --th: 48px; gap: 8px; } #help .demo .mini .cell { width: 24px; height: 24px; }
-  #help .page p { font-size: 13px; line-height: 1.55; margin-bottom: 10px; } #help .tabs { margin-bottom: 8px; } #help .dots { margin: 8px 0; } }
-.tabs[hidden] { display: none; }
-.tabs button { flex: 1; }
-.demo .traybox { margin: 0; --tw: 34px; --th: 43px; }
-.demo .mini .cell { width: 34px; height: 34px; }
-@media (max-width: 360px) { .demo .mini .cell { width: 29px; height: 29px; } } /* 小さい画面：人の周りの項目を横に並べる幅を残す */
-.dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0; }
-.dots i { width: 7px; height: 7px; border-radius: 50%; background: #0002; }
-.dots i.on { background: var(--accent); }
-.help-nav { display: flex; gap: 8px; padding: 0 22px; }
-.help-nav button { flex: 1; }
-.help-nav button:not(.primary) { background: var(--bg); } /* 白いシートの上なので、白いボタンにせず地の色にする（閉じる・戻る） */
+#help.sheet {
+  --gap: max(
+    14px,
+    env(safe-area-inset-bottom)
+  ); /* ×ボタンの上下の空き。ホームバーのある端末はその分に合わせて上も広げる */
+  overflow: visible;
+  width: calc(100% - 24px);
+  margin-bottom: calc(var(--gap) * 2 + 40px);
+  padding: 0;
+  background: none;
+  animation: none;
+}
+.help-card {
+  background: #fff;
+  border-radius: 22px;
+  padding: 20px 0;
+  transform-origin: 50% 260%;
+  animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+} /* 板のずっと下を軸に回すと弧を描く：右から出てきて、閉じると左へ出ていく */
+#help .page,
+#help .help-nav {
+  padding: 0 20px;
+}
+#help .tabs {
+  margin-left: 20px;
+  margin-right: 20px;
+} /* 浮かせたシートは上下左右の余白を 20px でそろえる */
+.help-close {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-40px - var(--gap));
+  translate: -50% 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #0003;
+  animation: result-fade 0.25s;
+}
+.help-close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #6b6170;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+} /* 文字の✕は端末で形や位置が変わるので線で描く */
+@media (max-height: 700px) {
+  /* 背の低い画面：シートが上で切れないよう、図・文字・すき間を詰める */
+  #help .demo {
+    height: 186px;
+    --tw: 38px;
+    --th: 48px;
+    gap: 8px;
+  }
+  #help .demo .mini .cell {
+    width: 24px;
+    height: 24px;
+  }
+  #help .page p {
+    font-size: 13px;
+    line-height: 1.55;
+    margin-bottom: 10px;
+  }
+  #help .tabs {
+    margin-bottom: 8px;
+  }
+  #help .dots {
+    margin: 8px 0;
+  }
+}
+.tabs[hidden] {
+  display: none;
+}
+.tabs button {
+  flex: 1;
+}
+.demo .traybox {
+  margin: 0;
+  --tw: 34px;
+  --th: 43px;
+}
+.demo .mini .cell {
+  width: 34px;
+  height: 34px;
+}
+@media (max-width: 360px) {
+  .demo .mini .cell {
+    width: 29px;
+    height: 29px;
+  }
+} /* 小さい画面：人の周りの項目を横に並べる幅を残す */
+.dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 14px 0;
+}
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0002;
+}
+.dots i.on {
+  background: var(--accent);
+}
+.help-nav {
+  display: flex;
+  gap: 8px;
+  padding: 0 22px;
+}
+.help-nav button {
+  flex: 1;
+}
+.help-nav button:not(.primary) {
+  background: var(--bg);
+} /* 白いシートの上なので、白いボタンにせず地の色にする（閉じる・戻る） */
 
 /* 更新のお知らせ（画面の下に出す。モーダルにしないので遊びは止めない） */
-.toast { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 496px; margin: 0 auto;
-  display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 16px;
-  background: var(--ink); color: #fff; box-shadow: 0 6px 20px #0004; z-index: 10; }
-.toast[hidden] { display: none; }
-.toast span { flex: 1; font-size: 14px; font-weight: 700; }
+.toast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  max-width: 496px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 6px 20px #0004;
+  z-index: 10;
+}
+.toast[hidden] {
+  display: none;
+}
+.toast span {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+}
 
 /* 設定シート */
-.setting { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #0001; font-weight: 700; }
-.setting > div:first-child { flex: 1; }
-.group { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 12px; font-weight: 800; color: #0008; }
-.group::after { content: ""; flex: 1; border-top: 1px solid #0002; } /* 見出しの右に区切り線を伸ばす */
-.group + .setting { border-top: none; }
-.setting + .group { margin-top: 8px; } /* 前のグループとのあいだは少しだけ空ける */
-#settings .page { margin-bottom: 16px; } /* 閉じるボタンとのあいだを空ける */
-.setting small { display: block; font-size: 12px; font-weight: 400; opacity: .65; margin-top: 2px; line-height: 1.5; }
-.seg { display: flex; flex: none; background: var(--bg); border-radius: 12px; padding: 3px 3px 5px; } /* 選んだ側の下の影(2px)の分、下を広げて見た目の上下をそろえる */
-.seg button { padding: 8px 14px; border-radius: 9px; background: none; box-shadow: none; font-size: 14px; font-weight: 700; opacity: .55; } /* 枠の角(12px)から内側の余白(3px)を引いた丸みで、枠と同じ中心の角にする */
-.seg button.on { background: var(--accent); color: #fff; opacity: 1; box-shadow: 0 2px 0 #b5563d; } /* 選ばれている側をはっきり塗り、厚みを付ける */
-.seg button:active { transform: none; } .seg button.on:active { box-shadow: 0 2px 0 #b5563d; } /* 押しても沈ませない */
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #0001;
+  font-weight: 700;
+}
+.setting > div:first-child {
+  flex: 1;
+}
+.group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0008;
+}
+.group::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid #0002;
+} /* 見出しの右に区切り線を伸ばす */
+.group + .setting {
+  border-top: none;
+}
+.setting + .group {
+  margin-top: 8px;
+} /* 前のグループとのあいだは少しだけ空ける */
+#settings .page {
+  margin-bottom: 16px;
+} /* 閉じるボタンとのあいだを空ける */
+#settings .ver {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.65;
+  user-select: text;
+  -webkit-user-select: text;
+} /* バージョン情報（設定のいちばん下）。問い合わせ用にコピーできる */
+#settings .check {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 16px;
+}
+#settings .check:not(.primary) {
+  background: var(--bg);
+  box-shadow: 0 2px 0 #d8cfbf;
+} /* 白いシートの上なので地の色にする */
+#settings .check:disabled {
+  opacity: 0.5;
+}
+#updateState:empty {
+  display: none;
+}
+.setting small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.65;
+  margin-top: 2px;
+  line-height: 1.5;
+}
+.seg {
+  display: flex;
+  flex: none;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 3px 3px 5px;
+} /* 選んだ側の下の影(2px)の分、下を広げて見た目の上下をそろえる */
+.seg button {
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: none;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0.55;
+} /* 枠の角(12px)から内側の余白(3px)を引いた丸みで、枠と同じ中心の角にする */
+.seg button.on {
+  background: var(--accent);
+  color: #fff;
+  opacity: 1;
+  box-shadow: 0 2px 0 #b5563d;
+} /* 選ばれている側をはっきり塗り、厚みを付ける */
+.seg button:active {
+  transform: none;
+}
+.seg button.on:active {
+  box-shadow: 0 2px 0 #b5563d;
+} /* 押しても沈ませない */
 
 /* お助けアイテム：残りの数と、クリアでもらえる物の帯 */
-.count { display: inline-block; min-width: 1.4em; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #0001; font-size: 12px; line-height: 1.5; }
-.bar button:disabled { opacity: .4; }
+.count {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #0001;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.bar button:disabled {
+  opacity: 0.4;
+}
 /* 下のボタン（お助けアイテム・新しい盤面）はゲームらしく正方形。アイコン（Fluent Emoji 3D）の下に名前、持っている数は右上のバッジ */
-.sq { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  width: 70px; height: 70px; padding: 0; border-radius: 18px; font-size: 11px; font-weight: 800; white-space: nowrap; }
-.sq .ico { width: 32px; height: 32px; }
-.sq .count { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; margin: 0; padding: 0 6px; border-radius: 11px;
-  background: var(--accent); color: #fff; font-size: 12px; font-weight: 900; line-height: 22px; box-shadow: 0 2px 0 #0002; }
-.sq:disabled .count { background: #8e8696; }
-.bar:has(.sq) { gap: 12px; }
-.reward { position: absolute; top: 4px; left: 50%; z-index: 5000; transform: translateX(-50%); white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: #fff; color: var(--accent); font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 #0002; pointer-events: none; }
-.reward[hidden] { display: none; }
-.reward.get { animation: reward-in .7s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes reward-in { 0% { scale: .3; opacity: 0; } 60% { scale: 1.15; opacity: 1; } 100% { scale: 1; } } /* scale だけ動かすので、置き方（transform）に関係なく使える */
+.sq {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 70px;
+  height: 70px;
+  padding: 0;
+  border-radius: 18px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sq .ico {
+  width: 32px;
+  height: 32px;
+}
+.sq .count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 22px;
+  box-shadow: 0 2px 0 #0002;
+}
+.sq:disabled .count {
+  background: #8e8696;
+}
+.bar:has(.sq) {
+  gap: 12px;
+}
+.reward {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  z-index: 5000;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #0002;
+  pointer-events: none;
+}
+.reward[hidden] {
+  display: none;
+}
+.reward.get {
+  animation: reward-in 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes reward-in {
+  0% {
+    scale: 0.3;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.15;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+} /* scale だけ動かすので、置き方（transform）に関係なく使える */
 
 /* ミスの残り（ハート） */
-.lives { flex: none; display: flex; align-items: center; gap: 1px; padding: 0 12px 0 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0002; line-height: 1; white-space: nowrap; }
-.lives i { font-style: normal; color: #e0554a; font-size: 16px; }
-.lives i.lost { color: #0002; }
-.lives span { margin-left: 5px; font-size: 12px; font-weight: 800; color: #6b6170; }
-.lives.last { background: #e0554a; animation: last-life 1.2s ease-in-out infinite; } /* あと1回：赤い札にして、ゆっくり脈打つ */
-.lives.last i:not(.lost), .lives.last span { color: #fff; }
-.lives.last i.lost { color: #fff6; }
-@keyframes last-life { 50% { scale: 1.06; } }
-.lives.hit { animation: hit .45s; } /* ミスした瞬間：揺れて赤く光る */
-@keyframes hit { 20% { translate: -4px; background: #ffd2cc; } 40% { translate: 4px; } 60% { translate: -3px; } 80% { translate: 2px; } }
+.lives {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #0002;
+  line-height: 1;
+  white-space: nowrap;
+}
+.lives i {
+  font-style: normal;
+  color: #e0554a;
+  font-size: 16px;
+}
+.lives i.lost {
+  color: #0002;
+}
+.lives span {
+  margin-left: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #6b6170;
+}
+.lives.last {
+  background: #e0554a;
+  animation: last-life 1.2s ease-in-out infinite;
+} /* あと1回：赤い札にして、ゆっくり脈打つ */
+.lives.last i:not(.lost),
+.lives.last span {
+  color: #fff;
+}
+.lives.last i.lost {
+  color: #fff6;
+}
+@keyframes last-life {
+  50% {
+    scale: 1.06;
+  }
+}
+.lives.hit {
+  animation: hit 0.45s;
+} /* ミスした瞬間：揺れて赤く光る */
+@keyframes hit {
+  20% {
+    translate: -4px;
+    background: #ffd2cc;
+  }
+  40% {
+    translate: 4px;
+  }
+  60% {
+    translate: -3px;
+  }
+  80% {
+    translate: 2px;
+  }
+}
 
 /* クリア・失敗の結果。盤面は奥にぼかして沈め、見出しはリボンに載せる。ボタンは画面の下 */
-.result { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center;
+.result {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
-  background: #f3ede2d9; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: result-fade .3s both; }
-.result[hidden] { display: none; }
-.result-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  background: #f3ede2d9;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: result-fade 0.3s both;
+}
+.result[hidden] {
+  display: none;
+}
+.result-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
 /* リボン（形は ui.ts の SVG）
    1. 帯が真ん中から両端へ伸び、伸び切ったところで行き過ぎて、ゴムのように戻って落ち着く
    2. 伸び切るころに、尾が後ろから出てくる
    3. その間に文字が1文字ずつポンと出てくる（文字は弾ませず、帯の伸び縮みにもつられない） */
-.result h2 { margin: 0 0 4px; width: min(360px, 94vw); line-height: 0; }
-.result h2 svg { width: 100%; height: auto; overflow: visible; }
-.rb-body { transform-box: view-box; transform-origin: 50% 60%; animation: rb-stretch 1s linear both; }
-.rb-band { fill: var(--accent); clip-path: inset(0 50% 0 50%); animation: rb-unroll .45s cubic-bezier(.2, .8, .3, 1) .05s forwards; }
-.rb-end { fill: #d0694a; }
-.rb-fold { fill: #8f3f2a; }
-.rb-tail { transform-box: fill-box; opacity: 0; animation: rb-tail .3s ease-out .4s forwards; }
-.rb-tail.l { transform-origin: right center; } .rb-tail.r { transform-origin: left center; }
-.rb-ch { fill: #fff; font-weight: 900; transform-box: fill-box; transform-origin: 50% 80%; scale: 0;
-  animation: rb-pop .25s cubic-bezier(.2, .9, .3, 1) calc(.2s + var(--i) * .13s) forwards; }
-@keyframes rb-unroll { to { clip-path: inset(0 0 0 0); } }
-@keyframes rb-tail { from { opacity: 0; scale: .2 1; } to { opacity: 1; scale: 1 1; } }
+.result h2 {
+  margin: 0 0 4px;
+  width: min(360px, 94vw);
+  line-height: 0;
+}
+.result h2 svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.rb-body {
+  transform-box: view-box;
+  transform-origin: 50% 60%;
+  animation: rb-stretch 1s linear both;
+}
+.rb-band {
+  fill: var(--accent);
+  clip-path: inset(0 50% 0 50%);
+  animation: rb-unroll 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 0.05s forwards;
+}
+.rb-end {
+  fill: #d0694a;
+}
+.rb-fold {
+  fill: #8f3f2a;
+}
+.rb-tail {
+  transform-box: fill-box;
+  opacity: 0;
+  animation: rb-tail 0.3s ease-out 0.4s forwards;
+}
+.rb-tail.l {
+  transform-origin: right center;
+}
+.rb-tail.r {
+  transform-origin: left center;
+}
+.rb-ch {
+  fill: #fff;
+  font-weight: 900;
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+  scale: 0;
+  animation: rb-pop 0.25s cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.2s + var(--i) * 0.13s) forwards;
+}
+@keyframes rb-unroll {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes rb-tail {
+  from {
+    opacity: 0;
+    scale: 0.2 1;
+  }
+  to {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
 @keyframes rb-stretch {
-  0% { scale: .8 1; animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
-  45% { scale: 1.14 1; animation-timing-function: ease-in-out; }
-  62% { scale: .95 1; animation-timing-function: ease-in-out; }
-  78% { scale: 1.03 1; animation-timing-function: ease-in-out; }
-  100% { scale: 1 1; } }
-@keyframes rb-pop { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
+  0% {
+    scale: 0.8 1;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+  }
+  45% {
+    scale: 1.14 1;
+    animation-timing-function: ease-in-out;
+  }
+  62% {
+    scale: 0.95 1;
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    scale: 1.03 1;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+@keyframes rb-pop {
+  from {
+    scale: 0;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
 /* もらったアイテム：アイコン＋名前の正方形の札。少し遅れて「ゲット！」のシールが右上に貼られる */
-.gift { position: relative; display: flex; gap: 8px; margin-top: 6px; }
-.gift-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 84px; height: 84px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #0002; font-size: 12px; font-weight: 900; color: var(--ink); white-space: nowrap; } /* 下のボタンと同じ正方形（少し大きめ） */
-.gift-item img { width: 40px; height: 40px; }
-.gift .get { position: absolute; top: -12px; right: -30px; rotate: 10deg; padding: 3px 10px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 900; box-shadow: 0 2px 0 #0003;
-  animation: get-stick .45s cubic-bezier(.3, 1.8, .5, 1) var(--get-at, .5s) both; }
-@keyframes get-stick { from { scale: 2.2; opacity: 0; } }
-.result .gift { animation: result-rise .4s calc(.5s + var(--n) * .13s + var(--i) * .15s) both; --get-at: calc(.9s + var(--n) * .13s + var(--i) * .15s); }
-.open-fx .gift { margin-top: 14px; animation: open-name .5s cubic-bezier(.3, 1.6, .5, 1) 1.1s both; --get-at: 1.5s; }
-.result .line { padding: 6px 18px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #0001; font-size: 17px; font-weight: 800;
-  animation: result-rise .4s calc(.5s + var(--n) * .13s + var(--i) * .15s) both; } /* 文字が出そろってから */
-.result-btns { display: flex; gap: 8px; width: 100%; max-width: 420px; animation: result-up .4s calc(.6s + var(--n) * .13s) both; }
-.result-btns button { flex: 1; padding: 14px; font-size: 16px; }
+.gift {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.gift-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 3px 0 #0002;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+} /* 下のボタンと同じ正方形（少し大きめ） */
+.gift-item img {
+  width: 40px;
+  height: 40px;
+}
+.gift .get {
+  position: absolute;
+  top: -12px;
+  right: -30px;
+  rotate: 10deg;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #0003;
+  animation: get-stick 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) var(--get-at, 0.5s) both;
+}
+@keyframes get-stick {
+  from {
+    scale: 2.2;
+    opacity: 0;
+  }
+}
+.result .gift {
+  animation: result-rise 0.4s calc(0.5s + var(--n) * 0.13s + var(--i) * 0.15s) both;
+  --get-at: calc(0.9s + var(--n) * 0.13s + var(--i) * 0.15s);
+}
+.open-fx .gift {
+  margin-top: 14px;
+  animation: open-name 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 1.1s both;
+  --get-at: 1.5s;
+}
+.result .line {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #0001;
+  font-size: 17px;
+  font-weight: 800;
+  animation: result-rise 0.4s calc(0.5s + var(--n) * 0.13s + var(--i) * 0.15s) both;
+} /* 文字が出そろってから */
+.result-btns {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  animation: result-up 0.4s calc(0.6s + var(--n) * 0.13s) both;
+}
+.result-btns button {
+  flex: 1;
+  padding: 14px;
+  font-size: 16px;
+}
 /* 失敗：灰色。行き過ぎも弾みもなく、静かに伸びて文字は順に浮かぶだけ */
-.result.lose .rb-body { animation: none; }
-.result.lose .rb-band { fill: #7d7484; }
-.result.lose .rb-end { fill: #8e8696; }
-.result.lose .rb-fold { fill: #4a4350; }
-.result.lose .rb-ch { scale: 1; opacity: 0; animation: rb-show .4s ease-out calc(.3s + var(--i) * .1s) forwards; }
-@keyframes rb-show { to { opacity: 1; } }
-@keyframes result-fade { from { opacity: 0; } }
-@keyframes sheet-in { from { opacity: 0; rotate: 16deg; } 50% { opacity: 1; } }
-#help.leaving .help-card { animation: sheet-out .18s ease-in forwards; } /* 閉じるほうを短く、さっと消す */
-#help.leaving .help-close { animation: fade-out .18s forwards; }
-#help::backdrop { animation: result-fade .25s; }
-#help.leaving::backdrop { animation: fade-out .18s forwards; }
-@keyframes sheet-out { to { opacity: 0; rotate: -16deg; } }
-@keyframes fade-out { to { opacity: 0; } }
-@keyframes result-rise { from { translate: 0 10px; opacity: 0; } }
-@keyframes result-up { from { translate: 0 40px; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .result, .result * { animation: none !important; } }
+.result.lose .rb-body {
+  animation: none;
+}
+.result.lose .rb-band {
+  fill: #7d7484;
+}
+.result.lose .rb-end {
+  fill: #8e8696;
+}
+.result.lose .rb-fold {
+  fill: #4a4350;
+}
+.result.lose .rb-ch {
+  scale: 1;
+  opacity: 0;
+  animation: rb-show 0.4s ease-out calc(0.3s + var(--i) * 0.1s) forwards;
+}
+@keyframes rb-show {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes result-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    rotate: 16deg;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+#help.leaving .help-card {
+  animation: sheet-out 0.18s ease-in forwards;
+} /* 閉じるほうを短く、さっと消す */
+#help.leaving .help-close {
+  animation: fade-out 0.18s forwards;
+}
+#help::backdrop {
+  animation: result-fade 0.25s;
+}
+#help.leaving::backdrop {
+  animation: fade-out 0.18s forwards;
+}
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    rotate: -16deg;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes result-rise {
+  from {
+    translate: 0 10px;
+    opacity: 0;
+  }
+}
+@keyframes result-up {
+  from {
+    translate: 0 40px;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result,
+  .result * {
+    animation: none !important;
+  }
+}
 
 /* 演出の文字（BANG!・得点・コンボ・結果のリボンなど）。Baloo 2 は 800、Mochiy Pop One は 1 種類の太さだけなので、足りない太さを機械的に太らせない */
-.bang-fx b, .bang-fx .gift, .pts, .combo-badge b, .combo-badge small, .scoreline,
-.score-card b, .score-card .new, .gift .get, .rb-ch, .full-msg,
-.demo-bang, .demo-label, .demo-pts, .demo-score b, .demo-score small, .demo-scoreline {
-  font-family: var(--fx-font); font-weight: 800; font-synthesis-weight: none; }
+.bang-fx b,
+.bang-fx .gift,
+.pts,
+.combo-badge b,
+.combo-badge small,
+.scoreline,
+.score-card b,
+.score-card .new,
+.gift .get,
+.rb-ch,
+.full-msg,
+.demo-bang,
+.demo-label,
+.demo-pts,
+.demo-score b,
+.demo-score small,
+.demo-scoreline {
+  font-family: var(--fx-font);
+  font-weight: 800;
+  font-synthesis-weight: none;
+}
 
 /* ── ボムスコ ── フラスコ（ガラス）とボール。大きさ --d は ball.ts の layout が決める */
-.flasks { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(var(--d) * .4) calc(var(--d) * .45); margin: 0 auto; }
-.flask { position: relative; flex: none; width: calc(var(--d) + 10px); height: calc(var(--d) * 4 + 12px); margin-top: calc(var(--d) * 1.2);
-  border: 2.5px solid #fff; border-top: 0; border-radius: 0 0 calc(var(--d) / 2 + 5px) calc(var(--d) / 2 + 5px);
-  background: linear-gradient(90deg, #ffffff70, #ffffff30 45%, #ffffff60); box-shadow: 0 0 0 1px #3b334618, inset 0 -3px 6px #3b334610; cursor: pointer; }
-.flask::before { content: ''; position: absolute; left: -7px; right: -7px; top: -3px; height: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #3b334618; } /* 口の縁 */
-.flask.done { z-index: 3; }
-.flask.gone, .flask.gone::before { border-color: transparent; background: transparent; box-shadow: none; transition: .15s; }
-.boom { position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, #fff 0 10%, #ffd23f 24%, #ff8a2b 42%, #ff5a2a99 56%, #ff5a2a00 70%); }
-.flask.no { animation: no .25s; }
-.ball { position: absolute; left: 50%; bottom: calc(4px + var(--i) * var(--d)); width: var(--d); height: var(--d); margin-left: calc(var(--d) / -2); border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #ffffffc0 0 9%, #fff0 30%), radial-gradient(circle at 50% 50%, var(--c) 58%, color-mix(in srgb, var(--c), #000 22%));
-  box-shadow: inset 0 -2px 3px #0002; translate: 0 calc(var(--up, 0) * var(--d) * -1); transition: translate .15s ease-out; }
-.ball svg { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #fff; opacity: .8; }
+.flasks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: calc(var(--d) * 0.4) calc(var(--d) * 0.45);
+  margin: 0 auto;
+}
+.flask {
+  position: relative;
+  flex: none;
+  width: calc(var(--d) + 10px);
+  height: calc(var(--d) * 4 + 12px);
+  margin-top: calc(var(--d) * 1.2);
+  border: 2.5px solid #fff;
+  border-top: 0;
+  border-radius: 0 0 calc(var(--d) / 2 + 5px) calc(var(--d) / 2 + 5px);
+  background: linear-gradient(90deg, #ffffff70, #ffffff30 45%, #ffffff60);
+  box-shadow:
+    0 0 0 1px #3b334618,
+    inset 0 -3px 6px #3b334610;
+  cursor: pointer;
+}
+.flask::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  right: -7px;
+  top: -3px;
+  height: 6px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #3b334618;
+} /* 口の縁 */
+.flask.done {
+  z-index: 3;
+}
+.flask.gone,
+.flask.gone::before {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transition: 0.15s;
+}
+.boom {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 220%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff 0 10%, #ffd23f 24%, #ff8a2b 42%, #ff5a2a99 56%, #ff5a2a00 70%);
+}
+.flask.no {
+  animation: no 0.25s;
+}
+.ball {
+  position: absolute;
+  left: 50%;
+  bottom: calc(4px + var(--i) * var(--d));
+  width: var(--d);
+  height: var(--d);
+  margin-left: calc(var(--d) / -2);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, #ffffffc0 0 9%, #fff0 30%),
+    radial-gradient(circle at 50% 50%, var(--c) 58%, color-mix(in srgb, var(--c), #000 22%));
+  box-shadow: inset 0 -2px 3px #0002;
+  translate: 0 calc(var(--up, 0) * var(--d) * -1);
+  transition: translate 0.15s ease-out;
+}
+.ball svg {
+  position: absolute;
+  inset: 24%;
+  width: 52%;
+  height: 52%;
+  fill: #fff;
+  opacity: 0.8;
+}
 /* 爆弾：右上に口金と導火線。下の爆弾の口金は上の爆弾に隠れ、一番上だけ見える */
-.ball::before { content: ''; position: absolute; left: 63%; top: 5%; width: 30%; height: 17%; rotate: 45deg; border-radius: 2px; background: linear-gradient(#6a6275, #3b3346); }
-.ball::after { content: ''; position: absolute; left: 84%; top: -20%; width: 24%; height: 24%; rotate: 20deg; border: 2px solid transparent; border-left-color: #a8814f; border-radius: 50%; }
-.flask.done .ball::after { border-left-color: #ff9d2e; filter: drop-shadow(0 0 2px #ffcc33) drop-shadow(0 0 4px #ff8a00); animation: fuse .12s steps(2) infinite; } /* そろうと火がつく */
-@keyframes fuse { 50% { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #ffcc33); } }
+.ball::before {
+  content: '';
+  position: absolute;
+  left: 63%;
+  top: 5%;
+  width: 30%;
+  height: 17%;
+  rotate: 45deg;
+  border-radius: 2px;
+  background: linear-gradient(#6a6275, #3b3346);
+}
+.ball::after {
+  content: '';
+  position: absolute;
+  left: 84%;
+  top: -20%;
+  width: 24%;
+  height: 24%;
+  rotate: 20deg;
+  border: 2px solid transparent;
+  border-left-color: #a8814f;
+  border-radius: 50%;
+}
+.flask.done .ball::after {
+  border-left-color: #ff9d2e;
+  filter: drop-shadow(0 0 2px #ffcc33) drop-shadow(0 0 4px #ff8a00);
+  animation: fuse 0.12s steps(2) infinite;
+} /* そろうと火がつく */
+@keyframes fuse {
+  50% {
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #ffcc33);
+  }
+}
 /* 詰み：盤面を暗くして押せず、アイテムだけ押せる。色を消すを選んでいる間は盤面を戻して押せるようにする */
-#ball .full-msg { display: none; }
-#ball.full:not(.picking) .if-stuck, #ball.picking .if-pick { display: block; animation: result-fade .25s; }
-#ball.picking .if-pick { background: var(--accent); box-shadow: 0 2px 0 #b5563d; }
+#ball .full-msg {
+  display: none;
+}
+#ball.full:not(.picking) .if-stuck,
+#ball.picking .if-pick {
+  display: block;
+  animation: result-fade 0.25s;
+}
+#ball.picking .if-pick {
+  background: var(--accent);
+  box-shadow: 0 2px 0 #b5563d;
+}
 /* 見込みなし：盤面は触れたまま、控えめに知らせてアイテムを光らせる */
-#ball.hopeless:not(.picking) .if-hopeless { display: block; animation: result-fade .25s; background: #8e8696; box-shadow: 0 2px 0 #6a6372; }
-#ball.hopeless:not(.picking) .sq:not(:disabled):not(.primary):not([data-idle]) { animation: beckon 1.2s ease-in-out infinite; }
-#ball .flasks { transition: filter .25s; }
-#ball.full:not(.picking) .flasks { filter: brightness(.55) saturate(.4); pointer-events: none; }
-#ball.full:not(.picking) .sq:not(:disabled):not(.primary):not([data-idle]) { animation: beckon 1.2s ease-in-out infinite; }
+#ball.hopeless:not(.picking) .if-hopeless {
+  display: block;
+  animation: result-fade 0.25s;
+  background: #8e8696;
+  box-shadow: 0 2px 0 #6a6372;
+}
+#ball.hopeless:not(.picking) .sq:not(:disabled):not(.primary):not([data-idle]) {
+  animation: beckon 1.2s ease-in-out infinite;
+}
+#ball .flasks {
+  transition: filter 0.25s;
+}
+#ball.full:not(.picking) .flasks {
+  filter: brightness(0.55) saturate(0.4);
+  pointer-events: none;
+}
+#ball.full:not(.picking) .sq:not(:disabled):not(.primary):not([data-idle]) {
+  animation: beckon 1.2s ease-in-out infinite;
+}
 /* 1手戻すと巻き戻しは同じ場所。もう動かせない・もうそろえられないみたいの間、巻き戻しが使えれば巻き戻しに変わる */
-#ballRewind, #ball:is(.full, .hopeless):has(#ballRewind:not(:disabled):not([data-idle])) #ballUndo { display: none; }
-#ball:is(.full, .hopeless) #ballRewind:not(:disabled):not([data-idle]) { display: inline-flex; }
-#ball .bar:has(.sq) { gap: 10px; flex-wrap: nowrap; } #ball .bar .sq { width: 66px; font-size: 10px; } /* 4つ並ぶので少し細く */
-@media (max-width: 360px) { #ball .bar:has(.sq) { gap: 6px; } #ball .bar .sq { width: 62px; height: 62px; font-size: 9.5px; } #ball .bar .sq .ico { width: 26px; height: 26px; } }
-#ballErase.on { background: var(--ink); color: #fff; }
-.demo-flasks { --d: 28px; }
-.demo-flasks .ball { transition: translate .2s ease-out; }
-.demo-stuck { padding: 4px 14px; border-radius: 999px; background: #e0554a; color: #fff; font-size: 13px; font-family: var(--fx-font); font-weight: 800; font-synthesis-weight: none; }
+#ballRewind,
+#ball:is(.full, .hopeless):has(#ballRewind:not(:disabled):not([data-idle])) #ballUndo {
+  display: none;
+}
+#ball:is(.full, .hopeless) #ballRewind:not(:disabled):not([data-idle]) {
+  display: inline-flex;
+}
+#ball .bar:has(.sq) {
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+#ball .bar .sq {
+  width: 66px;
+  font-size: 10px;
+} /* 4つ並ぶので少し細く */
+@media (max-width: 360px) {
+  #ball .bar:has(.sq) {
+    gap: 6px;
+  }
+  #ball .bar .sq {
+    width: 62px;
+    height: 62px;
+    font-size: 9.5px;
+  }
+  #ball .bar .sq .ico {
+    width: 26px;
+    height: 26px;
+  }
+}
+#ballErase.on {
+  background: var(--ink);
+  color: #fff;
+}
+.demo-flasks {
+  --d: 28px;
+}
+.demo-flasks .ball {
+  transition: translate 0.2s ease-out;
+}
+.demo-stuck {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #e0554a;
+  color: #fff;
+  font-size: 13px;
+  font-family: var(--fx-font);
+  font-weight: 800;
+  font-synthesis-weight: none;
+}
 
 /* ── ダイナマイト駐車場 ── アスファルトに白い区画線。マスの大きさ --cs は park.ts の layout が決める */
-#park .stage { flex-direction: column; }
-#park .above { display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; margin-bottom: 14px; }
-#park .lives, #park .reward { box-sizing: border-box; height: 26px; display: flex; align-items: center; }
-#park .reward { position: static; transform: none; padding: 0 12px; font-size: 12px; }
-#park .reward[hidden] { display: none; }
-.lot { position: relative; box-sizing: content-box; padding: 6px; border-radius: 14px; background-color: #555360; box-shadow: 0 0 0 4px #c9c2b6, 0 4px 0 4px #b3ab9e;
-  background-image: linear-gradient(90deg, #ffffff26 1.5px, transparent 1.5px), linear-gradient(#ffffff26 1.5px, transparent 1.5px);
-  background-size: var(--cs) var(--cs); background-position: -.75px -.75px; background-origin: content-box; } /* 線をマスの境目の真上に */
-.stick { position: absolute; left: calc(6px + var(--x) * var(--cs)); top: calc(6px + var(--y) * var(--cs)); width: calc(var(--w) * var(--cs)); height: calc(var(--h) * var(--cs)); cursor: pointer; }
+#park .stage {
+  flex-direction: column;
+}
+#park .above {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  margin-bottom: 14px;
+}
+#park .lives,
+#park .reward {
+  box-sizing: border-box;
+  height: 26px;
+  display: flex;
+  align-items: center;
+}
+#park .reward {
+  position: static;
+  transform: none;
+  padding: 0 12px;
+  font-size: 12px;
+}
+#park .reward[hidden] {
+  display: none;
+}
+.lot {
+  position: relative;
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 14px;
+  background-color: #555360;
+  box-shadow:
+    0 0 0 4px #c9c2b6,
+    0 4px 0 4px #b3ab9e;
+  background-image:
+    linear-gradient(90deg, #ffffff26 1.5px, transparent 1.5px), linear-gradient(#ffffff26 1.5px, transparent 1.5px);
+  background-size: var(--cs) var(--cs);
+  background-position: -0.75px -0.75px;
+  background-origin: content-box;
+} /* 線をマスの境目の真上に */
+.stick {
+  position: absolute;
+  left: calc(6px + var(--x) * var(--cs));
+  top: calc(6px + var(--y) * var(--cs));
+  width: calc(var(--w) * var(--cs));
+  height: calc(var(--h) * var(--cs));
+  cursor: pointer;
+}
 /* 中身は右向き（幅 len マス×高さ1マス）で描いて、向きに合わせて回す */
 /* --wd は太さ（1 か 2）。太いものは帯・矢印・導火線もいっしょに太くする */
-.tnt { position: absolute; left: 50%; top: 50%; width: calc(var(--len) * var(--cs) - var(--cs) * .16); height: calc(var(--wd, 1) * var(--cs) - var(--cs) * .34); translate: -50% -50%; rotate: var(--rot);
-  border-radius: calc(var(--cs) * .2 * var(--wd, 1)); background: linear-gradient(color-mix(in srgb, var(--c), #000 25%), var(--c) 30%, color-mix(in srgb, var(--c), #fff 35%) 45%, var(--c) 60%, color-mix(in srgb, var(--c), #000 30%));
-  box-shadow: inset 0 0 0 1.5px #0003, 0 2px 0 #0004; }
-.tnt::before { content: ''; position: absolute; inset: 0 auto 0 calc(var(--cs) * .36 * var(--wd, 1)); width: calc(var(--cs) * .13 * var(--wd, 1)); background: #4a3a30cc; } /* 帯：長さが変わっても、後ろの端から同じ位置 */
-.tnt::after { content: ''; position: absolute; inset: 0 auto 0 calc(var(--cs) * .66 * var(--wd, 1)); width: calc(var(--cs) * .13 * var(--wd, 1)); background: #4a3a30cc; }
-.tnt b { position: absolute; right: 4%; top: 50%; translate: 0 -50%; width: calc(var(--cs) * .44 * var(--wd, 1)); height: calc(var(--cs) * .44 * var(--wd, 1)); color: #fff; filter: drop-shadow(0 1px 0 #0004); z-index: 1; }
-.tnt b svg { display: block; width: 100%; height: 100%; }
-.fuse { position: absolute; left: 100%; top: 50%; width: calc(var(--cs) * .2 * var(--wd, 1)); height: calc(3px * var(--wd, 1)); margin-top: calc(-1.5px * var(--wd, 1)); border-radius: 2px; background: #f1e6cf; transform-origin: 0 50%; rotate: -28deg; } /* 前（矢印の向き）の真ん中から斜めに出る導火線 */
-.fuse::after { content: ''; position: absolute; right: -2px; top: -.5px; width: 4px; height: 4px; border-radius: 50%; background: #f1e6cf; } /* 先端 */
-.stick.lit .fuse { background: #ffb020; }
-.stick.lit .fuse::after { width: 8px; height: 8px; left: auto; right: -4px; top: -2.5px; background: #fff3b0; box-shadow: 0 0 4px 2px #ffcc33, 0 0 10px 4px #ff8a00; animation: fuse .12s steps(2) infinite; } /* 火花 */
-.stick.lit { pointer-events: none; z-index: 5; }
-.stick.hint .tnt { animation: beckon 1.2s ease-in-out infinite; }
-.edge-boom { position: fixed; z-index: 50; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, #fff 0 10%, #ffd23f 24%, #ff8a2b 42%, #ff5a2a99 56%, #ff5a2a00 70%); }
-#park .full-msg { display: none; }
-#park.picking .if-pick { display: block; animation: result-fade .25s; background: var(--accent); box-shadow: 0 2px 0 #b5563d; }
-#parkToss.on { background: var(--ink); color: #fff; }
-.demo-boom { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; }
+.tnt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--len) * var(--cs) - var(--cs) * 0.16);
+  height: calc(var(--wd, 1) * var(--cs) - var(--cs) * 0.34);
+  translate: -50% -50%;
+  rotate: var(--rot);
+  border-radius: calc(var(--cs) * 0.2 * var(--wd, 1));
+  background: linear-gradient(
+    color-mix(in srgb, var(--c), #000 25%),
+    var(--c) 30%,
+    color-mix(in srgb, var(--c), #fff 35%) 45%,
+    var(--c) 60%,
+    color-mix(in srgb, var(--c), #000 30%)
+  );
+  box-shadow:
+    inset 0 0 0 1.5px #0003,
+    0 2px 0 #0004;
+}
+.tnt::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(var(--cs) * 0.36 * var(--wd, 1));
+  width: calc(var(--cs) * 0.13 * var(--wd, 1));
+  background: #4a3a30cc;
+} /* 帯：長さが変わっても、後ろの端から同じ位置 */
+.tnt::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(var(--cs) * 0.66 * var(--wd, 1));
+  width: calc(var(--cs) * 0.13 * var(--wd, 1));
+  background: #4a3a30cc;
+}
+.tnt b {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  translate: 0 -50%;
+  width: calc(var(--cs) * 0.44 * var(--wd, 1));
+  height: calc(var(--cs) * 0.44 * var(--wd, 1));
+  color: #fff;
+  filter: drop-shadow(0 1px 0 #0004);
+  z-index: 1;
+}
+.tnt b svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fuse {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: calc(var(--cs) * 0.2 * var(--wd, 1));
+  height: calc(3px * var(--wd, 1));
+  margin-top: calc(-1.5px * var(--wd, 1));
+  border-radius: 2px;
+  background: #f1e6cf;
+  transform-origin: 0 50%;
+  rotate: -28deg;
+} /* 前（矢印の向き）の真ん中から斜めに出る導火線 */
+.fuse::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -0.5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f1e6cf;
+} /* 先端 */
+.stick.lit .fuse {
+  background: #ffb020;
+}
+.stick.lit .fuse::after {
+  width: 8px;
+  height: 8px;
+  left: auto;
+  right: -4px;
+  top: -2.5px;
+  background: #fff3b0;
+  box-shadow:
+    0 0 4px 2px #ffcc33,
+    0 0 10px 4px #ff8a00;
+  animation: fuse 0.12s steps(2) infinite;
+} /* 火花 */
+.stick.lit {
+  pointer-events: none;
+  z-index: 5;
+}
+.stick.hint .tnt {
+  animation: beckon 1.2s ease-in-out infinite;
+}
+.edge-boom {
+  position: fixed;
+  z-index: 50;
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff 0 10%, #ffd23f 24%, #ff8a2b 42%, #ff5a2a99 56%, #ff5a2a00 70%);
+}
+#park .full-msg {
+  display: none;
+}
+#park.picking .if-pick {
+  display: block;
+  animation: result-fade 0.25s;
+  background: var(--accent);
+  box-shadow: 0 2px 0 #b5563d;
+}
+#parkToss.on {
+  background: var(--ink);
+  color: #fff;
+}
+.demo-boom {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  margin: -70px 0 0 -70px;
+}
 /* BOMB BOOM BANG のクリア：爆弾から縦横に走る爆風（--a は帯の向き） */
-.blast { --a: 90deg; position: absolute; z-index: 4; pointer-events: none; border-radius: 999px;
-  background: linear-gradient(var(--a), #ff6a2a00, #ff9a2b 12%, #ffd23f 30%, #fff6c8 50%, #ffd23f 70%, #ff9a2b 88%, #ff6a2a00); box-shadow: 0 0 14px #ff8a00aa; }
+.blast {
+  --a: 90deg;
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    var(--a),
+    #ff6a2a00,
+    #ff9a2b 12%,
+    #ffd23f 30%,
+    #fff6c8 50%,
+    #ffd23f 70%,
+    #ff9a2b 88%,
+    #ff6a2a00
+  );
+  box-shadow: 0 0 14px #ff8a00aa;
+}
 /* ぶつかった瞬間の光（BANG! の文字や火花と同時に、ぶつかった所で一瞬はじける） */
-.bang-fx s { position: absolute; left: calc(-40px - var(--c, 1) * 3px); top: calc(-40px - var(--c, 1) * 3px); width: calc(80px + var(--c, 1) * 6px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 18%, #ffe48a 34%, #ffb34d66 52%, #ffb34d00 70%); animation: bang-flash .28s ease-out both; }
-@keyframes bang-flash { from { scale: .2; opacity: 1; } to { scale: 1.3; opacity: 0; } }
+.bang-fx s {
+  position: absolute;
+  left: calc(-40px - var(--c, 1) * 3px);
+  top: calc(-40px - var(--c, 1) * 3px);
+  width: calc(80px + var(--c, 1) * 6px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 18%, #ffe48a 34%, #ffb34d66 52%, #ffb34d00 70%);
+  animation: bang-flash 0.28s ease-out both;
+}
+@keyframes bang-flash {
+  from {
+    scale: 0.2;
+    opacity: 1;
+  }
+  to {
+    scale: 1.3;
+    opacity: 0;
+  }
+}
 
 /* ボムスコのマップ：4列×5段のマスに、蛇行する道でつないだレベルを並べる */
-#ballmap .diffs { align-self: center; margin: 6px 0 10px; }
-#ballmap .diffs button { padding: 8px 12px; font-size: 13px; white-space: nowrap; }
-@media (max-width: 360px) { #ballmap .diffs button { padding: 7px 8px; font-size: 12px; } }
-#ballmap .continue { align-self: center; margin-bottom: 8px; padding: 10px 22px; font-weight: 800; }
-.map { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 420px; max-height: 560px; margin: auto; display: grid;
-  grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(5, 1fr); }
-.map svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.map polyline { fill: none; stroke: #ddd3c2; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.node { position: relative; place-self: center; width: min(64px, 17vw); aspect-ratio: 1; border-radius: 50%; padding: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 3px 0 #0002; }
-.node b { font-family: var(--fx-font); font-weight: 800; font-size: 22px; line-height: 1; }
-.node small { font-size: 10px; opacity: .55; }
-.node .mark { position: absolute; top: -6px; right: -8px; font-size: 18px; color: #4caf6a; font-weight: 900; text-shadow: 0 1px 0 #fff; }
-.node.locked { background: #e7dfd2; color: #a89f92; box-shadow: none; }
-.node.next { box-shadow: 0 0 0 3px var(--accent), 0 3px 0 #0002; animation: beckon 1.2s ease-in-out infinite; }
-.node.no { animation: no .25s; }
+#ballmap .diffs {
+  align-self: center;
+  margin: 6px 0 10px;
+}
+#ballmap .diffs button {
+  padding: 8px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  #ballmap .diffs button {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+}
+#ballmap .continue {
+  align-self: center;
+  margin-bottom: 8px;
+  padding: 10px 22px;
+  font-weight: 800;
+}
+.map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 420px;
+  max-height: 560px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+}
+.map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.map polyline {
+  fill: none;
+  stroke: #ddd3c2;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.node {
+  position: relative;
+  place-self: center;
+  width: min(64px, 17vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-shadow: 0 3px 0 #0002;
+}
+.node b {
+  font-family: var(--fx-font);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1;
+}
+.node small {
+  font-size: 10px;
+  opacity: 0.55;
+}
+.node .mark {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  font-size: 18px;
+  color: #4caf6a;
+  font-weight: 900;
+  text-shadow: 0 1px 0 #fff;
+}
+.node.locked {
+  background: #e7dfd2;
+  color: #a89f92;
+  box-shadow: none;
+}
+.node.next {
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 3px 0 #0002;
+  animation: beckon 1.2s ease-in-out infinite;
+}
+.node.no {
+  animation: no 0.25s;
+}
+
+/* ── マインスイーパー ── */
+#mine .stage {
+  padding: 0;
+  container-type: size;
+  flex-direction: column;
+}
+#mine .above {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 60px;
+  margin-bottom: 8px;
+}
+#mine .status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#mine .reward,
+#mine .lives,
+.mine-left {
+  box-sizing: border-box;
+  height: 26px;
+  display: flex;
+  align-items: center;
+}
+#mine .reward {
+  position: static;
+  transform: none;
+  padding: 0 12px;
+  font-size: 12px;
+}
+#mine .reward[hidden] {
+  display: none;
+}
+.mine-left {
+  gap: 4px;
+  padding: 0 11px 0 8px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #0002;
+  font-family: var(--fx-font);
+  font-size: 14px;
+  font-weight: 800;
+  font-synthesis-weight: none;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.mine-left img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.mine-controls {
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+/* 掘る／旗のスライドスイッチ（盤面のすぐ下・中央） */
+.mine-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  width: 196px;
+  height: 48px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #e8dfd0;
+  box-shadow: inset 0 1px 2px #0001;
+}
+.mine-switch::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 0 #cfc5b4;
+  transition:
+    translate 0.18s cubic-bezier(0.3, 1.2, 0.5, 1),
+    box-shadow 0.18s,
+    background 0.18s;
+}
+.mine-switch.is-flag::before {
+  translate: 100% 0;
+  background: #fff5f4;
+  box-shadow:
+    0 2px 0 #cfa8a3,
+    inset 0 0 0 2px #e0554a66;
+}
+.mine-switch button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  opacity: 0.48;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
+}
+.mine-switch button:active {
+  transform: none;
+}
+.mine-switch button[aria-pressed='true'] {
+  opacity: 1;
+}
+.mine-switch.is-flag button[data-mode='flag'] {
+  color: #c93c34;
+}
+.mine-switch button img {
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mine-switch::before {
+    transition: none;
+  }
+}
+
+.mine-board {
+  touch-action: none;
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+  box-sizing: border-box;
+  grid-template-columns: repeat(var(--cols), var(--cs));
+  grid-template-rows: repeat(var(--rows), var(--cs));
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 0 #d8cfbf;
+}
+.mcell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22%;
+  background: #e2d9c9;
+  box-shadow: inset 0 -3px 0 #c9beaa;
+  padding-bottom: 2px;
+  font-family: var(--fx-font);
+  font-size: calc(var(--cs) * 0.58);
+  font-weight: 800;
+  font-synthesis-weight: none;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.mcell.open {
+  background: #f8f4ec;
+  box-shadow: inset 0 0 0 1px #e8dfd0;
+  padding-bottom: 0;
+}
+.mcell.open[data-n=''] {
+  cursor: default;
+}
+.mcell.defused {
+  background: #f5ddd9;
+  box-shadow: inset 0 -3px 0 #d9b2ac;
+}
+.mcell.bad {
+  background: #f9c6bf;
+  box-shadow: inset 0 0 0 2px #e03030;
+  padding-bottom: 0;
+}
+.mcell.bad img {
+  animation: no 0.3s;
+}
+.mcell.hinted {
+  animation: beckon 0.9s ease-in-out;
+  z-index: 2;
+}
+.mcell img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.mcell .wx {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #d92d20;
+  font-size: calc(var(--cs) * 0.85);
+  font-weight: 900;
+  -webkit-text-stroke: 2px #fff;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+.mcell[data-n='1'] {
+  color: #3d7bd9;
+}
+.mcell[data-n='2'] {
+  color: #3e9a5f;
+}
+.mcell[data-n='3'] {
+  color: #e0554a;
+}
+.mcell[data-n='4'] {
+  color: #6c52b5;
+}
+.mcell[data-n='5'] {
+  color: #b84b3a;
+}
+.mcell[data-n='6'] {
+  color: #24938b;
+}
+.mcell[data-n='7'] {
+  color: #4e4356;
+}
+.mcell[data-n='8'] {
+  color: #88808f;
+}
+.mini.mine-mini {
+  --cs: 34px;
+}
+@media (max-width: 360px) {
+  .mini.mine-mini {
+    --cs: 29px;
+  }
+}
+.mini.mine-mini .mcell {
+  width: var(--cs);
+  height: var(--cs);
+  transition: opacity 0.25s;
+}
+.mini.mine-mini.focusing .mcell:not(.focus) {
+  opacity: 0.3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcell.hinted,
+  .mcell.bad img {
+    animation: none;
+  }
+}
+
+/* ポーズシート（白いシートの上なので、通常のボタンは地の色にして境目をはっきりさせる） */
+#pause .page {
+  align-items: stretch;
+}
+#pause h3 {
+  text-align: center;
+  margin-bottom: 14px;
+}
+.pause-sub {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+.pause-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pause-btns button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 800;
+  border-radius: 14px;
+}
+.pause-btns button:not(.primary) {
+  background: var(--bg);
+  box-shadow: 0 2px 0 #d8cfbf;
+}
+.pause-btns .primary {
+  box-shadow: 0 3px 0 #b5563d;
+  margin-bottom: 4px;
+}
+
+/* 練習盤面（各ゲームの Lv.1）の説明。盤面の上に置き、説明が変わるとふわっと入れ替わる */
+.tutor {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: none;
+  margin: 4px 0 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: 0 3px 0 #0002;
+}
+.tutor span {
+  flex: 1;
+  text-wrap: pretty;
+}
+.tutor-tag {
+  flex: none;
+  margin-top: 1px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+}
+/* 説明に合わせて光らせるマス・パイ・フラスコ・ダイナマイト */
+.tut-spot {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  animation: tut-spot 1.1s ease-in-out infinite;
+} /* 厚みの影（box-shadow）とぶつからないよう outline で囲む */
+@keyframes tut-spot {
+  50% {
+    outline-offset: 4px;
+    outline-color: #e07a5f88;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tut-spot {
+    animation: none;
+  }
+}
