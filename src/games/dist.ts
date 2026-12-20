@@ -1,6 +1,6 @@
 import bombUrl from '../assets/bomb.png';
 import boomUrl from '../assets/boom.png';
-import { rnd, range, distGenerate, distLevel, distLevelOf, DIST_MAX_LV } from '../gen.ts';
+import { rnd, range, distGenerate, distLevel, distRate, distLevelOf, DIST_MAX_LV } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
 import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, store, streak, showStreaks, tryResume, must, kv, CLEAR, type Game } from '../ui.ts';
@@ -24,9 +24,9 @@ export const Dist: Game = (() => {
   const levels = kv('puzzle-box:level:');
   let lv = 1;
   const DIFF_NAME = ['', 'かんたん', 'ふつう', 'むずかしい', 'じっくり'];
-  function showLv() {
+  function showLv(tier = distLevel(lv).tier) {
     for (const e of document.querySelectorAll('[data-level=dist]')) e.textContent = `Lv.${lv}`;
-    const { tier } = distLevel(lv), tag = $('#distDiff');
+    const tag = $('#distDiff');
     tag.textContent = DIFF_NAME[tier];
     tag.dataset.tier = String(tier);
   }
@@ -113,6 +113,7 @@ export const Dist: Game = (() => {
       d.dataset.i = String(i);
       return d;
     }));
+    showLv(tut.on ? 1 : distRate(n, reg)); // 実際に生成された盤面の難易度をタグに出す
     render();
   }
   const rc = (i: number) => [i / n | 0, i % n];
@@ -266,5 +267,5 @@ export const Dist: Game = (() => {
   const renew = () => confirmNew('dist', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
   $('#distLives').onanimationend = e => { if (e.animationName === 'hit') $('#distLives').classList.remove('hit'); }; // 揺れ終わったら、あと1回の脈打ちに戻す
   $('#distHint').onclick = hint;
-  return { start, resume, layout() {}, renew, sync: showLv };
+  return { start, resume, layout() {}, renew, sync: () => showLv() };
 })();

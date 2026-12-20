@@ -60,8 +60,9 @@ export const Mine: Game = (() => {
   }, step => ({ start: [5, 10], flag: [3, 4, 9], safe: [8, 14] } as Record<string, number[]>)[step]?.map(i => el.children[i]) ?? []);
   function tutStep() {
     if (!tut.on) return;
-    const flags = st.filter(isFlagged).length, opened = st.filter(v => v === OPEN).length;
-    tut.say(opened > TUT_OPEN ? 'dug' : flags >= 3 ? 'safe' : flags ? 'flag' : 'start');
+    // 踏んだ爆弾（DEFUSED）は外せないため flag ステップへの早送りには数えず、safe 判定では特定済み爆弾として数える
+    const flags = st.filter(v => v === FLAG).length, known = st.filter(isFlagged).length, opened = st.filter(v => v === OPEN).length;
+    tut.say(opened > TUT_OPEN ? 'dug' : known >= 3 ? 'safe' : flags ? 'flag' : 'start');
   }
 
   function start() {

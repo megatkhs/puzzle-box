@@ -47,9 +47,16 @@ check.onclick = async () => {
     await reg.update();
     // 見つかったら入れ終わる（待機に入る）まで待つ。待機に入ると onNeedRefresh が呼ばれる
     const sw = reg.installing;
-    if (sw) await new Promise<void>(ok => sw.addEventListener('statechange', () => { if (sw.state !== 'installing') ok(); }));
-    if (reg.waiting) needRefresh = true;
-    showUpdate('最新の版です');
+    if (sw && sw.state === 'installing') await new Promise<void>(ok => {
+      const onState = () => { if (sw.state !== 'installing') { sw.removeEventListener('statechange', onState); ok(); } };
+      sw.addEventListener('statechange', onState);
+      if (sw.state !== 'installing') { sw.removeEventListener('statechange', onState); ok(); }
+    });
+    if (sw?.state === 'redundant') showUpdate('確認できませんでした。通信できる場所でもう一度お試しください');
+    else {
+      if (reg.waiting) needRefresh = true;
+      showUpdate('最新の版です');
+    }
   } catch { showUpdate('確認できませんでした。通信できる場所でもう一度お試しください'); }
   check.disabled = false;
 };
