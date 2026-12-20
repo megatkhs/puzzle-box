@@ -8,9 +8,9 @@
 
 | ゲーム | 内容 |
 |---|---|
-| **BOMB BOOM BANG** | 各行・列・色に爆弾を1つずつ置くパズル。縦横は爆風、斜めを含む隣は誘爆するため置けません。Lv.1〜20（5×5〜10×10・4段階の難易度フィルター）。 |
+| **BOMB BOOM BANG** | 各行・列・色に爆弾を1つずつ置くパズル。縦横は爆風、斜めを含む隣は誘爆するため置けません。Lv.1〜20（レベルに応じて 5×5〜10×10、難易度は かんたん／ふつう／むずかしい／じっくり の4段階）。 |
 | **雀牌BANG** | 取れるパイをタップしてトレイに入れ、同じパイを2枚そろえて消すパズル。Lv.1〜20。 |
-| **ボムスコ** | フラスコ内のボールを同じ色で4つそろえて爆発させる仕分けパズル。Lv.1〜20（難易度マップ制）。 |
+| **ボムスコ** | フラスコ内のボールを同じ色で4つそろえて爆発させる仕分けパズル。Lv.1〜20。マップでレベルと難易度（空のフラスコの本数で変化）を選びます。 |
 | **ダイナマイト駐車場** | 矢印の向きにダイナマイトを走らせて、ぜんぶ外で爆破するパズル。Lv.1〜30。 |
 | **マインスイーパー** | 数字をたよりに爆弾を避けてすべて開ける論理パズル（推測不要）。Lv.1〜20。 |
 
@@ -51,7 +51,7 @@ pnpm format
 pnpm e2e
 ```
 
-> `e2e/lib/nav.cjs` の `launch()` は Linux の既定パスにある Chrome / Chromium を優先的に探し、見つからない環境では Playwright 同梱版 Chromium にフォールバックします。
+> `e2e/lib/nav.cjs` の `launch()` は Linux の既定パスにある Chrome / Chromium を優先的に探し、見つからない環境では Playwright 同梱版 Chromium にフォールバックします。同梱版を使う場合は、初回に `pnpm exec playwright install chromium` を実行してください。
 
 ## ディレクトリ構成
 
@@ -63,6 +63,7 @@ pnpm e2e
 ├── icons.cjs             # PWA アイコン生成スクリプト
 ├── index.html            # 画面マークアップ
 ├── public/               # PWA マニフェスト・ライセンス表記
+├── vite.config.ts        # Vite・PWA・ステージング切り替え設定
 └── src/
     ├── assets/           # 画像・アイコン・牌 SVG
     ├── games/            # 各ゲームの UI・進行制御（dist / bang / ball / park / mine）
@@ -82,7 +83,7 @@ pnpm e2e
 - **`develop`**: ステージング環境（Workers Builds のプレビュー URL）
 - **`main`**: 本番環境（`https://games.megatkhs.com`）
 
-手動で本番へデプロイする場合は以下を実行します。
+手動で本番へデプロイする場合は以下を実行します。手元の作業ツリーの内容が、ブランチに関係なく本番へデプロイされるため、必ず `main` の最新を取得した状態で行ってください。
 
 ```bash
 pnpm deploy
@@ -90,9 +91,10 @@ pnpm deploy
 
 ## クレジット・ライセンス
 
-同梱しているフォントおよびアイコンのライセンス文は [`public/licenses/`](./public/licenses/) に収録しています。
+同梱しているフォント・アイコン・牌の絵柄のライセンス文は [`public/licenses/`](./public/licenses/) および [`src/assets/tiles/LICENSE.md`](./src/assets/tiles/LICENSE.md) に収録しています。
 
 - [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c)（SIL Open Font License 1.1）
 - [Baloo 2](https://fonts.google.com/specimen/Baloo+2)（SIL Open Font License 1.1）
 - [Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One)（SIL Open Font License 1.1）
 - [Fluent UI Emoji](https://github.com/microsoft/fluentui-emoji)（MIT License）
+- [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)（牌の絵柄、CC0 1.0）
