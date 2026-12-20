@@ -1515,7 +1515,7 @@ dialog .page p {
   line-height: 1.7;
   margin: 0 0 14px;
 }
-/* デモ：どのページでも下にそろえて、同じ大きさで置く。中身は help.ts が動かす */
+/* デモ：どのページでも下にそろえて、同じ大きさで置く。中身は help.ts / src/help/ が動かす */
 .demo {
   position: relative;
   margin-top: auto;
@@ -1584,7 +1584,7 @@ dialog .page p {
     0 0 0 2px #3b3346a0,
     0 3px 8px #0003;
   opacity: 0;
-} /* 出し入れは help.ts の finger が動かす */
+} /* 出し入れは help/common.ts の finger が動かす */
 .demo-bang,
 .demo-label,
 .demo-pts {
