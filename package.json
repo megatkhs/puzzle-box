@@ -2,6 +2,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@cloudflare/vite-plugin": "^2.0.3",
     "@types/node": "^26.6.12",
     "cf": "^1.1.0",
@@ -14,7 +15,10 @@
   },
   "scripts": {
     "dev": "cf dev",
-    "check": "tsc && node check.ts",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "check": "tsc && biome ci . && node check.ts",
     "deploy": "pnpm check && cf deploy",
     "e2e": "for f in e2e/*.cjs; do echo \"▶ $f\"; node $f > /dev/null || exit 1; done"
   },
