@@ -265,17 +265,20 @@ export const Ball: Game & { map(): void } = (() => {
     check();
   }
   function win() {
+    const practice = tut.on;
     tut.end();
     store.clear('ball'); buzz(CLEAR);
+    // 練習盤面（2色）のクリアは「かんたん」として記録し、ゲキムズ解放判定には使わない
+    const recDiff = practice ? 0 : diff;
     // クリアの印を付け、次のレベルを開く。むずかしいで初めてクリアすると、そのレベルのゲキムズが出る
-    const geki = diff === HARD && !mark(lv, HARD), opened = lv === prog.open && lv < BALL_MAX_LV;
-    prog.marks[`${lv}:${diff}`] = Math.max(mark(lv, diff), used ? 1 : 2);
+    const geki = !practice && diff === HARD && !mark(lv, HARD), opened = lv === prog.open && lv < BALL_MAX_LV;
+    prog.marks[`${lv}:${recDiff}`] = Math.max(mark(lv, recDiff), used ? 1 : 2);
     if (opened) prog.open++;
     saveProg();
     const next = lv + 1, nextDiff = canPlay(next, diff) ? diff : HARD; // ゲキムズが出ていないレベルへは、むずかしいで進む
     if (!calm()) [...el.children].forEach((f, i) => f.animate([{ transform: 'none' }, { transform: 'translateY(-14%)', offset: .35 }, { transform: 'none' }], { duration: 500, delay: i * 60, easing: 'cubic-bezier(.3, .7, .4, 1)' }));
     setTimeout(() => result(true, praise(), [
-      `Lv.${lv} ${DIFF_NAME[diff]}${used ? '' : '　👑 アイテムなし'}`,
+      `Lv.${lv} ${DIFF_NAME[recDiff]}${used ? '' : '　👑 アイテムなし'}`,
       opened ? `Lv.${next} が開きました` : '', geki ? `Lv.${lv} のゲキムズが出ました` : '',
     ], lv < BALL_MAX_LV
       ? [['マップへ', goHome], ['もう一度', start], [`Lv.${next} へ`, () => pick(next, nextDiff), 'primary']]

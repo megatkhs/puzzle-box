@@ -1,6 +1,6 @@
 import bombUrl from '../assets/bomb.png';
 import boomUrl from '../assets/boom.png';
-import { rnd, range, distGenerate, distLevel, distLevelOf, DIST_MAX_LV } from '../gen.ts';
+import { rnd, range, distGenerate, distLevel, distRate, distLevelOf, DIST_MAX_LV, type DistTier } from '../gen.ts';
 import { makeItems } from '../items.ts';
 import { makeTutor } from '../tutor.ts';
 import { praise, result, goHome, confirmNew, $, div, buzz, flash, TICK, TAP, THUD, store, streak, showStreaks, tryResume, must, kv, CLEAR, type Game } from '../ui.ts';
@@ -16,7 +16,7 @@ export const Dist: Game = (() => {
   let n = 8, reg: number[] = [], sol: number[] = [], st: number[] = [];
   // ミス：正解でない場所に爆弾を置くと1回。LIVES 回で失敗
   const LIVES = 3;
-  let miss = 0, busy = false;
+  let miss = 0, busy = false, curTier: DistTier | null = null;
   const wrong = new Set<number>(); // ミスの演出中のマス（爆発の絵を見せてから×にする）
   interface Save { n: number; reg: number[]; sol: number[]; st: number[]; miss?: number }
 
@@ -24,9 +24,9 @@ export const Dist: Game = (() => {
   const levels = kv('puzzle-box:level:');
   let lv = 1;
   const DIFF_NAME = ['', 'かんたん', 'ふつう', 'むずかしい', 'じっくり'];
-  function showLv() {
+  function showLv(tier = curTier ?? distLevel(lv).tier) {
     for (const e of document.querySelectorAll('[data-level=dist]')) e.textContent = `Lv.${lv}`;
-    const { tier } = distLevel(lv), tag = $('#distDiff');
+    const tag = $('#distDiff');
     tag.textContent = DIFF_NAME[tier];
     tag.dataset.tier = String(tier);
   }
@@ -59,10 +59,10 @@ export const Dist: Game = (() => {
     tut.say(bombs >= 2 ? 'more' : bombs && marks ? 'marked' : bombs ? 'placed' : 'start');
   }
   function start() {
-    lose(); showLv(); showStreaks();
+    lose(); curTier = null; showLv(); showStreaks();
     if (lv === 1 && tut.eligible()) {
       ({ n, reg, sol } = TUT);
-      reset(); items.plan(); tut.begin('start');
+      reset(1); items.plan(); tut.begin('start');
       return;
     }
     tut.end();
@@ -79,7 +79,7 @@ export const Dist: Game = (() => {
     build(d.st);
     tut.show();
   });
-  const reset = () => { miss = 0; build(Array(n * n).fill(EMPTY)); enter(); };
+  const reset = (tier?: DistTier) => { miss = 0; build(Array(n * n).fill(EMPTY), tier); enter(); };
   // ── 新しい盤面の波。毎回どれかひとつ。各マスの「波の出どころからの距離」の順にポンと現れる ──
   const WAVE_STEP = 45, WAVE_MS = 550; // style.css の .enter と合わせる（距離1あたりの遅れ・1マスの動き）
   const dist2 = (r: number, c: number, [r2, c2]: number[]) => Math.hypot(r - r2, c - c2);
@@ -104,7 +104,7 @@ export const Dist: Game = (() => {
     return max * WAVE_STEP + WAVE_MS;
   }
   function enter() { const ms = wave('enter'); setTimeout(() => el.classList.remove('enter'), ms); }
-  function build(state: number[]) {
+  function build(state: number[], tier?: DistTier) {
     st = state; busy = false; wrong.clear();
     el.style.setProperty('--n', String(n));
     el.replaceChildren(...st.map((_, i) => {
@@ -113,6 +113,8 @@ export const Dist: Game = (() => {
       d.dataset.i = String(i);
       return d;
     }));
+    curTier = tier ?? (tut.on ? 1 : distRate(n, reg)); // 実際に生成された盤面の難易度を覚えてタグに出す
+    showLv(curTier);
     render();
   }
   const rc = (i: number) => [i / n | 0, i % n];
@@ -154,6 +156,7 @@ export const Dist: Game = (() => {
       buzz(CLEAR);
       const c = streak.won('dist', false);
       const got = items.claim(false);
+      curTier = null;
       setLv(lv + 1, false);
       const ms = blast(); // 爆弾が順に爆発し、爆風が縦横に走る。結果は最後の爆発が始まったら重ねる
       setTimeout(() => result(true, praise(), ['ぜんぶ BOOM！', `${c}連勝`, got], [['タイトルへ', goHome], ['次の盤面', start, 'primary']]), ms);
@@ -266,5 +269,5 @@ export const Dist: Game = (() => {
   const renew = () => confirmNew('dist', start, lv > 1 ? `\nLv.${lv} → Lv.${lv - 1} に下がります` : '');
   $('#distLives').onanimationend = e => { if (e.animationName === 'hit') $('#distLives').classList.remove('hit'); }; // 揺れ終わったら、あと1回の脈打ちに戻す
   $('#distHint').onclick = hint;
-  return { start, resume, layout() {}, renew, sync: showLv };
+  return { start, resume, layout() {}, renew, sync: () => showLv() };
 })();

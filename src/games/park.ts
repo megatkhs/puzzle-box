@@ -39,7 +39,7 @@ function clipY(p: Promise<unknown>) {
 export const Park: Game = (() => {
   const el = $('#parkBoard'), screen = $('#park');
   const LIVES = 3; // ぶつかると1回ミス。3回で失敗
-  let C = 4, R = 5, sticks: Stick[] = [], els: HTMLElement[] = [], miss = 0, flying = 0, over = false, picking = false;
+  let C = 4, R = 5, sticks: Stick[] = [], els: HTMLElement[] = [], miss = 0, flying = 0, gen = 0, over = false, picking = false;
   interface Save { C: number; R: number; sticks: Stick[]; miss: number }
 
   // レベル：クリアで +1、動かした盤面を捨てたり失敗したりで -1（雀牌BANG と同じ）
@@ -99,7 +99,7 @@ export const Park: Game = (() => {
     tut.show();
   });
   function mount() {
-    flying = 0; over = false; setPicking(false);
+    gen++; flying = 0; over = false; setPicking(false);
     els = sticks.map(s => { const e = stickEl(s); e.onclick = () => tap(els.indexOf(e)); return e; });
     el.replaceChildren(...els);
     lives(); layout(); save();
@@ -133,7 +133,9 @@ export const Park: Game = (() => {
       { transform: `translate(${dx * d}px, ${dy * d}px)`, offset: t / (t + 260), easing: 'cubic-bezier(.3, 1.4, .5, 1)' },
       { transform: 'none' },
     ], { duration: t + 260 });
+    const myGen = gen;
     setTimeout(() => {
+      if (myGen !== gen) return;
       buzz(THUD);
       if (!calm()) other.animate([{ transform: 'none' }, { transform: `translate(${dx * cs * .1}px, ${dy * cs * .1}px)` }, { transform: 'none' }], { duration: 180 });
       if (tut.on) return tut.say('bump'); // 練習中はミスに数えない
@@ -163,18 +165,26 @@ export const Park: Game = (() => {
       { transform: `translate(${side * .5}px, ${-up * .45}px) rotate(200deg) scale(1.1)`, offset: .6 },
       { transform: `translate(${side}px, ${-up}px) rotate(420deg) scale(.9)` },
     ], { duration: 760, easing: 'ease-in' }, r.left + r.width / 2 + side, 0);
+    tutStep();
   }
   // 盤面から抜く（以後は触れない。爆発まで飛んでいる要素だけが残る）
   function takeOut(i: number) {
     const e = els[i];
     sticks.splice(i, 1); els.splice(i, 1);
-    e.classList.remove('hint'); e.classList.add('lit'); e.onclick = null;
+    e.classList.remove('hint', 'tut-spot'); e.classList.add('lit'); e.onclick = null;
     save();
     return e;
   }
   function fly(e: HTMLElement, keys: Keyframe[], opts: KeyframeAnimationOptions, ex: number, ey: number) {
+    const myGen = gen;
     flying++;
-    const done = () => { e.remove(); edgeBoom(ex, ey, screen, e.classList.contains('big') ? 1.7 : 1); flying--; if (!over && !sticks.length && !flying) win(); };
+    const done = () => {
+      e.remove();
+      if (myGen !== gen) return; // 前の盤面で飛んでいた分は、今の盤面の演出・判定に影響させない
+      edgeBoom(ex, ey, screen, e.classList.contains('big') ? 1.7 : 1);
+      flying = Math.max(0, flying - 1);
+      if (!over && !sticks.length && !flying) win();
+    };
     if (calm()) return done();
     const run = e.animate(keys, { ...opts, fill: 'forwards' }).finished;
     clipY(run); run.then(done);
