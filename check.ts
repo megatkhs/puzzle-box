@@ -3,22 +3,23 @@ import assert from 'node:assert';
 import { MINE_MAX_LV, mineLevel, mineGenerate, mineSolvable, mineNeighbors, mineCounts, mineFlood, mineHint, parkGenerate, parkOrder, parkBigCount, parkStats, stickCells, PARK_MAX_LV, ballGenerate, ballSolve, ballColors, ballEase, BALL_EMPTY, ballCanMove, ballDone, ballHopeless, BALL_CAP, BALL_MAX_LV, DIST_MAX_LV, distLevel, distRate, distGenerate, distSolve, isConnected, bangLayout, bangDeal, bangAddSpecial, bangFree, bangGenerate, bangSolvable, MATCH, BANG_MAX_LV, KEY, CHEST } from './src/gen.ts';
 
 // BOMB BOOM BANG：Lv.1〜DIST_MAX_LV の各サイズ・難易度（1〜4）で一意解・連結・難易度一致を確かめる
+let distMiss = 0, distTotal = 0;
 for (let lv = 1; lv <= DIST_MAX_LV; lv++) {
   const { n, tier } = distLevel(lv);
   const t0 = Date.now(), N = n === 10 ? 5 : 10;
-  let miss = 0;
   for (let i = 0; i < N; i++) {
     const { reg, sol } = distGenerate(n, tier);
     const sols = distSolve(n, reg, 5);
     assert.deepStrictEqual(sols, [sol]);
     assert.strictEqual(new Set(reg).size, n);
     for (let g = 0; g < n; g++) assert(isConnected(n, reg, g));
-    if (distRate(n, reg) !== tier) miss++;
+    if (distRate(n, reg) !== tier) distMiss++;
+    distTotal++;
   }
-  assert(miss <= 1, `dist Lv.${lv} (${n}x${n} tier${tier}): 難易度が一致しない盤面 ${miss}/${N}`);
   if (lv === 1 || lv % 4 === 0 || lv === DIST_MAX_LV || n >= 9) console.log(`dist Lv.${lv} (${n}x${n}, tier${tier}): ${((Date.now() - t0) / N).toFixed(1)}ms/盤`);
 }
-console.log('dist ok');
+assert(distMiss <= 1, `dist 難易度が一致しない盤面が多すぎる: ${distMiss}/${distTotal}`);
+console.log(`dist ok (miss ${distMiss}/${distTotal})`);
 
 // 雀牌BANG：各レベルで、生成時に決めた順番どおりに取れて、トレイ（4マス）が満杯にならずに解ける
 for (let lv = 1; lv <= BANG_MAX_LV; lv++) for (let i = 0; i < 100; i++) {

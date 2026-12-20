@@ -133,7 +133,9 @@ export const Park: Game = (() => {
       { transform: `translate(${dx * d}px, ${dy * d}px)`, offset: t / (t + 260), easing: 'cubic-bezier(.3, 1.4, .5, 1)' },
       { transform: 'none' },
     ], { duration: t + 260 });
+    const myGen = gen;
     setTimeout(() => {
+      if (myGen !== gen) return;
       buzz(THUD);
       if (!calm()) other.animate([{ transform: 'none' }, { transform: `translate(${dx * cs * .1}px, ${dy * cs * .1}px)` }, { transform: 'none' }], { duration: 180 });
       if (tut.on) return tut.say('bump'); // 練習中はミスに数えない

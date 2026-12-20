@@ -48,11 +48,13 @@ check.onclick = async () => {
     // 見つかったら入れ終わる（待機に入る）まで待つ。待機に入ると onNeedRefresh が呼ばれる
     const sw = reg.installing;
     if (sw && sw.state === 'installing') await new Promise<void>(ok => {
-      const onState = () => { if (sw.state !== 'installing') { sw.removeEventListener('statechange', onState); ok(); } };
+      const done = () => { clearTimeout(timer); sw.removeEventListener('statechange', onState); ok(); };
+      const onState = () => { if (sw.state !== 'installing') done(); };
+      const timer = setTimeout(done, 15000);
       sw.addEventListener('statechange', onState);
-      if (sw.state !== 'installing') { sw.removeEventListener('statechange', onState); ok(); }
+      if (sw.state !== 'installing') done();
     });
-    if (sw?.state === 'redundant') showUpdate('確認できませんでした。通信できる場所でもう一度お試しください');
+    if (sw?.state === 'redundant' || sw?.state === 'installing') showUpdate('確認できませんでした。通信できる場所でもう一度お試しください');
     else {
       if (reg.waiting) needRefresh = true;
       showUpdate('最新の版です');

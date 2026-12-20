@@ -244,7 +244,7 @@ function distGenerateOne(n: number): { reg: number[]; sol: number[] } {
 export function distGenerate(n: number, tier?: DistTier): { reg: number[]; sol: number[] } {
   if (!tier) return distGenerateOne(n);
   let best: { reg: number[]; sol: number[]; got: DistTier } | null = null;
-  for (let tries = 0; tries < 80; tries++) {
+  for (let tries = 0; tries < 60; tries++) {
     const p = distGenerateOne(n), got = distRate(n, p.reg);
     if (got === tier) return p;
     if (!best || Math.abs(got - tier) < Math.abs(best.got - tier) || (Math.abs(got - tier) === Math.abs(best.got - tier) && got < best.got)) {
