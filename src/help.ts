@@ -307,6 +307,11 @@ export const Help = (() => {
             await w(200); put(m.cells[7], 'p'); await w(1500);
           };
         }) },
+      { title: 'レベル', text: 'クリアするとレベルが1つ上がり（Lv.20まで）、盤面が 5×5 から少しずつ広くなります（Lv.16 からは 10×10）。同じ大きさの中でも、かんたん・ふつう・むずかしい・じっくりと少しずつ歯ごたえが上がります。動かした盤面を捨てたり、失敗したりすると1つ下がります。',
+        demo: () => scene(root => {
+          root.append(h('demo-lv', 'Lv.2 へ'));
+          return async w => { await w(3000); };
+        }) },
     ],
     bang: [
       { title: 'ルール', text: 'パイをタップすると上のトレイに入ります。同じパイが2枚そろうと BANG！で消えます。全部消せたらクリアです。',
@@ -318,7 +323,7 @@ export const Help = (() => {
             await w(100); await bang(root, s.tiles[0], s.tiles[2]); await w(1000);
           };
         }) },
-      { title: '取れないパイ', text: '上に重なっているパイや、左右の両方をはさまれたパイは取れません。Lv.4 までは暗く表示されます（設定でずっと暗くもできます）。',
+      { title: '取れないパイ', text: '上に重なっているパイや、左右の両方をはさまれたパイは取れません。Lv.6 までは暗く表示されます（設定でずっと暗くもできます）。',
         demo: () => scene(root => {
           const t = tray();
           const under = tileEl(9), under2 = tileEl(13), top = tileEl(5); under.classList.add('blocked'); under2.classList.add('blocked');
@@ -565,7 +570,7 @@ export const Help = (() => {
             await w(1600);
           };
         }) },
-      { title: 'レベル', text: 'クリアするとレベルが1つ上がり（Lv.20まで）、盤面が少しずつ広く・爆弾が多くなります。Lv.6 からは少し歯ごたえのある推論も出てきます。動かした盤面を捨てたり失敗したりすると1つ下がります。',
+      { title: 'レベル', text: 'クリアするとレベルが1つ上がり（Lv.20まで）、盤面が少しずつ広く・爆弾が多くなります。Lv.7 からは少し歯ごたえのある推論も出てきます。動かした盤面を捨てたり失敗したりすると1つ下がります。',
         demo: () => scene(root => {
           root.append(h('demo-lv', 'Lv.2 へ'));
           return async w => { await w(3000); };

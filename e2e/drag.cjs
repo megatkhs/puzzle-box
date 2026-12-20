@@ -1,12 +1,13 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
+const { play } = require('./lib/nav.cjs');
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const ctx = await b.newContext({ ...devices['iPhone 13'] });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:5173/'); await p.evaluate(() => (localStorage.clear(), ['dist', 'bang'].forEach(k => localStorage.setItem('puzzle-box:seen:' + k, '1')))); await p.reload();
-  await p.click('[data-go=dist]'); await p.click('#distSizes button:nth-child(2)'); // 8x8
+  await play(p, 'dist'); // 遊び方を見た人（前の版で遊んだ人）は Lv.7 の 8×8 から
   const setSol = async pos => { await p.evaluate(pos => { const s = JSON.parse(localStorage.getItem('puzzle-box:v1:dist')); for (const [r, c] of Object.entries(pos)) s.sol[r] = c; localStorage.setItem('puzzle-box:v1:dist', JSON.stringify(s)); }, pos); await p.reload(); await p.waitForTimeout(300); }; // 人を置く場所を正解にしておく（ミスにならないように）
   await setSol({ 1: 1 });
   const grid = () => p.evaluate(() => { const c = [...document.querySelectorAll('#distBoard .cell')]; const n = Math.sqrt(c.length); return [...Array(n)].map((_, r) => c.slice(r * n, r * n + n).map(e => e.querySelector('img') ? 'P' : e.classList.contains('x') ? 'x' : '.').join('')).join('\n'); });

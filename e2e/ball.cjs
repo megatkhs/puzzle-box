@@ -1,5 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
+const { play, pause } = require('./lib/nav.cjs');
 // ボムスコ：マップ（レベル×難易度・解放・クリアの印）・動かし方（まとめて移る・移せない）・そろうとフラスコごと消える・1手戻す・フラスコ追加・色を消す・詰み・再開
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
@@ -11,8 +12,8 @@ const assert = require('assert');
   // ホーム → マップ → つづきから（遊びかけがなければ Lv.1）。tubes を渡すと、その盤面（Lv.lv・難易度 diff）を遊びかけにしておく
   const open = async (tubes, hist = [], lv = 1, diff = 1) => {
     if (tubes) await set('v1:ball', { tubes, hist, lv, diff, used: false });
-    await p.goto('about:blank'); await p.goto(U); await p.click('[data-go=ballmap]'); await p.waitForTimeout(100);
-    await p.click(await p.isVisible('#ballContinue') ? '#ballContinue' : '#ballMap .node >> nth=0'); await p.waitForTimeout(200);
+    await p.goto('about:blank'); await p.goto(U); await play(p, 'ball'); await p.waitForTimeout(100);
+    if (await p.isVisible('#ballmap')) await p.click('#ballMap .node >> nth=0'); await p.waitForTimeout(200); // 遊びかけがあればタイトルから盤面まで進む
   };
   const toMap = async () => { await p.click('#result button >> text=マップへ'); await p.waitForTimeout(150); };
   const board = () => p.evaluate(() => [...document.querySelectorAll('#ballBoard .flask')].map(f => [...f.children].map(b => +b.dataset.c)));
@@ -23,20 +24,20 @@ const assert = require('assert');
 
   await p.goto(U); await p.evaluate(() => (localStorage.clear(), localStorage.setItem('puzzle-box:seen:ball', '1')));
   // マップ：最初は Lv.1 だけ遊べる。難易度は かんたん〜むずかしい（ゲキムズはまだ出ない）。Lv.1 ふつう：3色＋空3本
-  await p.goto(U); await p.click('[data-go=ballmap]');
+  await p.goto(U); await play(p, 'ball');
   assert.deepStrictEqual(await p.$$eval('#ballDiffs button', bs => bs.map(b => b.textContent)), ['かんたん', 'ふつう', 'むずかしい']);
   assert.strictEqual(await p.locator('#ballMap .node.locked').count(), 19);
   await p.click('#ballMap .node >> nth=1'); assert(await p.isVisible('#ballmap'), 'まだ開いていないレベルが始まる');
   await p.click('#ballMap .node >> nth=0'); await p.waitForTimeout(200);
-  assert.strictEqual(await p.textContent('#ball h2'), 'ボムスコ Lv.1 ふつう');
+  assert.strictEqual(await p.textContent('#ball .game-meta'), 'Lv.1ふつう');
   const first = await board();
   assert.strictEqual(first.length, 6); assert.strictEqual(first.filter(t => !t.length).length, 3);
   for (const c of [0, 1, 2]) assert.strictEqual(first.flat().filter(x => x === c).length, 4);
   console.log('Lv.1 ふつう:', JSON.stringify(first));
   // ← でマップへ戻る。遊びかけは「つづきから」で同じ盤面に戻る。難易度を むずかしい にすると空2本
-  await p.click('#ball .back'); assert(await p.isVisible('#ballmap')); assert.match(await p.textContent('#ballContinue'), /つづきから\s*Lv\.1 ふつう/);
+  await pause(p, 'ball', '#pauseHome'); assert(await p.isVisible('#ballmap')); assert.match(await p.textContent('#ballContinue'), /つづきから\s*Lv\.1 ふつう/);
   await p.click('#ballContinue'); assert.deepStrictEqual(await board(), first);
-  await p.click('#ball .back'); await p.click('#ballDiffs button >> text=むずかしい'); await p.click('#ballMap .node >> nth=0'); await p.waitForTimeout(200);
+  await pause(p, 'ball', '#pauseHome'); await p.click('#ballDiffs button >> text=むずかしい'); await p.click('#ballMap .node >> nth=0'); await p.waitForTimeout(200);
   assert.strictEqual((await board()).filter(t => !t.length).length, 2, 'むずかしいは空2本');
   console.log('マップ・難易度・つづきから OK');
 
@@ -53,7 +54,7 @@ const assert = require('assert');
   assert.strictEqual(await get('v1:ball'), null, 'クリアした盤面は残さない');
   // 次のレベルへ：Lv.2 の新しい盤面
   await p.click('#result button >> text=Lv.2 へ'); await p.waitForTimeout(150);
-  assert.strictEqual(await p.textContent('#ball h2'), 'ボムスコ Lv.2 ふつう');
+  assert.strictEqual(await p.textContent('#ball .game-meta'), 'Lv.2ふつう');
   // アイテムを使ってクリアすると ✓（👑 にならない）。むずかしいで初めてクリアすると、そのレベルのゲキムズが出る
   await open([[0, 0, 0, 1], [1, 1, 1], [0], []], [], 2, 2);
   await p.click('#ballTube'); await tap(0); await tap(1); await tap(1); await tap(0); await p.waitForTimeout(200);
@@ -98,7 +99,7 @@ const assert = require('assert');
   await set('items:ball', { n: { rewind: 1, tube: 1, erase: 1 }, plan: null, turn: 0 });
   await open([[0, 1, 0, 1], [1, 0, 1, 0]]);
   assert(await full(), '詰みの画面にならない'); assert(await p.isVisible('#ball .if-stuck'));
-  assert.strictEqual(await p.textContent('#ballNew'), '新しい盤面あきらめる');
+  assert.strictEqual(await p.textContent('#ballNew'), 'あきらめる');
   // フラスコを足せば、また動かせる
   await p.click('#ballTube'); assert(!(await full()));
   await tap(0); await tap(2); assert.deepStrictEqual(await board(), [[0, 1, 0], [1, 0, 1, 0], [1]]);
@@ -148,7 +149,7 @@ const assert = require('assert');
   // 爆発の間も動かせる（動きありで確かめる）
   const q = await (await b.newContext({ ...devices['Pixel 7'] })).newPage(); q.on('pageerror', e => errs.push(e.message));
   await q.goto(U); await q.evaluate(() => { localStorage.clear(); localStorage.setItem('puzzle-box:seen:ball', '1'); localStorage.setItem('puzzle-box:v1:ball', JSON.stringify({ tubes: [[0, 0, 0], [1, 1, 1], [0], [1]], hist: [], lv: 1, diff: 1 })); });
-  await q.goto('about:blank'); await q.goto(U); await q.click('[data-go=ballmap]'); await q.click('#ballContinue'); await q.waitForTimeout(300);
+  await q.goto('about:blank'); await q.goto(U); await play(q, 'ball'); await q.waitForTimeout(300);
   const qtap = i => q.click(`#ballBoard .flask >> nth=${i}`);
   await qtap(2); await qtap(0); await q.waitForTimeout(450); // 1本目がそろって爆発中
   assert(await q.isVisible('#ballBoard .flask.done'));
@@ -159,7 +160,7 @@ const assert = require('assert');
   // 爆発中に動かした手も、爆発のあとで順に1手戻せる（爆発したフラスコは、それをそろえた手を戻したときだけ戻る）
   const T = [[0, 0, 0], [1, 1, 2], [0], [2, 2, 2, 1], [1], []];
   await q.evaluate(T => { localStorage.setItem('puzzle-box:v1:ball', JSON.stringify({ tubes: T, hist: [], lv: 1, diff: 1 })); localStorage.removeItem('puzzle-box:items:ball'); }, T);
-  await q.goto('about:blank'); await q.goto(U); await q.click('[data-go=ballmap]'); await q.click('#ballContinue'); await q.waitForTimeout(300);
+  await q.goto('about:blank'); await q.goto(U); await play(q, 'ball'); await q.waitForTimeout(300);
   await qtap(2); await qtap(0); await q.waitForTimeout(450);
   await qtap(1); await qtap(5); await q.waitForTimeout(1500);
   const qb = () => q.evaluate(() => [...document.querySelectorAll('#ballBoard .flask')].map(f => [...f.children].filter(b => b.classList.contains('ball')).map(b => +b.dataset.c)));

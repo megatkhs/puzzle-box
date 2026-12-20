@@ -1,12 +1,13 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
+const { play } = require('./lib/nav.cjs');
 // 雀牌BANGのコンボ：そろえるたびに +1、取れない牌のタップで 0。宝箱パイ（35）・鍵パイ（34）で宝箱・鍵、1つずつそろうと開いてアイテム
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const U = 'http://localhost:5173/';
-  const open = async save => { await p.evaluate(s => localStorage.setItem('puzzle-box:v1:bang', JSON.stringify(s)), save); await p.goto('about:blank'); await p.goto(U); await p.click('[data-go=bang]'); };
+  const open = async save => { await p.evaluate(s => localStorage.setItem('puzzle-box:v1:bang', JSON.stringify(s)), save); await p.goto('about:blank'); await p.goto(U); await play(p, 'bang'); };
   const combo = () => p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:v1:bang')).combo);
   const loot = () => p.evaluate(() => JSON.parse(localStorage.getItem('puzzle-box:treasure:bang') ?? '{"chest":0,"key":0}'));
   const undo = () => p.textContent('[data-item="bang:undo"] .count');

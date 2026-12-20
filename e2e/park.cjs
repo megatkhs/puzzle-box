@@ -1,5 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
+const { play } = require('./lib/nav.cjs');
 // ダイナマイト駐車場：出られる1本は外へ・ふさがっているとミス・全部出してクリア・3ミスで失敗・ヒント・放り投げ・再開・太いダイナマイト
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
@@ -10,10 +11,10 @@ const assert = require('assert');
   const get = k => p.evaluate(k => JSON.parse(localStorage.getItem('puzzle-box:' + k)), k);
   // A：横向き・右へ（B にふさがれている）、B：縦・上へ（出られる）
   const A = { x: 0, y: 1, len: 2, dir: 1 }, B = { x: 3, y: 0, len: 3, dir: 0 };
-  const open = async (sticks, miss = 0) => { if (sticks) await set('v1:park', { C: 4, R: 3, sticks, miss }); await p.goto('about:blank'); await p.goto(U); if (await p.isVisible('[data-go=park]')) await p.click('[data-go=park]'); await p.waitForTimeout(200); };
+  const open = async (sticks, miss = 0) => { if (sticks) await set('v1:park', { C: 4, R: 3, sticks, miss }); await p.goto('about:blank'); await p.goto(U); if (await p.isVisible('#title')) await play(p, 'park'); await p.waitForTimeout(200); };
   const n = () => p.locator('#parkBoard .stick').count();
   const tap = async i => { await p.click(`#parkBoard .stick >> nth=${i}`); await p.waitForTimeout(80); };
-  const livesText = () => p.textContent('#parkLives span');
+  const livesText = () => p.getAttribute('#parkLives', 'aria-label');
   const res = () => p.evaluate(() => document.querySelector('#result').hidden ? null : [document.querySelector('#result h2').getAttribute('aria-label'), ...[...document.querySelectorAll('#result .line')].map(e => e.textContent)].join(' / '));
   const count = id => p.textContent(`#${id} .count`);
 
@@ -28,7 +29,7 @@ const assert = require('assert');
   await open(); assert.strictEqual(await livesText(), 'ミスあと2回'); assert.strictEqual(await n(), 2);
   await tap(1); assert.strictEqual(await n(), 1);
   await tap(0); await p.waitForTimeout(200);
-  const won = await res(); console.log('クリア:', won); assert.match(won, /ぜんぶ爆破！ \/ 1連勝 \/ Lv\.2 へ/);
+  const won = await res(); console.log('クリア:', won); assert.match(won, /ぜんぶ爆破！ \/ 1連勝$/);
   assert.strictEqual(await get('level:park'), 2); assert.strictEqual(await get('v1:park'), null);
 
   // ヒント：出られる1本（B）が光る

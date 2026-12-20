@@ -1,5 +1,6 @@
 const { chromium, devices } = require('playwright');
 const assert = require('assert');
+const { play } = require('./lib/nav.cjs');
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
@@ -8,8 +9,12 @@ const assert = require('assert');
   const open = () => p.evaluate(() => document.querySelector('#help').open);
   const state = () => p.evaluate(() => [document.querySelector('#helpPrev').textContent, document.querySelector('#helpNext').textContent, [...document.querySelectorAll('#helpDots i')].findIndex(d => d.classList.contains('on'))].join(' / '));
   for (const id of ['dist', 'bang']) {
-    await p.click(`[data-go=${id}]`); await p.waitForTimeout(300);
-    assert(await open(), id + ': 初回に出ない');
+    // 初めて入ると練習盤面になり、遊び方は自動では開かない。？で開ける
+    await play(p, id); await p.waitForTimeout(300);
+    assert(!(await open()), id + ': 練習盤面なのに遊び方が自動で開いた');
+    assert(await p.isVisible(`#${id} .tutor`), id + ': 練習の説明が出ていない');
+    await p.click(`#${id} .help`); await p.waitForTimeout(300);
+    assert(await open(), id + ': ？で出ない');
     const shots = [];
     for (let i = 0; ; i++) {
       shots.push(await state());
@@ -17,9 +22,9 @@ const assert = require('assert');
       await p.click('#helpNext'); await p.waitForTimeout(500);
     }
     await p.click('#helpNext'); await p.waitForTimeout(450);
-    console.log(id, '初回に表示 →', shots.join(' | '), '→ 閉じた:', !(await open()));
+    console.log(id, '練習盤面・？で表示 →', shots.join(' | '), '→ 閉じた:', !(await open()));
     await p.goBack(); await p.waitForTimeout(200);
-    await p.click(`[data-go=${id}]`); await p.waitForTimeout(300);
+    await play(p, id); await p.waitForTimeout(300);
     assert(!(await open()), id + ': 2回目も出た'); 
     await p.click(`#${id} .help`); await p.waitForTimeout(300);
     assert(await open(), id + ': ？で出ない');
