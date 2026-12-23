@@ -1194,10 +1194,6 @@ header .other-games {
   transition: none;
   will-change: transform;
 }
-.tile.back {
-  background: linear-gradient(160deg, #3f9a6e, #2e7a57);
-  border-color: #2a6b4c;
-} /* シャッフルで裏返ったときの背（緑） */
 .tile.ghost {
   position: fixed;
   z-index: 60;

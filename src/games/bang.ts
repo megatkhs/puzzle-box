@@ -506,17 +506,21 @@ export const Bang: Game = (() => {
     fly(from);
     tutStep(); // 残ったトレイの牌は詰める
     let hit: [number, number][] = [];
+    let crashAnims: WAAPIAnimation[] = [];
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
     const n = combo,
       gotChest = t.k === CHEST,
       gotKey = t.k === KEY;
     const gift = [gotChest ? '🎉 宝箱ゲット！' : '', gotKey ? '🗝️ 鍵ゲット！' : ''].filter(Boolean).join(' ');
     const fire = () => {
+      // persist: true のアニメは完了時に WAAPIAnimationsLookups から自動削除されないため、次に切り替える前に cancel() して解放する
+      for (const a of crashAnims) a.cancel();
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
       buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
-      bang(ghosts, hit, n, gift, got, bonus);
+      const bangAnims = bang(ghosts, hit, n, gift, got, bonus);
       setTimeout(
         () => {
+          for (const a of bangAnims) a.cancel();
           for (const g of ghosts) g.remove();
           if (gotChest) gain('chest');
           if (gotKey) gain('key');
@@ -525,8 +529,8 @@ export const Bang: Game = (() => {
       );
     };
     if (ghosts.length) {
-      hit = crash(ghosts[0], ghosts[1], from.get(t)!);
-      // finished Promise や次フレーム待ちで衝突後に一瞬止まらないよう、1フレーム手前で発火させる
+      ({ hit, anims: crashAnims } = crash(ghosts[0], ghosts[1], from.get(t)!));
+      // setTimeout の遅延や次フレーム待ちで衝突後に一瞬止まらないよう、1フレーム手前で発火させてキレを優先する
       setTimeout(fire, Math.max(0, FLY - 16));
     } else setTimeout(fire, 0);
     check();
@@ -669,7 +673,11 @@ export const Bang: Game = (() => {
   }
   // 取った牌（picked）が、トレイにある同じ牌（target）めがけて飛ぶ。target も picked へまっすぐ飛び出して迎え撃ち、トレイの外でぶつかる
   // （トレイの中でぶつけると、詰めてくる右の牌や次に取った牌と重なるため）。ぶつかった位置の [x, y] を [target, picked] で返す
-  function crash(target: HTMLElement, picked: HTMLElement, a: DOMRect): [[number, number], [number, number]] {
+  function crash(
+    target: HTMLElement,
+    picked: HTMLElement,
+    a: DOMRect,
+  ): { hit: [number, number][]; anims: WAAPIAnimation[] } {
     const r = target.getBoundingClientRect();
     picked.style.left = r.left + 'px';
     picked.style.top = r.top + 'px'; // target と同じ位置から、ずらして描く
@@ -685,26 +693,36 @@ export const Bang: Game = (() => {
     const hx = mx + (vx / len) * r.width * 0.8,
       hy = my + (vy / len) * r.height * 0.8; // 飛んできた向きの側で、迎えた牌の縁にちょうど触れる位置
     // 迎え撃つ1枚目・飛んでいく2枚目とも、歪ませずにまっすぐ衝突位置まで突っ込む
-    waapi.animate(target, {
+    const targetAnim = waapi.animate(target, {
       transform: ['none', `translate(${mx}px, ${my}px)`],
       duration: FLY,
       ease: 'linear',
       persist: true,
     });
-    waapi.animate(picked, {
+    const pickedAnim = waapi.animate(picked, {
       transform: [`translate(${dx}px, ${dy}px) scale(${a.width / r.width})`, `translate(${hx}px, ${hy}px) scale(1)`],
       duration: FLY,
       ease: 'linear',
       persist: true,
     });
-    return [
-      [mx, my],
-      [hx, hy],
-    ];
+    return {
+      hit: [
+        [mx, my],
+        [hx, hy],
+      ],
+      anims: [targetAnim, pickedAnim],
+    };
   }
   // ぶつかった2枚がはじけ飛び、その場で BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
-  function bang(els: HTMLElement[], hit: [number, number][], n: number, gift: string, got: number, bonus: string) {
-    if (calm() || !els.length) return;
+  function bang(
+    els: HTMLElement[],
+    hit: [number, number][],
+    n: number,
+    gift: string,
+    got: number,
+    bonus: string,
+  ): WAAPIAnimation[] {
+    if (calm() || !els.length) return [];
     // hit 座標から衝突点と向きを計算する（getBoundingClientRect の再計算を待たずに即弾けさせる）
     const base = els[0];
     const bw = parseFloat(base.style.getPropertyValue('--tw')) || base.offsetWidth;
@@ -721,9 +739,9 @@ export const Bang: Game = (() => {
       d = bw * 1.6;
     // 左右に分かれて、回りながら飛び散って消える。取った牌は来た側へ、トレイの牌は反対側へ。上のトレイには戻らないよう、少し下へ落ちる
     const side = ux < 0 ? -1 : 1;
-    els.forEach((e, i) => {
+    const anims = els.map((e, i) => {
       const k = (i ? 1 : -1) * side;
-      waapi.animate(e, {
+      return waapi.animate(e, {
         transform: [
           `translate(${hit[i][0]}px, ${hit[i][1]}px) rotate(0deg) scale(1)`,
           `translate(${hit[i][0] + k * d}px, ${hit[i][1] + d * 0.5}px) rotate(${k * (40 + n * 4)}deg) scale(0.6)`,
@@ -748,6 +766,7 @@ export const Bang: Game = (() => {
     document.body.append(fx);
     setTimeout(() => fx.remove(), gift ? 1600 : 1000);
     points(got, bonus, x, y); // BANG! の真ん中から出て、すぐ下に止まる
+    return anims;
   }
   function undo() {
     if (busy) return;
@@ -759,7 +778,7 @@ export const Bang: Game = (() => {
     tutStep();
     buzz(TAP); // 戻した手ごたえ
   }
-  // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に裏返り、表に戻るときに新しい絵柄になっている（位置は変わらない）
+  // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に1回フリップし、真横になったときに新しい絵柄になる（位置は変わらない）
   function reshuffle() {
     if (busy || !items.use('shuffle')) return;
     const al = aliveTiles(),
@@ -779,7 +798,6 @@ export const Bang: Game = (() => {
     const tl = createTimeline({
       onComplete: () => {
         for (const t of al) {
-          t.el.classList.remove('back');
           setFace(t.el, t.k);
           t.el.style.removeProperty('transform');
           t.el.style.transitionProperty = '';
