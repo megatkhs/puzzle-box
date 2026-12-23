@@ -374,9 +374,8 @@ header h2 {
 .pts {
   position: fixed;
   z-index: 55;
-  transform: translate(-50%, -50%);
-  transform-origin: 0 0;
-  text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で。拡大縮小の軸（origin）を見た目の真ん中に合わせる */
+  translate: -50% -50%;
+  text-align: center; /* animejs が transform（x・y・scale）で動かすので、中央寄せは translate に分離して消えないようにする */
   pointer-events: none;
   font-size: 22px;
   font-weight: 900;
@@ -1192,15 +1191,15 @@ header .other-games {
 }
 .tile.flat {
   position: static;
+  transition: none;
+  will-change: transform;
 }
-.tile.back {
-  background: linear-gradient(160deg, #3f9a6e, #2e7a57);
-  border-color: #2a6b4c;
-} /* シャッフルで裏返ったときの背（緑） */
 .tile.ghost {
   position: fixed;
   z-index: 60;
   pointer-events: none;
+  transition: none;
+  will-change: transform, opacity;
 } /* BANG の演出用の写し（操作には関係しない） */
 @keyframes no {
   25% {
@@ -1319,14 +1318,14 @@ header .other-games {
 }
 @keyframes bang-word {
   0% {
-    scale: 0;
-    opacity: 0;
-  }
-  30% {
-    scale: 1.2;
+    scale: 0.65;
     opacity: 1;
   }
-  45%,
+  18% {
+    scale: 1.22;
+    opacity: 1;
+  }
+  38%,
   75% {
     scale: 1;
     opacity: 1;

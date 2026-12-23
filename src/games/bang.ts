@@ -1,3 +1,14 @@
+import {
+  animate,
+  cleanInlineStyles,
+  createTimeline,
+  cubicBezier,
+  type JSAnimation,
+  remove,
+  stagger,
+  type WAAPIAnimation,
+  waapi,
+} from 'animejs';
 import CHEST_SVG from '../assets/tiles/Chest.svg?raw';
 import { BANG_MAX_LV, bangFree, bangGenerate, CHEST, KEY, MATCH, range, shuffle, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
@@ -21,6 +32,7 @@ import {
   packTiles,
   pick,
   praise,
+  preloadFaces,
   result,
   setFace,
   showStreaks,
@@ -37,35 +49,41 @@ import {
 // 宝箱の絵（開封の演出では、ふた（.lid）だけを動かす）
 const CHEST_BIG = CHEST_SVG.replace('<svg ', '<svg class="chest-big" aria-hidden="true" ');
 
+// よく使うイージング（弾む動き）
+const POP_EASE = cubicBezier(0.3, 1.6, 0.5, 1);
+
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean };
 // コンボが増えたときの「COMBO」の文字：左から1文字ずつ跳ねる波と、真ん中から沈み込んで跳ね返るのを交互に（遊び方の図でも使う）
 export function comboWord(small: Element, n: number) {
   const ls = [...small.children];
+  remove(ls);
   if (n % 2)
-    ls.forEach((e, i) =>
-      e.animate(
-        [
-          { translate: '0 0' },
-          { translate: '0 -5px', rotate: '-6deg', offset: 0.4 },
-          { translate: '0 1px', rotate: '2deg', offset: 0.75 },
-          { translate: '0 0' },
-        ],
-        { duration: 420, delay: i * 45, easing: 'ease-out' },
-      ),
-    );
+    animate(ls, {
+      keyframes: {
+        '0%': { y: 0, rotate: 0 },
+        '40%': { y: -5, rotate: -6 },
+        '75%': { y: 1, rotate: 2 },
+        '100%': { y: 0, rotate: 0 },
+      },
+      duration: 420,
+      delay: stagger(45),
+      ease: 'outQuad',
+      onComplete: cleanInlineStyles,
+    });
   else
-    ls.forEach((e, i) =>
-      e.animate(
-        [
-          { translate: '0 0', scale: '1' },
-          { translate: '0 3px', scale: '1.15 .65', offset: 0.35 },
-          { translate: '0 -3px', scale: '.9 1.15', offset: 0.7 },
-          { translate: '0 0', scale: '1' },
-        ],
-        { duration: 460, delay: Math.abs(i - 2) * 60, easing: 'ease-out' },
-      ),
-    );
+    animate(ls, {
+      keyframes: {
+        '0%': { y: 0, scaleX: 1, scaleY: 1 },
+        '35%': { y: 3, scaleX: 1.15, scaleY: 0.65 },
+        '70%': { y: -3, scaleX: 0.9, scaleY: 1.15 },
+        '100%': { y: 0, scaleX: 1, scaleY: 1 },
+      },
+      duration: 460,
+      delay: stagger(60, { from: 'center' }),
+      ease: 'outQuad',
+      onComplete: cleanInlineStyles,
+    });
 }
 
 export const Bang: Game = (() => {
@@ -84,7 +102,7 @@ export const Bang: Game = (() => {
   const aliveTiles = () => tiles.filter((t) => t.alive);
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 演出の長さ（ms）。牌がトレイへ飛ぶ・そろった2枚がぶつかる
-  const FLY = 230,
+  const FLY = 160,
     HIT = 300;
   const BADGE_W = 72; // トレイの右横の得点・コンボ欄の幅（style.css と合わせる）
   let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
@@ -97,8 +115,9 @@ export const Bang: Game = (() => {
   let stuck = false; // 前の BANG のあと、窮地になったことがあるか
   let score = 0,
     shown = 0,
-    counting = 0,
-    pending = 0; // shown：右上に出している得点。pending：まだ届いていない「+N」の合計。「+N」が届いたら数え上げる（counting はその requestAnimationFrame）
+    countAnim: JSAnimation | null = null,
+    dealAnim: WAAPIAnimation | null = null,
+    pending = 0; // shown：右上に出している得点。pending：まだ届いていない「+N」の合計。「+N」が届いたら数え上げる（countAnim はそのアニメ）
   const POINT = 100;
   const records = kv('puzzle-box:best:');
   const today = () => new Date().toLocaleDateString('sv'); // 端末の日付で YYYY-MM-DD
@@ -113,9 +132,11 @@ export const Bang: Game = (() => {
   function showLoot(got?: 'chest' | 'key') {
     lootEl.innerHTML = `<span class="${loot.chest ? '' : 'none'}"><img src="${faceUrl(CHEST)}" alt="宝箱"><b>${loot.chest}</b></span><span class="${loot.key ? '' : 'none'}"><img src="${faceUrl(KEY)}" alt="鍵"><b>${loot.key}</b></span>`;
     if (got && !calm())
-      lootEl.children[got === 'chest' ? 0 : 1].animate([{ scale: 1.8 }, { scale: 1 }], {
+      animate(lootEl.children[got === 'chest' ? 0 : 1], {
+        scale: [1.8, 1],
         duration: 450,
-        easing: 'cubic-bezier(.3, 1.6, .5, 1)',
+        ease: POP_EASE,
+        onComplete: cleanInlineStyles,
       });
   }
   showLoot();
@@ -216,6 +237,7 @@ export const Bang: Game = (() => {
   }
 
   function start() {
+    void preloadFaces();
     lose();
     showLv();
     showStreaks();
@@ -242,20 +264,25 @@ export const Bang: Game = (() => {
   // 新しい盤面：下の段から順に、牌が上から落ちてきて積まれる
   function deal() {
     if (calm()) return;
-    const order = [...tiles].sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x),
-      step = Math.min(14, 700 / order.length);
-    order.forEach((t, i) =>
-      t.el.animate(
-        [
-          { opacity: 0, transform: 'translateY(-60%) scale(1.15)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        { duration: 320, delay: i * step, easing: 'cubic-bezier(.3, 1.4, .5, 1)', fill: 'backwards' },
-      ),
-    );
+    const els = [...tiles].sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x).map((t) => t.el),
+      step = Math.min(14, 700 / els.length);
+    const anim = waapi.animate(els, {
+      opacity: [0, 1],
+      transform: ['translateY(-60%) scale(1.15)', 'none'],
+      duration: 320,
+      delay: stagger(step),
+      ease: POP_EASE,
+      onComplete: (a) => {
+        // waapi.animate は完了時に commitStyles() で opacity:1 / transform:none を焼き付けるため、revert() で消して .gone 等が効くようにする
+        a.revert();
+        if (dealAnim === a) dealAnim = null;
+      },
+    });
+    dealAnim = anim;
   } // 配っている間も牌は取れる（待たせない）
   const resume = () =>
     tryResume<Save>('bang', (d) => {
+      void preloadFaces();
       setup(unpackTiles(d.tiles), d.C, d.R);
       for (const t of pick(tiles, d.gone)) t.alive = false;
       tray = pick(tiles, d.tray);
@@ -280,6 +307,10 @@ export const Bang: Game = (() => {
     score = 0;
     stuck = false;
     pending = 0;
+    countAnim?.pause();
+    countAnim = null;
+    dealAnim?.revert();
+    dealAnim = null;
   }
   function mount() {
     for (const t of tiles) {
@@ -435,6 +466,10 @@ export const Bang: Game = (() => {
     const from = new Map([...trayEls].map(([x, e]) => [x, e.getBoundingClientRect()]));
     from.set(t, t.el.getBoundingClientRect());
     t.alive = false;
+    // 配っている途中のアニメ（fill: both）が残っていると .gone の opacity:0 を上書きしてしまうので解除する
+    for (const a of t.el.getAnimations()) a.cancel();
+    t.el.style.removeProperty('opacity');
+    t.el.style.removeProperty('transform');
     streak.played('bang');
     const last = tray.findLastIndex((x) => x.k === t.k);
     tray.splice(last < 0 ? tray.length : last + 1, 0, t);
@@ -443,7 +478,7 @@ export const Bang: Game = (() => {
     buzz(TAP); // 押した手ごたえ。そろったときも、ぶつかる瞬間の振動とは別に、押した瞬間に返す
     if (same.length < MATCH) {
       update();
-      fly(from, t);
+      fly(from);
       tutStep();
       if (tray.length < TRAY) return check();
       busy = true;
@@ -470,28 +505,34 @@ export const Bang: Game = (() => {
     update();
     fly(from);
     tutStep(); // 残ったトレイの牌は詰める
-    const hit = ghosts.length ? crash(ghosts[0], ghosts[1], from.get(t)!) : ['', ''];
+    let hit: [number, number][] = [];
+    let crashAnims: WAAPIAnimation[] = [];
     fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
     const n = combo,
       gotChest = t.k === CHEST,
       gotKey = t.k === KEY;
     const gift = [gotChest ? '🎉 宝箱ゲット！' : '', gotKey ? '🗝️ 鍵ゲット！' : ''].filter(Boolean).join(' ');
-    setTimeout(
-      () => {
-        // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
-        buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
-        bang(ghosts, hit, n, gift, got, bonus);
-        setTimeout(
-          () => {
-            for (const g of ghosts) g.remove();
-            if (gotChest) gain('chest');
-            if (gotKey) gain('key');
-          },
-          calm() ? 0 : HIT,
-        );
-      },
-      calm() ? 0 : FLY,
-    );
+    const fire = () => {
+      // persist: true のアニメは完了時に WAAPIAnimationsLookups から自動削除されないため、次に切り替える前に cancel() して解放する
+      for (const a of crashAnims) a.cancel();
+      // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
+      buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
+      const bangAnims = bang(ghosts, hit, n, gift, got, bonus);
+      setTimeout(
+        () => {
+          for (const a of bangAnims) a.cancel();
+          for (const g of ghosts) g.remove();
+          if (gotChest) gain('chest');
+          if (gotKey) gain('key');
+        },
+        calm() ? 0 : HIT,
+      );
+    };
+    if (ghosts.length) {
+      ({ hit, anims: crashAnims } = crash(ghosts[0], ghosts[1], from.get(t)!));
+      // setTimeout の遅延や次フレーム待ちで衝突後に一瞬止まらないよう、1フレーム手前で発火させてキレを優先する
+      setTimeout(fire, Math.max(0, FLY - 16));
+    } else setTimeout(fire, 0);
     check();
   }
   // トレイの牌の写し。画面上の同じ位置・大きさで body に置く（トレイを描き直しても消えない）
@@ -506,29 +547,26 @@ export const Bang: Game = (() => {
     return g;
   }
   // 動かす前の位置から今の位置へ動かす（FLIP）。トレイに今ある牌のうち、前の位置を覚えているものだけ
-  function fly(from: Map<BangTile, DOMRect>, picked?: BangTile) {
+  function fly(from: Map<BangTile, DOMRect>) {
     if (calm()) return;
     for (const [t, e] of trayEls) {
       const a = from.get(t);
-      if (a) flyEl(e, a, t === picked);
+      if (a) flyEl(e, a);
     }
   }
-  function flyEl(e: HTMLElement, a: DOMRect, arc: boolean) {
+  function flyEl(e: HTMLElement, a: DOMRect) {
     // 拡大縮小は要素の中心を軸にかかるので、ずらす量も中心どうしの差で測る（左上の差だと、大きさが違う分だけずれて見える）
     const b = e.getBoundingClientRect(),
       dx = a.left + a.width / 2 - b.left - b.width / 2,
       dy = a.top + a.height / 2 - b.top - b.height / 2,
       s = a.width / b.width;
     if (Math.abs(dx) + Math.abs(dy) < 1) return;
-    const lift = arc ? Math.min(60, Math.abs(dy) * 0.4) : 0; // 盤面から飛ぶ牌は弧を描く
-    e.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
-        { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(s + 1.15) / 2})`, offset: 0.5 },
-        { transform: 'none' },
-      ],
-      { duration: FLY, easing: 'ease-out' },
-    );
+    waapi.animate(e, {
+      transform: [`translate(${dx}px, ${dy}px) scale(${s})`, 'none'],
+      duration: FLY,
+      ease: 'outCubic',
+      onComplete: (a) => a.revert(),
+    });
   }
   // トレイの右横に今のコンボ、トレイの上に得点（常に出す）。コンボが続くほど賑やかに：
   // 数字が大きくなり、色が BANG! と同じ段階（3・6・10）で変わる。増えた瞬間は強く弾んで傾き、火花が散る。
@@ -541,20 +579,21 @@ export const Bang: Game = (() => {
       cb.innerHTML = `<div class="aura"></div><b></b><small>${[...'COMBO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</small>`;
     const b = cb.querySelector('b')!;
     cb.dataset.n = b.dataset.n = b.textContent = String(combo);
-    if (!counting && !pending) shown = score; // 新しい盤面・再開・1手戻すなどは、数えずにそのまま出す
+    if (!countAnim && !pending) shown = score; // 新しい盤面・再開・1手戻すなどは、数えずにそのまま出す
     $('#bangScore').textContent = pts(shown);
     cb.className = `combo-badge ${combo >= 10 ? 'c10' : combo >= 6 ? 'c6' : combo >= 3 ? 'c3' : combo ? 'c1' : ''}`;
     cb.style.setProperty('--c', String(c));
     cb.style.setProperty('--h', String(Math.min(combo, 20))); // 後光の大きさは 20 コンボまで育つ
     if (was < 0 || combo <= was || calm()) return;
     const tilt = (combo % 2 ? 1 : -1) * (4 + c);
-    b.animate(
-      [
-        { scale: 1.3 + c * 0.07, rotate: `${tilt}deg` },
-        { scale: 1, rotate: '0deg' },
-      ],
-      { duration: 380 + c * 20, easing: 'cubic-bezier(.3, 1.6, .5, 1)' },
-    );
+    remove(b);
+    animate(b, {
+      scale: [1.3 + c * 0.07, 1],
+      rotate: [tilt, 0],
+      duration: 380 + c * 20,
+      ease: POP_EASE,
+      onComplete: cleanInlineStyles,
+    });
     comboWord(cb.querySelector('small')!, combo);
     const sparks = div('sparks'),
       k = 6 + c;
@@ -585,44 +624,60 @@ export const Bang: Game = (() => {
     const to = $('#bangScore').getBoundingClientRect(),
       dx = to.left + to.width / 2 - x,
       dy = to.top + to.height / 2 - y;
-    // 1秒のうち、前半は BANG の下で止まり、後半で右上へ飛ぶ。届いてから得点を数え上げる
-    e.animate(
-      [
-        { scale: 0, opacity: 0, translate: '0 0' },
-        { scale: 1.15, opacity: 1, translate: `0 ${below + 4}px`, offset: 0.12 },
-        { scale: 1, translate: `0 ${below}px`, offset: 0.5 },
-        { scale: 0.5, translate: `${dx}px ${dy}px`, opacity: 0.9 },
-      ],
-      { duration: 1000, easing: 'ease-in' },
-    ).onfinish = () => {
-      e.remove();
-      pending = Math.max(0, pending - n);
-      countUp(450); // 着いた分を数え上げる
-      const s = $('#bangScore');
-      s.animate([{ scale: 1.5, color: 'var(--accent)' }, { scale: 1 }], {
-        duration: 350,
-        easing: 'cubic-bezier(.3, 1.6, .5, 1)',
-      });
-    };
+    // 1秒のうち、前半は BANG の下で弾んで止まり、後半で加速して右上へ飛ぶ。届いてから得点を数え上げる
+    animate(e, {
+      keyframes: {
+        '0%': { scale: 0, opacity: 0, x: 0, y: 0, ease: 'outBack' },
+        '12%': { scale: 1.15, opacity: 1, x: 0, y: below + 4, ease: 'outQuad' },
+        '50%': { scale: 1, opacity: 1, x: 0, y: below, ease: 'inCubic' },
+        '100%': { scale: 0.5, opacity: 0.9, x: dx, y: dy },
+      },
+      duration: 1000,
+      onComplete: () => {
+        e.remove();
+        pending = Math.max(0, pending - n);
+        countUp(450); // 着いた分を数え上げる
+        const s = $('#bangScore');
+        remove(s);
+        s.style.removeProperty('color');
+        const accent = getComputedStyle(s).getPropertyValue('--accent').trim();
+        const ink = getComputedStyle(s).color;
+        animate(s, {
+          scale: [1.5, 1],
+          color: [accent, ink],
+          duration: 350,
+          ease: POP_EASE,
+          onComplete: cleanInlineStyles,
+        });
+      },
+    });
   }
   // 右上の得点を、いま出している数から「届いた分まで」（score − まだ飛んでいない分）D ms で数え上げる。BANG が続いたら、そこから続けて数える
   function countUp(D: number) {
-    cancelAnimationFrame(counting);
-    const el = $('#bangScore'),
-      from = shown,
-      t0 = performance.now();
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / D),
-        to = score - pending;
-      shown = Math.round(from + (to - from) * (1 - (1 - k) ** 3));
-      el.textContent = pts(shown); // 届いた瞬間に勢いよく増え、ゆっくり止まる
-      counting = k < 1 ? requestAnimationFrame(step) : 0;
-    };
-    counting = requestAnimationFrame(step);
+    countAnim?.pause();
+    const scoreEl = $('#bangScore'),
+      counter = { v: shown };
+    const anim = animate(counter, {
+      v: score - pending,
+      duration: D,
+      ease: 'outCubic',
+      onUpdate: () => {
+        shown = Math.round(counter.v);
+        scoreEl.textContent = pts(shown); // 届いた瞬間に勢いよく増え、ゆっくり止まる
+      },
+      onComplete: () => {
+        if (countAnim === anim) countAnim = null;
+      },
+    });
+    countAnim = anim;
   }
   // 取った牌（picked）が、トレイにある同じ牌（target）めがけて飛ぶ。target も picked へまっすぐ飛び出して迎え撃ち、トレイの外でぶつかる
-  // （トレイの中でぶつけると、詰めてくる右の牌や次に取った牌と重なるため）。ぶつかった位置の transform を [target, picked] で返す
-  function crash(target: HTMLElement, picked: HTMLElement, a: DOMRect): [string, string] {
+  // （トレイの中でぶつけると、詰めてくる右の牌や次に取った牌と重なるため）。ぶつかった位置の [x, y] を [target, picked] で返す
+  function crash(
+    target: HTMLElement,
+    picked: HTMLElement,
+    a: DOMRect,
+  ): { hit: [number, number][]; anims: WAAPIAnimation[] } {
     const r = target.getBoundingClientRect();
     picked.style.left = r.left + 'px';
     picked.style.top = r.top + 'px'; // target と同じ位置から、ずらして描く
@@ -637,50 +692,65 @@ export const Bang: Game = (() => {
       len = Math.hypot(vx, vy) || 1;
     const hx = mx + (vx / len) * r.width * 0.8,
       hy = my + (vy / len) * r.height * 0.8; // 飛んできた向きの側で、迎えた牌の縁にちょうど触れる位置
-    const hitT = `translate(${mx}px, ${my}px)`,
-      hitP = `translate(${hx}px, ${hy}px)`;
-    target.animate([{ transform: 'none' }, { transform: 'none', offset: 0.3 }, { transform: hitT }], {
+    // 迎え撃つ1枚目・飛んでいく2枚目とも、歪ませずにまっすぐ衝突位置まで突っ込む
+    const targetAnim = waapi.animate(target, {
+      transform: ['none', `translate(${mx}px, ${my}px)`],
       duration: FLY,
-      easing: 'ease-in',
-      fill: 'forwards',
+      ease: 'linear',
+      persist: true,
     });
-    const lift = Math.min(60, Math.abs(dy - hy) * 0.4);
-    picked.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(${a.width / r.width})` },
-        { transform: `translate(${(dx + hx) / 2}px, ${(dy + hy) / 2 - lift}px) scale(1.1)`, offset: 0.55 },
-        { transform: hitP },
+    const pickedAnim = waapi.animate(picked, {
+      transform: [`translate(${dx}px, ${dy}px) scale(${a.width / r.width})`, `translate(${hx}px, ${hy}px) scale(1)`],
+      duration: FLY,
+      ease: 'linear',
+      persist: true,
+    });
+    return {
+      hit: [
+        [mx, my],
+        [hx, hy],
       ],
-      { duration: FLY, easing: 'ease-in', fill: 'forwards' },
-    );
-    return [hitT, hitP];
+      anims: [targetAnim, pickedAnim],
+    };
   }
   // ぶつかった2枚がはじけ飛び、その場で BANG! の文字と火花が散る。コンボが続くほど文字も火花も大きく、色が変わる
-  function bang(els: HTMLElement[], hit: string[], n: number, gift: string, got: number, bonus: string) {
-    if (calm() || !els.length) return;
-    const [ra, rb] = els.map((e) => e.getBoundingClientRect());
-    const ax = ra.left + ra.width / 2,
-      ay = ra.top + ra.height / 2,
-      bx = rb.left + rb.width / 2,
-      by = rb.top + rb.height / 2;
+  function bang(
+    els: HTMLElement[],
+    hit: [number, number][],
+    n: number,
+    gift: string,
+    got: number,
+    bonus: string,
+  ): WAAPIAnimation[] {
+    if (calm() || !els.length) return [];
+    // hit 座標から衝突点と向きを計算する（getBoundingClientRect の再計算を待たずに即弾けさせる）
+    const base = els[0];
+    const bw = parseFloat(base.style.getPropertyValue('--tw')) || base.offsetWidth;
+    const bh = parseFloat(base.style.getPropertyValue('--th')) || base.offsetHeight;
+    const bl = parseFloat(base.style.left);
+    const bt = parseFloat(base.style.top);
+    const ax = bl + bw / 2 + hit[0][0],
+      ay = bt + bh / 2 + hit[0][1],
+      bx = bl + bw / 2 + hit[1][0],
+      by = bt + bh / 2 + hit[1][1];
     const x = (ax + bx) / 2,
       y = (ay + by) / 2,
       ux = bx - ax,
-      d = ra.width * 1.6;
+      d = bw * 1.6;
     // 左右に分かれて、回りながら飛び散って消える。取った牌は来た側へ、トレイの牌は反対側へ。上のトレイには戻らないよう、少し下へ落ちる
     const side = ux < 0 ? -1 : 1;
-    els.forEach((e, i) => {
+    const anims = els.map((e, i) => {
       const k = (i ? 1 : -1) * side;
-      e.animate(
-        [
-          { transform: hit[i], opacity: 1 },
-          {
-            transform: `${hit[i]} translate(${k * d}px, ${d * 0.5}px) rotate(${k * (40 + n * 4)}deg) scale(.6)`,
-            opacity: 0,
-          },
+      return waapi.animate(e, {
+        transform: [
+          `translate(${hit[i][0]}px, ${hit[i][1]}px) rotate(0deg) scale(1)`,
+          `translate(${hit[i][0] + k * d}px, ${hit[i][1] + d * 0.5}px) rotate(${k * (40 + n * 4)}deg) scale(0.6)`,
         ],
-        { duration: HIT + 100, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' },
-      );
+        opacity: [1, 0],
+        duration: HIT + 100,
+        ease: cubicBezier(0.2, 0.7, 0.4, 1),
+        persist: true,
+      });
     });
     const fx = div('bang-fx'),
       c = Math.min(n, 10),
@@ -696,6 +766,7 @@ export const Bang: Game = (() => {
     document.body.append(fx);
     setTimeout(() => fx.remove(), gift ? 1600 : 1000);
     points(got, bonus, x, y); // BANG! の真ん中から出て、すぐ下に止まる
+    return anims;
   }
   function undo() {
     if (busy) return;
@@ -707,7 +778,7 @@ export const Bang: Game = (() => {
     tutStep();
     buzz(TAP); // 戻した手ごたえ
   }
-  // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に裏返り、表に戻るときに新しい絵柄になっている（位置は変わらない）
+  // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に1回フリップし、真横になったときに新しい絵柄になる（位置は変わらない）
   function reshuffle() {
     if (busy || !items.use('shuffle')) return;
     const al = aliveTiles(),
@@ -717,32 +788,47 @@ export const Bang: Game = (() => {
     });
     buzz([20, 40, 20, 40, 20, 40, 50]); // ガラガラと混ざる手ごたえ
     update();
-    if (calm()) return void al.forEach((t) => setFace(t.el, t.k));
+    if (calm() || !al.length) return void al.forEach((t) => setFace(t.el, t.k));
+    dealAnim?.revert();
+    dealAnim = null;
     busy = true;
-    const FLIP = 420,
+    const FLIP = 320,
+      HALF = FLIP / 2,
       last = Math.max(...al.map((t) => t.x + t.y)) || 1;
-    for (const t of al) {
-      const delay = ((t.x + t.y) / last) * 380; // 左上から右下へ波のように
-      const flip = [
-        { transform: 'scaleX(1)' },
-        { transform: 'scaleX(0)', offset: 0.25 },
-        { transform: 'scaleX(1)', offset: 0.5 },
-        { transform: 'scaleX(0)', offset: 0.75 },
-        { transform: 'scaleX(1)' },
-      ];
-      t.el.animate(flip, { duration: FLIP, delay, easing: 'ease-in-out' });
-      setTimeout(() => t.el.classList.add('back'), delay + FLIP * 0.25); // 半分回ったところで裏（緑の背）
-      setTimeout(
-        () => {
-          t.el.classList.remove('back');
+    const tl = createTimeline({
+      onComplete: () => {
+        for (const t of al) {
           setFace(t.el, t.k);
+          t.el.style.removeProperty('transform');
+          t.el.style.transitionProperty = '';
+        }
+        busy = false;
+      },
+    });
+    for (const t of al) {
+      t.el.style.transitionProperty = 'filter';
+      const delay = ((t.x + t.y) / last) * 300; // 左上から右下へ波のように
+      // 歪ませずに1回だけフリップ：真横（scaleX: 0）で絵柄を替えて戻る
+      tl.add(
+        t.el,
+        {
+          scaleX: [1, 0],
+          duration: HALF,
+          ease: 'inSine',
         },
-        delay + FLIP * 0.75,
-      ); // もう半分で表に戻り、新しい絵柄
+        delay,
+      )
+        .call(() => setFace(t.el, t.k), delay + HALF)
+        .add(
+          t.el,
+          {
+            scaleX: [0, 1],
+            duration: HALF,
+            ease: 'outSine',
+          },
+          delay + HALF,
+        );
     }
-    setTimeout(() => {
-      busy = false;
-    }, 380 + FLIP);
   }
 
   $('#bangUndo').onclick = undo;
