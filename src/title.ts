@@ -1,4 +1,4 @@
-import { $, buzz, flash, go, kv, store, TAP } from './ui.ts';
+import { $, buzz, flash, go, kv, preloadFaces, store, TAP } from './ui.ts';
 
 // ── タイトル画面とゲーム切り替えのハーフモーダル ──
 // 起動したら、最後に遊んだゲームのタイトル画面を開く。左上の「ほかのゲーム」からシートを出して別のゲームに切り替える
@@ -62,6 +62,7 @@ let shown: GameId = lastGame();
 /** タイトル画面を g のゲームで描く。anim なら切り替えの演出をつける */
 export function renderTitle(g: GameId, anim = false) {
   shown = g;
+  if (g === 'bang') void preloadFaces();
   screen.dataset.game = g;
   for (const c of screen.querySelectorAll<HTMLElement>('.title-card')) {
     c.hidden = c.dataset.game !== g;
