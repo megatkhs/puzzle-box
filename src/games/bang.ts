@@ -795,9 +795,10 @@ export const Bang: Game = (() => {
     busy = true;
     const FLIP = 320,
       HALF = FLIP / 2,
+      WAVE = 300,
       last = Math.max(...al.map((t) => t.x + t.y)) || 1;
     for (const t of al) {
-      const delay = ((t.x + t.y) / last) * 300; // 左上から右下へ波のように
+      const delay = ((t.x + t.y) / last) * WAVE; // 左上から右下へ波のように
       // メインスレッド rAF によるコマ落ちを避けるため、GPU コンポジタ駆動の 1 回フリップにする
       t.el.animate(
         [
@@ -812,7 +813,7 @@ export const Bang: Game = (() => {
     setTimeout(() => {
       for (const t of al) setFace(t.el, t.k);
       busy = false;
-    }, 300 + FLIP);
+    }, WAVE + FLIP);
   }
 
   $('#bangUndo').onclick = undo;
