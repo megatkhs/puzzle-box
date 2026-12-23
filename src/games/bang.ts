@@ -1,7 +1,6 @@
 import {
   animate,
   cleanInlineStyles,
-  createTimeline,
   cubicBezier,
   type JSAnimation,
   remove,
@@ -49,8 +48,9 @@ import {
 // 宝箱の絵（開封の演出では、ふた（.lid）だけを動かす）
 const CHEST_BIG = CHEST_SVG.replace('<svg ', '<svg class="chest-big" aria-hidden="true" ');
 
-// よく使うイージング（弾む動き）
+// よく使うイージング（弾む動き）。waapi.animate では CSS 文字列を渡して linear(101点) への変換を避ける
 const POP_EASE = cubicBezier(0.3, 1.6, 0.5, 1);
+const POP_CSS = 'cubic-bezier(0.3, 1.6, 0.5, 1)';
 
 // ── 雀牌BANG（トレイに同じパイが MATCH 枚そろうと消える） ──
 type BangTile = Tile & { el: HTMLDivElement; alive: boolean };
@@ -101,8 +101,9 @@ export const Bang: Game = (() => {
   const screen = $('#bang');
   const aliveTiles = () => tiles.filter((t) => t.alive);
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 演出の長さ（ms）。牌がトレイへ飛ぶ・そろった2枚がぶつかる
-  const FLY = 160,
+  // 演出の長さ（ms）。牌がトレイへ飛ぶ・そろった2枚がぶつかる・はじける
+  const FLY = 230,
+    CRASH = 160,
     HIT = 300;
   const BADGE_W = 72; // トレイの右横の得点・コンボ欄の幅（style.css と合わせる）
   let trayEls = new Map<BangTile, HTMLElement>(); // トレイに今描いている牌の要素
@@ -271,7 +272,7 @@ export const Bang: Game = (() => {
       transform: ['translateY(-60%) scale(1.15)', 'none'],
       duration: 320,
       delay: stagger(step),
-      ease: POP_EASE,
+      ease: POP_CSS,
       onComplete: (a) => {
         // waapi.animate は完了時に commitStyles() で opacity:1 / transform:none を焼き付けるため、revert() で消して .gone 等が効くようにする
         a.revert();
@@ -507,7 +508,7 @@ export const Bang: Game = (() => {
     tutStep(); // 残ったトレイの牌は詰める
     let hit: [number, number][] = [];
     let crashAnims: WAAPIAnimation[] = [];
-    fxUntil = Date.now() + (calm() ? 0 : FLY + HIT);
+    fxUntil = Date.now() + (calm() ? 0 : CRASH + HIT);
     const n = combo,
       gotChest = t.k === CHEST,
       gotKey = t.k === KEY;
@@ -531,7 +532,7 @@ export const Bang: Game = (() => {
     if (ghosts.length) {
       ({ hit, anims: crashAnims } = crash(ghosts[0], ghosts[1], from.get(t)!));
       // setTimeout の遅延や次フレーム待ちで衝突後に一瞬止まらないよう、1フレーム手前で発火させてキレを優先する
-      setTimeout(fire, Math.max(0, FLY - 16));
+      setTimeout(fire, Math.max(0, CRASH - 16));
     } else setTimeout(fire, 0);
     check();
   }
@@ -564,7 +565,7 @@ export const Bang: Game = (() => {
     waapi.animate(e, {
       transform: [`translate(${dx}px, ${dy}px) scale(${s})`, 'none'],
       duration: FLY,
-      ease: 'outCubic',
+      ease: 'ease-out',
       onComplete: (a) => a.revert(),
     });
   }
@@ -692,17 +693,17 @@ export const Bang: Game = (() => {
       len = Math.hypot(vx, vy) || 1;
     const hx = mx + (vx / len) * r.width * 0.8,
       hy = my + (vy / len) * r.height * 0.8; // 飛んできた向きの側で、迎えた牌の縁にちょうど触れる位置
-    // 迎え撃つ1枚目・飛んでいく2枚目とも、歪ませずにまっすぐ衝突位置まで突っ込む
+    // 迎え撃つ1枚目・飛んでいく2枚目とも、加速しながらまっすぐ衝突位置まで突っ込む
     const targetAnim = waapi.animate(target, {
       transform: ['none', `translate(${mx}px, ${my}px)`],
-      duration: FLY,
-      ease: 'linear',
+      duration: CRASH,
+      ease: 'ease-in',
       persist: true,
     });
     const pickedAnim = waapi.animate(picked, {
       transform: [`translate(${dx}px, ${dy}px) scale(${a.width / r.width})`, `translate(${hx}px, ${hy}px) scale(1)`],
-      duration: FLY,
-      ease: 'linear',
+      duration: CRASH,
+      ease: 'ease-in',
       persist: true,
     });
     return {
@@ -748,7 +749,7 @@ export const Bang: Game = (() => {
         ],
         opacity: [1, 0],
         duration: HIT + 100,
-        ease: cubicBezier(0.2, 0.7, 0.4, 1),
+        ease: 'cubic-bezier(0.2, 0.7, 0.4, 1)',
         persist: true,
       });
     });
@@ -794,41 +795,25 @@ export const Bang: Game = (() => {
     busy = true;
     const FLIP = 320,
       HALF = FLIP / 2,
+      WAVE = 300,
       last = Math.max(...al.map((t) => t.x + t.y)) || 1;
-    const tl = createTimeline({
-      onComplete: () => {
-        for (const t of al) {
-          setFace(t.el, t.k);
-          t.el.style.removeProperty('transform');
-          t.el.style.transitionProperty = '';
-        }
-        busy = false;
-      },
-    });
     for (const t of al) {
-      t.el.style.transitionProperty = 'filter';
-      const delay = ((t.x + t.y) / last) * 300; // 左上から右下へ波のように
-      // 歪ませずに1回だけフリップ：真横（scaleX: 0）で絵柄を替えて戻る
-      tl.add(
-        t.el,
-        {
-          scaleX: [1, 0],
-          duration: HALF,
-          ease: 'inSine',
-        },
-        delay,
-      )
-        .call(() => setFace(t.el, t.k), delay + HALF)
-        .add(
-          t.el,
-          {
-            scaleX: [0, 1],
-            duration: HALF,
-            ease: 'outSine',
-          },
-          delay + HALF,
-        );
+      const delay = ((t.x + t.y) / last) * WAVE; // 左上から右下へ波のように
+      // メインスレッド rAF によるコマ落ちを避けるため、GPU コンポジタ駆動の 1 回フリップにする
+      t.el.animate(
+        [
+          { transform: 'scaleX(1)', easing: 'ease-in' },
+          { transform: 'scaleX(0)', easing: 'ease-out' },
+          { transform: 'scaleX(1)' },
+        ],
+        { duration: FLIP, delay },
+      );
+      setTimeout(() => setFace(t.el, t.k), delay + HALF);
     }
+    setTimeout(() => {
+      for (const t of al) setFace(t.el, t.k);
+      busy = false;
+    }, WAVE + FLIP);
   }
 
   $('#bangUndo').onclick = undo;

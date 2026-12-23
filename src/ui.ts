@@ -188,8 +188,7 @@ export const tileEl = (k: number) => {
   setFace(e, k);
   return e;
 };
-// パイ画像を裏で先読み・デコードしてメモリに保持する（遅い回線や dev 環境でも盤面が真っ白にならないように）
-const preloaded: HTMLImageElement[] = [];
+// パイ画像を裏で先読み・デコードする（常時保持せず、完了後に参照を手放す）
 let facesReady: Promise<void> | null = null;
 export function preloadFaces(): Promise<void> {
   if (facesReady) return facesReady;
@@ -197,7 +196,6 @@ export function preloadFaces(): Promise<void> {
     Object.values(FACES).map((url) => {
       const img = new Image();
       img.src = url;
-      preloaded.push(img);
       return img.decode().catch(() => {});
     }),
   ).then(() => {});

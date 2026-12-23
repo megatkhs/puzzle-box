@@ -1192,14 +1192,12 @@ header .other-games {
 .tile.flat {
   position: static;
   transition: none;
-  will-change: transform;
 }
 .tile.ghost {
   position: fixed;
   z-index: 60;
   pointer-events: none;
   transition: none;
-  will-change: transform, opacity;
 } /* BANG の演出用の写し（操作には関係しない） */
 @keyframes no {
   25% {
