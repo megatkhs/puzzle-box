@@ -396,6 +396,153 @@ const { launch, play, pause } = require('./lib/nav.cjs');
     console.log('コンボの札 OK');
   };
 
+  // 「動きを減らす」設定でも、おそうじで消えたブロックが画面に残らない
+  const reduced = async () => {
+    const { p, set, get, reopen, ready } = await open({ reducedMotion: 'reduce' });
+    await set('seen:block', 1);
+    await set('v1:block', {
+      ...base,
+      grid: low('5', '111111..', '22222...'),
+      tray: [null, null, null],
+      gauge: 11,
+      spin: 1,
+    });
+    await reopen();
+    await ready();
+    await p.waitForTimeout(500);
+    assert.strictEqual((await get('v1:block')).grid.filter(Boolean).length, 1);
+    assert.strictEqual(await p.locator('#blockBoard .filled').count(), 1, '消えたブロックが画面に残っている');
+    console.log('動きを減らす設定のおそうじ OK');
+  };
+
+  // 初めてのゲームは「新記録！」にしない
+  const first = async () => {
+    const { p, set, get, reopen, carry } = await open();
+    await set('seen:block', 1);
+    await reopen();
+    assert.strictEqual((await get('v1:block')).first, true);
+    const chk = Array.from({ length: 64 }, (_, i) => (((i % 8) + ((i / 8) | 0)) % 2 ? 3 : 0));
+    await set('v1:block', { ...base, first: true, grid: chk, tray: [dot(), dot(), bar(3)] });
+    await reopen();
+    await carry(0, [0, 0], 1, 1);
+    await p.waitForTimeout(300);
+    await carry(1, [2, 0], 1, 1);
+    await p.waitForSelector('#result:not([hidden])');
+    assert.strictEqual(await p.getAttribute('#result h2', 'aria-label'), 'ここまで！');
+    await p.click('#resultBtns .primary');
+    await p.waitForTimeout(200);
+    assert.strictEqual((await get('v1:block')).first, false);
+    console.log('初めてのゲームの結果 OK');
+  };
+
+  // 得点を数えている間に新しいゲームにしても、前の得点が残らない
+  const recount = async () => {
+    const { p, set, get, reopen, carry } = await open();
+    await set('seen:block', 1);
+    await set('v1:block', { ...base, score: 1000, grid: low('3', '1111111.') });
+    await reopen();
+    await p.waitForTimeout(300);
+    await p.evaluate(() => {
+      const click = (q) => document.querySelector(q)?.click();
+      const watch = () => {
+        if (document.querySelector('#blockScore').textContent === '1000') return requestAnimationFrame(watch);
+        click('#block [data-pause]');
+        const go = () => {
+          if (JSON.parse(localStorage.getItem('puzzle-box:v1:block')).score === 0) return;
+          if (document.querySelector('#pause').open) click('#pauseNew');
+          else click('#dlgBtns .primary');
+          requestAnimationFrame(go);
+        };
+        go();
+      };
+      watch();
+    });
+    await carry(0, [7, 7], 1, 1);
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('puzzle-box:v1:block')).score === 0);
+    await p.waitForTimeout(700);
+    assert.strictEqual((await get('v1:block')).score, 0);
+    assert.strictEqual(await p.textContent('#blockScore'), '0');
+    console.log('数え上げ中の新しいゲーム OK');
+  };
+
+  // ルーレットの途中でタイトルへ戻る：タイトルでは震えず、戻れば続きから遊べる
+  const away = async () => {
+    const { p, set, get, reopen, ready } = await open();
+    await p.addInitScript(() => {
+      window.__v = 0;
+      navigator.vibrate = () => (window.__v++, true);
+    });
+    await set('seen:block', 1);
+    await set('v1:block', { ...base, grid: low('5'), tray: [null, null, null], gauge: 11, spin: 4 });
+    await reopen();
+    await p.waitForSelector('#blockSpin:not([hidden])');
+    await p.waitForTimeout(1500);
+    assert((await p.evaluate(() => window.__v)) > 0, 'ルーレットで震えていない');
+    await p.goBack();
+    await p.waitForSelector('#title:not([hidden])');
+    await p.evaluate(() => {
+      window.__v = 0;
+    });
+    await ready();
+    await p.waitForTimeout(300);
+    assert.strictEqual(await p.evaluate(() => window.__v), 0, 'タイトルで震えた');
+    await play(p, 'block');
+    assert.strictEqual((await get('v1:block')).score, 50);
+    assert.strictEqual(await p.locator('.bk-slot .bk-piece').count(), 3);
+    console.log('ルーレット中にタイトルへ OK');
+  };
+
+  // 自力の全消し・得点2倍の減り方・運んでいる間の中断・チャンス中に盤面の余白を押す
+  const misc = async () => {
+    const { p, set, get, reopen, carry } = await open();
+    await set('seen:block', 1);
+    await set('v1:block', { ...base, grid: low('1111111.'), twice: 3 });
+    await reopen();
+    await p.waitForTimeout(300);
+    await carry(1, [3, 3], 1, 1, false);
+    await p.evaluate(() =>
+      document
+        .querySelector('#block')
+        .dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })),
+    );
+    await p.mouse.up();
+    await p.waitForTimeout(400);
+    let s = await get('v1:block');
+    assert(s.tray.every(Boolean) && s.grid.filter(Boolean).length === 7, '中断したのに置かれた');
+    assert.strictEqual(await p.locator('.bk-slot .bk-piece').count(), 3);
+    await carry(0, [7, 7], 1, 1);
+    await p.waitForTimeout(100);
+    s = await get('v1:block');
+    assert.strictEqual(s.score, (1 + 10) * 2 + 500);
+    assert.strictEqual(s.twice, 2);
+    assert(s.grid.every((v) => !v));
+
+    await set('v1:block', {
+      ...base,
+      grid: Array.from({ length: 64 }, (_, i) => (i === 7 ? 8 : i === 60 ? 5 : 0)),
+      tray: [null, dot(8), dot(8)],
+      chance: {
+        to: [
+          [7, 0],
+          [2, 7],
+          [3, 7],
+        ],
+        placed: [{ i: 0, p: dot(8), x: 7, y: 0 }],
+      },
+    });
+    await reopen();
+    await p.waitForTimeout(500);
+    const r = await p.locator('#blockBoard').boundingBox(),
+      cell = (r.width - 12) / 8;
+    await p.mouse.move(r.x + 2, r.y + 6 + cell * 1.5);
+    await p.mouse.down();
+    await p.waitForTimeout(100);
+    assert.strictEqual((await get('v1:block')).chance.placed.length, 1, '余白を押して、隣の段をつかんだ');
+    await p.mouse.up();
+    console.log('全消し・得点2倍・中断・余白 OK');
+  };
+
+  await Promise.all([reduced, first, recount, away, misc].map((f) => f()));
   await Promise.all([tutorial, basics, combo, prizes([0, 1, 2]), prizes([3, 4]), sweep, end].map((f) => f()));
   console.log('errors:', errs);
   assert.deepStrictEqual(errs, []);

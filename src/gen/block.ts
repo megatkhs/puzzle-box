@@ -3,7 +3,7 @@ import { range, rnd, shuffle } from './common.ts';
 // ── ドカンと一掃：8×8 にブロックを置き、縦横にそろった列を消す（スコアを伸ばす、終わりのないゲーム） ──
 // 盤面は 64 マスの配列。0＝空き、1〜BLOCK_KINDS＝色、BLOCK_GOLD＝一掃チャンスの金
 export const BLOCK_N = 8;
-export const BLOCK_KINDS = 7;
+const BLOCK_KINDS = 7;
 export const BLOCK_GOLD = 8;
 /** 何列消すとルーレットが回るか */
 export const BLOCK_FULL = 10;
@@ -167,7 +167,7 @@ export function blockDeal(g: number[], tiny = false): BlockPiece[] {
 }
 
 // ── 一掃チャンス：盤面をちょうど空にできる3つのブロックを、盤面に合わせて切り出す ──
-export interface BlockSweep {
+interface BlockSweep {
   /** 先に金の粉にして消すマス（じゃまで空にできないとき。ふつうは空） */
   dust: number[];
   pieces: BlockPiece[];

@@ -25,7 +25,6 @@ import {
 import { makeTutor } from '../tutor.ts';
 import {
   $,
-  buzz,
   CLEAR,
   div,
   type Game,
@@ -40,6 +39,7 @@ import {
   THUD,
   TICK,
   tryResume,
+  buzz as vibrate,
 } from '../ui.ts';
 
 // ── ドカンと一掃（ブロックを置いて列を消す。10列でルーレット、金賞なら盤面を一掃できる） ──
@@ -58,7 +58,7 @@ export const BLOCK_COLORS = [
   '#a98add',
   '#ffc21f',
 ];
-export const PRIZE: Record<BlockPrize, { name: string; note: string; color: string; icon: string }> = {
+const PRIZE: Record<BlockPrize, { name: string; note: string; color: string; icon: string }> = {
   gold: { name: '金賞！', note: '一掃チャンス', color: '#ffc21f', icon: `<img src="${crownUrl}" alt="">` },
   tidy: { name: 'おそうじ', note: '埋まっている2列が消える', color: '#74c27a', icon: `<img src="${broomUrl}" alt="">` },
   twice: { name: '得点2倍', note: 'これから6手のあいだ', color: '#ef7d76', icon: '<b>×2</b>' },
@@ -116,7 +116,7 @@ interface Placed {
   y: number;
 }
 interface Chance {
-  /** 答えの一例（tray の順の左上） */
+  /** 答えの一例（tray の順の左上）。画面には出さない。E2E がこのとおりに置いて確かめる */
   to: [number, number][];
   /** 盤面に置いた金ブロック。3つ目を置くまでは動かし直せる */
   placed: Placed[];
@@ -128,6 +128,8 @@ interface Save {
   combo: number;
   /** 今の手札で、もう1列消したか（手札ごとに1列消せばコンボが続く） */
   cleared: boolean;
+  /** 記録がまだない、初めてのゲームか */
+  first: boolean;
   gauge: number;
   twice: number;
   gold: boolean;
@@ -175,6 +177,7 @@ export const Block: Game = (() => {
     score = 0,
     combo = 0,
     cleared = false,
+    first = false,
     gauge = 0,
     twice = 0,
     gold = false,
@@ -218,6 +221,7 @@ export const Block: Game = (() => {
         score,
         combo,
         cleared,
+        first,
         gauge,
         twice,
         gold,
@@ -230,6 +234,7 @@ export const Block: Game = (() => {
   function start() {
     grid = new Array<number>(N * N).fill(0);
     score = combo = gauge = twice = 0;
+    first = !best;
     cleared = gold = small = false;
     pending = null;
     chance = null;
@@ -314,6 +319,7 @@ export const Block: Game = (() => {
       }
       ({ grid, tray, score, combo, gauge, twice } = d);
       cleared = !!d.cleared;
+      first = !!d.first;
       gold = !!d.gold;
       small = !!d.small;
       pending = d.spin;
@@ -325,8 +331,13 @@ export const Block: Game = (() => {
       else checkEnd(400);
     });
 
+  /** 演出はタイトルへ戻っても裏で最後まで進むので、見えていない間は震わせない */
+  const buzz: typeof vibrate = (p) => {
+    if (!screen.hidden) vibrate(p);
+  };
   function mount() {
     run++;
+    counting++; // 前のゲームの数え上げを止める
     over = locked = record = false;
     drag?.el.remove();
     drag = null;
@@ -601,6 +612,7 @@ export const Block: Game = (() => {
   /** もう空きになったマス（was は消える前の盤面）を、delay(i) ms 後に1つずつ弾けさせる。全部終わるまでの時間を返す */
   function pop(list: Iterable<number>, was: number[], delay: (i: number) => number, color?: string) {
     if (calm()) {
+      for (const i of list) popping.delete(i);
       render();
       return 0;
     }
@@ -718,7 +730,7 @@ export const Block: Game = (() => {
   function earn(n: number) {
     score += n;
     if (score <= best) return;
-    record = best > 0;
+    record = !first; // 初めてのゲームは、比べる記録がないので新記録にしない
     best = score;
     bests.save('block', best);
   }
@@ -889,6 +901,7 @@ export const Block: Game = (() => {
         ],
         { duration: 560, easing: 'ease-out' },
       ).finished;
+      if (my !== run) return;
     }
     shownGauge = 0;
     drawTop();
@@ -902,6 +915,7 @@ export const Block: Game = (() => {
         );
         prizeEl.querySelector('small')!.textContent = `金賞の枠 ${Math.round(old[0] + (now[0] - old[0]) * t)}%`;
       });
+      if (my !== run) return;
       buzz(TAP);
       await beat(350);
     }
@@ -973,7 +987,7 @@ export const Block: Game = (() => {
     await beat(key === 'gold' ? 1300 : 1050);
     if (my !== run) return;
     // 5. 金賞は金色があふれて次の場面へ。ほかの賞は、アイコンが効き目のある場所へ飛んでいく
-    if (key === 'gold' && grid.some(Boolean)) return flood();
+    if (key === 'gold' && grid.some(Boolean)) return flood(my);
     const target: Pt =
       key === 'tidy' && lines[0].length
         ? cellMid(lines[0][0])
@@ -986,10 +1000,13 @@ export const Block: Game = (() => {
       fly = fx('bk-fly', at, PRIZE[key].icon);
     won.replaceChildren();
     if (!calm())
-      void spinEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' }).finished.then((a) => {
-        spinEl.hidden = true;
-        a.cancel();
-      });
+      void spinEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' }).finished.then(
+        (a) => {
+          spinEl.hidden = true;
+          a.cancel();
+        },
+        () => {}, // 新しいゲームになって取り消された
+      );
     else spinEl.hidden = true;
     await play(
       fly,
@@ -1020,9 +1037,11 @@ export const Block: Game = (() => {
         step(1);
         return ok();
       }
+      const my = run;
       let t = 0,
         prev = performance.now();
       const tick = () => {
+        if (my !== run) return ok(); // 新しいゲームになった
         const now = performance.now();
         t = Math.min(1, t + (Math.min(50, now - prev) / ms) * (skip && hurry ? 5 : 1));
         prev = now;
@@ -1039,7 +1058,7 @@ export const Block: Game = (() => {
       if (!l.length) continue;
       const a = cellMid(l[0]),
         b = cellMid(l[l.length - 1]),
-        broom = fx('bk-fly broom', a, PRIZE.tidy.icon),
+        broom = fx('bk-fly', a, PRIZE.tidy.icon),
         ms = 110 + l.length * 55;
       buzz([20, 40, 20, 40, 20]);
       pop(l, was, (i) => 60 + l.indexOf(i) * 55);
@@ -1068,7 +1087,7 @@ export const Block: Game = (() => {
 
   // ── 一掃チャンス ──
   /** 金賞の盤から金色が画面いっぱいに広がり、引いていくとチャンスの画面になっている */
-  async function flood() {
+  async function flood(my: number) {
     if (calm()) {
       spinEl.hidden = true;
       return;
@@ -1079,6 +1098,7 @@ export const Block: Game = (() => {
       easing: 'cubic-bezier(.6,0,.8,.6)',
       fill: 'forwards',
     }).finished;
+    if (my !== run) return;
     spinEl.hidden = true;
     screen.classList.add('chance');
     void play(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' });
@@ -1165,6 +1185,7 @@ export const Block: Game = (() => {
       score: score + gain + (swept ? SWEEP : 0),
       combo: n ? combo + 1 : 0,
       cleared: n > 0,
+      first,
       gauge,
       twice: Math.max(0, twice - 1),
       gold,
@@ -1332,8 +1353,10 @@ export const Block: Game = (() => {
   el.onpointerdown = (e) => {
     if (!chance || over || locked || drag || e.button !== 0) return;
     const o = origin(),
-      i = Math.floor((e.clientY - o.top) / cs) * N + Math.floor((e.clientX - o.left) / cs),
-      k = chance.placed.findIndex((q) => blockCells(q.p, q.x, q.y).includes(i));
+      x = Math.floor((e.clientX - o.left) / cs),
+      y = Math.floor((e.clientY - o.top) / cs);
+    if (x < 0 || y < 0 || x >= N || y >= N) return; // 盤面の余白
+    const k = chance.placed.findIndex((q) => blockCells(q.p, q.x, q.y).includes(y * N + x));
     if (k < 0) return;
     const [q] = chance.placed.splice(k, 1);
     grid = blockWipe(grid, blockCells(q.p, q.x, q.y));
