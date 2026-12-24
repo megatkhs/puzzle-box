@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g>
+    <rect x="5" y="41" width="17" height="18" rx="5" fill="#c08a1b"/><rect x="5" y="41" width="17" height="15.5" rx="5" fill="#ffc21f"/>
+    <rect x="23.5" y="41" width="17" height="18" rx="5" fill="#c08a1b"/><rect x="23.5" y="41" width="17" height="15.5" rx="5" fill="#ffc21f"/>
+    <rect x="42" y="41" width="17" height="18" rx="5" fill="#c08a1b"/><rect x="42" y="41" width="17" height="15.5" rx="5" fill="#ffc21f"/>
+    <rect x="5" y="22" width="17" height="18" rx="5" fill="#4a7ab8"/><rect x="5" y="22" width="17" height="15.5" rx="5" fill="#6ba3e8"/>
+    <rect x="42" y="22" width="17" height="18" rx="5" fill="#b9584f"/><rect x="42" y="22" width="17" height="15.5" rx="5" fill="#ef7d76"/>
+    <rect x="42" y="3" width="17" height="18" rx="5" fill="#b9584f"/><rect x="42" y="3" width="17" height="15.5" rx="5" fill="#ef7d76"/>
+    <path d="M32 3l3 8.500 8.500 3-8.500 3-3 8.500-3-8.500-8.500-3 8.500-3z" transform="translate(-4 2)" fill="#fff" stroke="#ffd95e" stroke-width="1.500" stroke-linejoin="round"/>
+  </g>
+</svg>

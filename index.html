@@ -47,6 +47,12 @@
       <p class="title-desc">数字をたよりに、爆弾を避けて全部開けよう</p>
       <p class="title-rec"><span class="pill" data-level="mine"></span><span class="pill" data-streak="mine"></span></p>
     </div>
+    <div class="title-card" data-game="block" hidden>
+      <div class="title-art"><img src="/src/assets/menu-block.svg" alt=""></div>
+      <h1>ドカンと一掃</h1>
+      <p class="title-desc">ブロックを並べて消して、大一掃をねらおう</p>
+      <p class="title-rec"><span class="pill" data-best="block"></span></p>
+    </div>
     <div class="title-actions">
       <button class="primary title-start" id="titleStart">はじめる</button>
       <button class="title-help" id="titleHelp" data-help="dist">あそびかた</button>
@@ -90,6 +96,12 @@
   <div class="bar mine-controls"><div class="mine-switch" id="mineMode" role="group" aria-label="操作モード"><button type="button" data-mode="dig" aria-pressed="true"><img src="/src/assets/icons/dig.svg" alt=""><span>掘る</span></button><button type="button" data-mode="flag" aria-pressed="false"><img src="/src/assets/icons/flag.svg" alt=""><span>旗</span></button></div></div>
   <div class="bar"><button id="mineHint" class="sq" data-item="mine:hint"><img class="ico" src="/src/assets/icons/hint.png" alt="">ヒント<span class="count"></span></button></div>
 </section>
+<section class="screen" id="block" hidden>
+  <header><button class="icon" data-pause aria-label="ポーズ"><svg viewBox="0 0 24 24" class="gear" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button><div class="title game-meta"><span class="lv" data-best="block"></span></div><button class="help" data-help="block" aria-label="遊び方">？</button></header>
+  <div class="stage"><div class="bk-top"><div class="bk-line"><div class="bk-combo" id="blockCombo" data-tier="0">コンボ<b>0</b></div><div class="bk-score" id="blockScore" aria-label="得点">0</div><span class="bk-twice" id="blockTwice" hidden></span></div><div class="bk-pips" id="blockPips" role="img"></div><div class="bk-note" id="blockNote" role="status"></div></div><div class="bk-board" id="blockBoard"></div></div>
+  <div class="bk-tray" id="blockTray"></div>
+  <div class="bk-spin" id="blockSpin" hidden><div class="bk-wheel-box" id="blockWheelBox"><div class="bk-pin" id="blockPin"></div><div class="bk-wheel" id="blockWheel"></div><div class="bk-dim" id="blockDim"></div><div class="bk-won" id="blockWon"></div></div><div class="bk-prize" id="blockPrize" role="status"></div></div>
+</section>
 
 <div id="update" class="toast" hidden><span>更新があります</span><button id="updateLater">あとで</button><button id="updateOk" class="primary">更新する</button></div>
 <div id="result" class="result" hidden><div class="result-body" id="resultBody"></div><div class="result-btns" id="resultBtns"></div></div>
@@ -116,6 +128,7 @@
       <button data-pick="ball"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-flask.png" alt=""></span><b>ボムスコ</b><span class="tile-sub"><span class="lv" data-level="ball"></span></span></button>
       <button data-pick="park"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-dynamite.png" alt=""></span><b>ダイナマイト駐車場</b><span class="tile-sub"><span class="lv" data-level="park"></span></span></button>
       <button data-pick="mine"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-mine.svg" alt=""></span><b>マインスイーパー</b><span class="tile-sub"><span class="lv" data-level="mine"></span></span></button>
+      <button data-pick="block"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-block.svg" alt=""></span><b>ドカンと一掃</b><span class="tile-sub"><span class="lv" data-best="block"></span></span></button>
     </div>
   </div>
 </dialog>
