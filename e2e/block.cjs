@@ -1,7 +1,7 @@
 const { devices } = require('playwright');
 const assert = require('assert');
 const { launch, play, pause } = require('./lib/nav.cjs');
-// ドカンと一掃：練習・置く・消す・手元に戻す・中断復元・ルーレットの各賞・一掃チャンス（動かし直し・成功・失敗）・終わり
+// ブロックバスター：練習・置く・消す・手元に戻す・中断復元・ルーレットの各賞・一掃チャンス（動かし直し・成功・失敗）・終わり
 (async () => {
   const b = await launch();
   const U = 'http://localhost:5173/';

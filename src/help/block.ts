@@ -3,7 +3,7 @@ import { BLOCK_GOLD, type BlockPiece, blockOdds, range } from '../gen.ts';
 import { div } from '../ui.ts';
 import { center, finger, label, type Page, scene, type Wait } from './common.ts';
 
-// ドカンと一掃の部品：小さな盤面（rows は1文字1マス。.＝空き、1〜8＝色）と、下に置くブロック
+// ブロックバスターの部品：小さな盤面（rows は1文字1マス。.＝空き、1〜8＝色）と、下に置くブロック
 const CS = 26;
 function mini(rows: string[]) {
   const board = div('bk-board demo-size');

@@ -128,7 +128,7 @@ const GAME_NAMES: Record<string, string> = {
   ball: 'ボムスコ',
   park: 'ダイナマイト駐車場',
   mine: 'マインスイーパー',
-  block: 'ドカンと一掃',
+  block: 'ブロックバスター',
 };
 const pauseDlg = $<HTMLDialogElement>('#pause');
 function openPause() {

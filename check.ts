@@ -246,7 +246,7 @@ for (let lv = 1; lv <= MINE_MAX_LV; lv++) {
 }
 console.log('mine ok');
 
-// ドカンと一掃：どんな盤面でも、一掃チャンスのブロック3つを答えどおりに置くと（順番によらず）必ず空になる
+// ブロックバスター：どんな盤面でも、一掃チャンスのブロック3つを答えどおりに置くと（順番によらず）必ず空になる
 {
   assert.strictEqual(new Set(BLOCK_SHAPES.map((s) => JSON.stringify(s.at))).size, BLOCK_SHAPES.length, '同じ形がある');
   // 配られた3つで、どれか1列をそろえられるか（列ごとに、最初の空きを埋める置き方を総当たり）

@@ -1,6 +1,6 @@
 import { range, rnd, shuffle } from './common.ts';
 
-// ── ドカンと一掃：8×8 にブロックを置き、縦横にそろった列を消す（スコアを伸ばす、終わりのないゲーム） ──
+// ── ブロックバスター：8×8 にブロックを置き、縦横にそろった列を消す（スコアを伸ばす、終わりのないゲーム） ──
 // 盤面は 64 マスの配列。0＝空き、1〜BLOCK_KINDS＝色、BLOCK_GOLD＝一掃チャンスの金
 export const BLOCK_N = 8;
 const BLOCK_KINDS = 7;

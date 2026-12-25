@@ -3222,7 +3222,7 @@ dialog .page p {
   }
 }
 
-/* ── ドカンと一掃 ── 動きは games/block.ts が付ける。マスの大きさ --cs も同じ */
+/* ── ブロックバスター ── 動きは games/block.ts が付ける。マスの大きさ --cs も同じ */
 #block {
   isolation: isolate;
 }
