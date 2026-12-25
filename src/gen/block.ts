@@ -281,12 +281,12 @@ export function blockSweep(g: number[]): BlockSweep | null {
 }
 
 // ── ルーレット。枠の大きさ＝当たる確率（％）。金賞は外すたびに広がる ──
-export type BlockPrize = 'gold' | 'tidy' | 'twice' | 'small' | 'candy';
-export const BLOCK_PRIZES: BlockPrize[] = ['gold', 'tidy', 'twice', 'small', 'candy'];
+export type BlockPrize = 'gold' | 'tidy' | 'twice' | 'small' | 'guard';
+export const BLOCK_PRIZES: BlockPrize[] = ['gold', 'tidy', 'twice', 'small', 'guard'];
 /** missed：前に金賞が出てから外した回数。BLOCK_PRIZES の順で、合計 100 */
 export function blockOdds(missed: number): number[] {
   const gold = Math.min(100, 10 + missed * 15);
-  return [gold, ...[25, 25, 30, 20].map((w) => (w * (100 - gold)) / 100)];
+  return [gold, ...[25, 25, 25, 25].map((w) => (w * (100 - gold)) / 100)];
 }
 export function blockRoll(missed: number): number {
   let r = Math.random() * 100;

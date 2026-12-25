@@ -106,13 +106,17 @@ export const blockPages: Page[] = [
   },
   {
     title: 'ルーレット',
-    text: '10列消すとゲージが満タンになり、手元の3つを使い切ったところでルーレットが回ります。枠の大きさがそのまま当たる確率です。金賞の枠は外すたびに広がり、当たるまで次のゲームにも引き継ぎます。回っている間に画面を押すと早送りできます。',
+    text: '10列消すとゲージが満タンになり、手元の3つを使い切ったところでルーレットが回ります。枠の大きさがそのまま当たる確率です。金賞の枠は外すたびに広がり、当たるまで次のゲームにも引き継ぎます。コンボガードは途切れそうになったとき1回だけ守ってくれます。回っている間に画面を押すと早送りできます。',
     demo: () =>
       scene((root) => {
         const box = div('bk-wheel-box demo-size'),
+          tilt = div('bk-wheel-tilt'),
+          body = div('bk-wheel-body'),
           wheel = div('bk-wheel');
         drawWheel(wheel, blockOdds(1));
-        box.append(div('bk-pin'), wheel);
+        body.append(wheel, div('bk-gloss'), div('bk-hub'));
+        tilt.append(body);
+        box.append(div('bk-wheel-shadow'), tilt, div('bk-pin'));
         root.append(box);
         return async (w) => {
           await w(500);

@@ -217,7 +217,7 @@ const { launch, play, pause } = require('./lib/nav.cjs');
           n === 1,
           s.twice === 6,
           s.tray.length === 3 && s.tray.every((q) => q.at.length <= 3),
-          s.score === 57,
+          s.guard === 1,
         ][k],
         `賞 ${k} の効き目: ${JSON.stringify(s)}`,
       );
@@ -487,7 +487,7 @@ const { launch, play, pause } = require('./lib/nav.cjs');
     await p.waitForTimeout(300);
     assert.strictEqual(await p.evaluate(() => window.__v), 0, 'タイトルで震えた');
     await play(p, 'block');
-    assert.strictEqual((await get('v1:block')).score, 50);
+    assert.strictEqual((await get('v1:block')).guard, 1);
     assert.strictEqual(await p.locator('.bk-slot .bk-piece').count(), 3);
     console.log('ルーレット中にタイトルへ OK');
   };
@@ -542,7 +542,38 @@ const { launch, play, pause } = require('./lib/nav.cjs');
     console.log('全消し・得点2倍・中断・余白 OK');
   };
 
-  await Promise.all([reduced, first, recount, away, misc].map((f) => f()));
+  // コンボガード：コンボ0では消費せず持ち越し、コンボ中なら1回だけ途切れず守られる
+  const guardTest = async () => {
+    const { p, set, get, reopen, carry } = await open();
+    await set('seen:block', 1);
+    await set('v1:block', { ...base, grid: low('1'), tray: [dot(1), dot(2), dot(3)], combo: 0, guard: 1 });
+    await reopen();
+    for (let i = 0; i < 3; i++) {
+      await carry(i, [i, 0], 1, 1);
+      await p.waitForTimeout(260);
+    }
+    assert.strictEqual((await get('v1:block')).guard, 1, 'コンボ0でガードを消費した');
+    assert(await p.isVisible('#blockGuard'), 'コンボ0でも盾が出ていない');
+
+    await set('v1:block', { ...base, grid: low('1'), tray: [dot(1), dot(2), dot(3)], combo: 3, guard: 1 });
+    await reopen();
+    for (let i = 0; i < 2; i++) {
+      await carry(i, [i, 0], 1, 1);
+      await p.waitForTimeout(260);
+    }
+    assert(
+      !(await p.locator('#blockCombo').evaluate((e) => e.classList.contains('last'))),
+      'ガードがあるのに赤くなっている',
+    );
+    await carry(2, [2, 0], 1, 1);
+    await p.waitForTimeout(350);
+    const s = await get('v1:block');
+    assert.strictEqual(s.combo, 3, 'ガードでコンボが守られていない');
+    assert.strictEqual(s.guard, 0, 'ガードが消費されていない');
+    console.log('コンボガード: 持ち越し・発動 OK');
+  };
+
+  await Promise.all([reduced, first, recount, away, misc, guardTest].map((f) => f()));
   await Promise.all([tutorial, basics, combo, prizes([0, 1, 2]), prizes([3, 4]), sweep, end].map((f) => f()));
   console.log('errors:', errs);
   assert.deepStrictEqual(errs, []);

@@ -1,7 +1,7 @@
 import broomUrl from '../assets/icons/prize-broom.png';
-import candyUrl from '../assets/icons/prize-candy.png';
 import crownUrl from '../assets/icons/prize-crown.png';
 import pieceUrl from '../assets/icons/prize-piece.png';
+import shieldUrl from '../assets/icons/prize-shield.svg';
 import {
   BLOCK_FULL,
   BLOCK_GOLD,
@@ -68,11 +68,11 @@ const PRIZE: Record<BlockPrize, { name: string; note: string; color: string; ico
     color: '#6ba3e8',
     icon: `<img src="${pieceUrl}" alt="">`,
   },
-  candy: {
-    name: '残念賞 +50',
-    note: '次は金賞の枠が広がるよ',
-    color: '#bba9dc',
-    icon: `<img src="${candyUrl}" alt="">`,
+  guard: {
+    name: 'コンボガード',
+    note: '1回だけコンボを守るよ',
+    color: '#4ecbc4',
+    icon: `<img src="${shieldUrl}" alt="">`,
   },
 };
 const TWICE = 6, // 得点2倍が続く手数
@@ -132,6 +132,7 @@ interface Save {
   first: boolean;
   gauge: number;
   twice: number;
+  guard?: number;
   gold: boolean;
   small: boolean;
   /** 回し始めたルーレットの当たり（BLOCK_PRIZES の番号）。止まる前に閉じても引き直しにしない */
@@ -146,6 +147,7 @@ export const Block: Game = (() => {
     scoreEl = $('#blockScore'),
     twiceEl = $('#blockTwice'),
     comboEl = $('#blockCombo'),
+    guardEl = $('#blockGuard'),
     pips = $('#blockPips'),
     noteEl = $('#blockNote'),
     spinEl = $('#blockSpin'),
@@ -180,6 +182,7 @@ export const Block: Game = (() => {
     first = false,
     gauge = 0,
     twice = 0,
+    guard = 0,
     gold = false,
     small = false,
     pending: number | null = null,
@@ -224,6 +227,7 @@ export const Block: Game = (() => {
         first,
         gauge,
         twice,
+        guard,
         gold,
         small,
         spin: pending,
@@ -233,7 +237,7 @@ export const Block: Game = (() => {
 
   function start() {
     grid = new Array<number>(N * N).fill(0);
-    score = combo = gauge = twice = 0;
+    score = combo = gauge = twice = guard = 0;
     first = !best;
     cleared = gold = small = false;
     pending = null;
@@ -304,6 +308,7 @@ export const Block: Game = (() => {
       must(Array.isArray(d.grid) && d.grid.length === N * N && d.grid.every((v) => int(v, 0, BLOCK_GOLD)));
       must(Array.isArray(d.tray) && d.tray.length === 3 && d.tray.every((p) => p === null || piece(p)));
       must([d.score, d.combo, d.gauge, d.twice].every((v) => int(v, 0, 1e9)));
+      must(d.guard === undefined || int(d.guard, 0, 1e9));
       must(d.spin === null || int(d.spin, 0, BLOCK_PRIZES.length - 1));
       const c = d.chance;
       if (c) {
@@ -318,6 +323,7 @@ export const Block: Game = (() => {
         }
       }
       ({ grid, tray, score, combo, gauge, twice } = d);
+      guard = d.guard ?? 0;
       cleared = !!d.cleared;
       first = !!d.first;
       gold = !!d.gold;
@@ -379,11 +385,14 @@ export const Block: Game = (() => {
   }
 
   function layout() {
-    const { w, h } = innerSize(el.parentElement!);
-    // 上の得点・ゲージ（106px）と、盤面の余白（12px）・影（3px）を除いた領域に収める
-    cs = Math.floor(Math.min(58, Math.max(160, w - 12) / N, Math.max(160, h - 121) / N));
+    const { w, h } = innerSize(el.parentElement!),
+      topEl = el.previousElementSibling as HTMLElement,
+      topH = topEl.offsetHeight + (parseFloat(getComputedStyle(topEl).marginBottom) || 0);
+    // 上の HUD＋進捗バー（実測＋下余白）と、盤面の余白（12px）・影（3px）を除いた領域に収める
+    cs = Math.floor(Math.min(58, Math.max(160, w - 12) / N, Math.max(160, h - topH - 15) / N));
     tcs = Math.floor(Math.min(cs * 0.58, 25, ((trayEl.clientWidth || 300) / 3 - 10) / 5));
     el.style.setProperty('--cs', `${cs}px`);
+    screen.style.setProperty('--bw', `${cs * N + 12}px`);
     slots.forEach((s, i) => {
       s.replaceChildren();
       slotted[i] = null;
@@ -473,7 +482,7 @@ export const Block: Game = (() => {
         ? 'まもなく一掃チャンス！'
         : shownGauge >= BLOCK_FULL
           ? '次はルーレット！'
-          : `あと${BLOCK_FULL - shownGauge}列でルーレット`;
+          : `あと${BLOCK_FULL - shownGauge}列`;
     if (noteEl.textContent === text) return;
     noteEl.textContent = text;
     if (!calm())
@@ -491,17 +500,27 @@ export const Block: Game = (() => {
     broken = 0; // 途切れたことを見せている間だけ、途切れる前の数
   function drawCombo() {
     comboEl.dataset.tier = !combo ? '0' : combo < 3 ? '1' : combo < 6 ? '2' : combo < 10 ? '3' : '4';
-    comboEl.classList.toggle('last', combo > 0 && !cleared && tray.filter((p) => p).length === 1);
+    comboEl.classList.toggle('last', combo > 0 && !guard && !cleared && tray.filter((p) => p).length === 1);
     comboEl.classList.toggle('broken', broken > 0);
+    comboEl.classList.toggle('guarded', guard > 0);
     comboEl.querySelector('b')!.textContent = String(broken || combo);
+    guardEl.hidden = !guard;
+    guardEl.innerHTML = guard ? `<img src="${shieldUrl}" alt="ガード">${guard > 1 ? `<em>${guard}</em>` : ''}` : '';
     if (combo > shownCombo) bump(comboEl, 1.25);
     shownCombo = combo;
   }
   function breakCombo() {
+    if (!combo) return;
+    if (guard > 0) {
+      guard--;
+      buzz([20, 30, 40]);
+      void shout('ガード！', cellAt(3.5, 3.2), 'guard', 900);
+      bump(comboEl, 1.3);
+      return;
+    }
     const my = run;
     broken = combo;
     combo = 0;
-    if (!broken) return;
     setTimeout(() => {
       if (my !== run || !broken) return;
       broken = 0;
@@ -877,11 +896,11 @@ export const Block: Game = (() => {
     prizeEl.innerHTML = `ルーレット！<small>金賞の枠 ${Math.round(old[0])}%</small>`;
     spinEl.className = 'bk-spin';
     spinEl.hidden = false;
-    const box = $('#blockWheelBox');
+    const box = $('#blockWheelBox'),
+      tilt = $('#blockWheelTilt');
     if (!calm()) {
       const [gx, gy] = mid(pips),
         [wx, wy] = mid(box);
-      spinEl.animate([{ background: '#3b334600' }, { background: '#3b3346d9' }], { duration: 300 });
       prizeEl.animate(
         [
           { opacity: 0, translate: '0 10px' },
@@ -893,13 +912,23 @@ export const Block: Game = (() => {
           fill: 'backwards',
         },
       );
+      tilt.animate(
+        [
+          { transform: 'rotateX(58deg) rotateZ(-190deg)' },
+          { transform: 'rotateX(16deg) rotateZ(12deg)', offset: 0.65 },
+          { transform: 'rotateX(30deg) rotateZ(-4deg)', offset: 0.85 },
+          { transform: 'rotateX(26deg) rotateZ(0deg)' },
+        ],
+        { duration: 660, easing: 'ease-out' },
+      );
       await box.animate(
         [
-          { translate: `${gx - wx}px ${gy - wy}px`, scale: 0.06, rotate: '-200deg' },
-          { translate: '0', scale: 1.05, rotate: '8deg', offset: 0.75 },
-          { translate: '0', scale: 1, rotate: '0deg' },
+          { translate: `${gx - wx}px ${gy - wy}px`, scale: 0.08 },
+          { translate: '0', scale: 1.1, offset: 0.65 },
+          { translate: '0', scale: 0.96, offset: 0.85 },
+          { translate: '0', scale: 1 },
         ],
-        { duration: 560, easing: 'ease-out' },
+        { duration: 660, easing: 'ease-out' },
       ).finished;
       if (my !== run) return;
     }
@@ -939,7 +968,7 @@ export const Block: Game = (() => {
         if (performance.now() - last < 55) return; // 速いうちは間引く
         last = performance.now();
         buzz(TICK);
-        if (!calm()) pin.animate([{ rotate: '0deg' }, { rotate: '-22deg' }, { rotate: '0deg' }], 110);
+        if (!calm()) pin.animate([{ rotate: '0deg' }, { rotate: '-30deg' }, { rotate: '0deg' }], 125);
       },
       true,
     );
@@ -980,7 +1009,7 @@ export const Block: Game = (() => {
     if (key === 'gold') gold = true;
     if (key === 'small') small = true;
     if (key === 'twice') twice = TWICE;
-    if (key === 'candy') earn(50);
+    if (key === 'guard') guard++;
     grid = blockWipe(grid, lines.flat());
     for (const i of lines.flat()) popping.set(i, { v: was[i] }); // ほうきが通るまでは見せておく
     save();
@@ -995,7 +1024,9 @@ export const Block: Game = (() => {
           ? mid(trayEl)
           : key === 'gold'
             ? mid(noteEl)
-            : mid(scoreEl);
+            : key === 'guard'
+              ? mid(comboEl)
+              : mid(scoreEl);
     const at = mid(won),
       fly = fx('bk-fly', at, PRIZE[key].icon);
     won.replaceChildren();
@@ -1020,13 +1051,13 @@ export const Block: Game = (() => {
     if (my !== run) return;
     buzz(TAP);
     if (key === 'tidy') await tidy(lines, was, my);
-    else if (key === 'candy') {
-      count();
-      bump(scoreEl);
-      await sleep(300);
-    } else if (key === 'twice') {
+    else if (key === 'twice') {
       drawTop();
       bump(twiceEl, 1.4);
+      await sleep(350);
+    } else if (key === 'guard') {
+      drawTop();
+      bump(comboEl, 1.35);
       await sleep(350);
     }
   }
