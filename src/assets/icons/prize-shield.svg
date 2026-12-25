@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffef6"/>
+      <stop offset="0.55" stop-color="#ffe794"/>
+      <stop offset="1" stop-color="#e3a826"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#87f0eb"/>
+      <stop offset="0.45" stop-color="#40c7c3"/>
+      <stop offset="1" stop-color="#1e8e94"/>
+    </linearGradient>
+    <linearGradient id="hi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.72"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 5 C42 11 50 11 55 12 C56 32 49 49 32 60 C15 49 8 32 9 12 C14 11 22 11 32 5 Z" fill="#18696e" opacity="0.28" transform="translate(0 2.5)"/>
+  <path d="M32 4 C42 10 50 10.5 55 11.5 C56 31.5 49 48.5 32 59.5 C15 48.5 8 31.5 9 11.5 C14 10.5 22 10 32 4 Z" fill="url(#rim)"/>
+  <path d="M32 9.5 C40.2 14.3 46.8 14.8 50.6 15.6 C51.2 31.8 45.6 45.6 32 54.4 C18.4 45.6 12.8 31.8 13.4 15.6 C17.2 14.8 23.8 14.3 32 9.5 Z" fill="url(#body)"/>
+  <path d="M32 10.5 C39.4 14.8 45.4 15.3 49 16 C44 27 25 22 15.2 28 C14.5 23.6 14.4 19.6 14.6 16 C18.6 15.3 24.6 14.8 32 10.5 Z" fill="url(#hi)"/>
+  <path d="M32 21 L34.9 27.6 L42.1 28.2 L36.6 33 L38.2 40 L32 36.2 L25.8 40 L27.4 33 L21.9 28.2 L29.1 27.6 Z" fill="#fffdf2" stroke="#1f8a90" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>

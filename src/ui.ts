@@ -188,6 +188,19 @@ export const tileEl = (k: number) => {
   setFace(e, k);
   return e;
 };
+// パイ画像を裏で先読み・デコードする（常時保持せず、完了後に参照を手放す）
+let facesReady: Promise<void> | null = null;
+export function preloadFaces(): Promise<void> {
+  if (facesReady) return facesReady;
+  facesReady = Promise.all(
+    Object.values(FACES).map((url) => {
+      const img = new Image();
+      img.src = url;
+      return img.decode().catch(() => {});
+    }),
+  ).then(() => {});
+  return facesReady;
+}
 
 export interface Game {
   start(): void;

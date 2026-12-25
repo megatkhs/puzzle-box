@@ -12,6 +12,7 @@ import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { Ball } from './games/ball.ts';
 import { Bang } from './games/bang.ts';
+import { Block } from './games/block.ts';
 import { Dist } from './games/dist.ts';
 import { Mine } from './games/mine.ts';
 import { Park } from './games/park.ts';
@@ -93,7 +94,7 @@ for (const id of ['sh', 'tr'])
 
 // ── 画面切り替え ──
 // 今の画面は history.state に持つので、再読み込み（更新）しても同じ画面に戻る
-const games: Record<string, Game> = { dist: Dist, bang: Bang, ball: Ball, park: Park, mine: Mine },
+const games: Record<string, Game> = { dist: Dist, bang: Bang, ball: Ball, park: Park, mine: Mine, block: Block },
   started = new Set<string>();
 let current: Game | null = null;
 function show(id: string) {
@@ -127,6 +128,7 @@ const GAME_NAMES: Record<string, string> = {
   ball: 'ボムスコ',
   park: 'ダイナマイト駐車場',
   mine: 'マインスイーパー',
+  block: 'ブロックバスター',
 };
 const pauseDlg = $<HTMLDialogElement>('#pause');
 function openPause() {

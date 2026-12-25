@@ -374,9 +374,8 @@ header h2 {
 .pts {
   position: fixed;
   z-index: 55;
-  transform: translate(-50%, -50%);
-  transform-origin: 0 0;
-  text-align: center; /* 動きは translate・scale で別に付けるので、中央寄せは transform で。拡大縮小の軸（origin）を見た目の真ん中に合わせる */
+  translate: -50% -50%;
+  text-align: center; /* animejs が transform（x・y・scale）で動かすので、中央寄せは translate に分離して消えないようにする */
   pointer-events: none;
   font-size: 22px;
   font-weight: 900;
@@ -662,6 +661,10 @@ button:active {
 [data-game='mine'],
 [data-pick='mine'] {
   --tc: #cfc6da;
+}
+[data-game='block'],
+[data-pick='block'] {
+  --tc: #a8d8dc;
 } /* タイトルの丸と、えらぶシートのタイルで同じ色 */
 .title-art {
   display: grid;
@@ -952,7 +955,7 @@ header .other-games {
   .games-list button {
     padding: 10px 6px 8px;
   }
-} /* 背の低い画面：5つが収まるよう詰める */
+} /* 背の低い画面：6つが収まるよう詰める */
 .games-list b {
   font-size: clamp(12px, 3.7vw, 15px);
   font-weight: 800;
@@ -1192,15 +1195,13 @@ header .other-games {
 }
 .tile.flat {
   position: static;
+  transition: none;
 }
-.tile.back {
-  background: linear-gradient(160deg, #3f9a6e, #2e7a57);
-  border-color: #2a6b4c;
-} /* シャッフルで裏返ったときの背（緑） */
 .tile.ghost {
   position: fixed;
   z-index: 60;
   pointer-events: none;
+  transition: none;
 } /* BANG の演出用の写し（操作には関係しない） */
 @keyframes no {
   25% {
@@ -1319,14 +1320,14 @@ header .other-games {
 }
 @keyframes bang-word {
   0% {
-    scale: 0;
-    opacity: 0;
-  }
-  30% {
-    scale: 1.2;
+    scale: 0.65;
     opacity: 1;
   }
-  45%,
+  18% {
+    scale: 1.22;
+    opacity: 1;
+  }
+  38%,
   75% {
     scale: 1;
     opacity: 1;
@@ -3218,6 +3219,898 @@ dialog .page p {
   .mcell.hinted,
   .mcell.bad img {
     animation: none;
+  }
+}
+
+/* ── ブロックバスター ── 動きは games/block.ts が付ける。マスの大きさ --cs も同じ */
+#block {
+  isolation: isolate;
+}
+/* 一掃チャンスの間の背景。色を直接変えず、上から重ねてふわっと切り替える */
+#block::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 45%, #fff3c4, #ffdf85);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+#block.chance::before {
+  opacity: 1;
+}
+#block.tense::before {
+  background: radial-gradient(circle at 50% 45%, #ffe9a0, #eeb23f);
+}
+#block .stage {
+  flex-direction: column;
+}
+/* 上部 HUD（盤面と同じ幅に揃え、左＝スコア／右＝勢い＆バフ／下＝進捗バーの3ゾーンで構成） */
+.bk-top {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2dvh, 18px);
+  flex: none;
+  width: var(--bw, 100%);
+  max-width: 100%;
+  margin-bottom: clamp(10px, 2.8dvh, 26px);
+}
+.bk-line {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.bk-score-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.bk-score-label {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #8f8596;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+.bk-score {
+  font-family: var(--fx-font);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.bk-score.long {
+  font-size: 32px;
+}
+/* 右側の状態スタック（2段固定で、コンボや ×2 が出入りしても盤面もスコアも動かさない） */
+.bk-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 5px;
+  min-height: 54px;
+  flex: none;
+}
+.bk-combo {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px 3px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 0 #d8cfbf;
+  color: #9a91a3;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    color 0.25s,
+    background 0.25s;
+}
+.bk-combo b {
+  margin-left: 3px;
+  font-family: var(--fx-font);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.bk-combo[data-tier='0']:not(.broken):not(.guarded) {
+  visibility: hidden;
+}
+.bk-combo[data-tier='0'].guarded:not(.broken) .bk-combo-text {
+  display: none;
+}
+.bk-combo.guarded {
+  box-shadow:
+    0 2px 0 #d8cfbf,
+    0 0 0 2px #4ecbc4;
+}
+.bk-guard {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.bk-combo[data-tier='0'].guarded:not(.broken) .bk-guard {
+  margin-left: 0;
+}
+.bk-guard[hidden] {
+  display: none;
+}
+.bk-guard img {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.bk-guard em {
+  font-style: normal;
+  font-size: 13px;
+  color: #1f8a90;
+}
+.bk-combo[data-tier='1'] {
+  color: #e07a5f;
+}
+.bk-combo[data-tier='2'] {
+  color: #d18a00;
+}
+.bk-combo[data-tier='3'] {
+  color: #9152c4;
+}
+.bk-combo[data-tier='4'] {
+  color: #d92f7a;
+}
+/* 次の1手で消さないと途切れる */
+.bk-combo.last {
+  background: #e0554a;
+  color: #fff;
+}
+/* 途切れた：灰色になって消えていく */
+.bk-combo.broken {
+  background: #6b6275;
+  color: #fff;
+  animation: combo-out 1.3s forwards;
+}
+@keyframes combo-out {
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.bk-twice {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: #ef7d76;
+  box-shadow: 0 2px 0 #d15b54;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.bk-twice[hidden] {
+  display: none;
+}
+/* 盤面直上の統合進捗バー（ゲージ10個＋残り列数。一掃チャンス中は金色の案内バーに変身） */
+.bk-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 10px 0 6px;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 2px 0 #d8cfbf;
+  transition:
+    background 0.4s,
+    box-shadow 0.4s;
+}
+.bk-pips {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+  min-width: 0;
+}
+.bk-pips i {
+  height: 12px;
+  border-radius: 99px;
+  background: #ece4d6;
+  transition: background 0.2s;
+}
+.bk-pips i.filled {
+  background: #ffc21f;
+  box-shadow: inset 0 -2px 0 #d99a00;
+}
+.bk-pips.full i.filled {
+  animation: bk-full 0.8s ease-in-out infinite alternate;
+}
+@keyframes bk-full {
+  to {
+    filter: brightness(1.15);
+  }
+}
+.bk-note {
+  flex: none;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  color: #6b6170;
+  font-variant-numeric: tabular-nums;
+}
+.chance .bk-meter {
+  justify-content: center;
+  padding: 0 12px;
+  background: linear-gradient(180deg, #fff5c2, #ffe072);
+  box-shadow:
+    0 2px 0 #d99a00,
+    0 0 16px #ffc21f66;
+}
+.chance .bk-pips {
+  display: none;
+}
+.chance .bk-note {
+  color: #7c4f00;
+}
+.bk-board {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(8, var(--cs));
+  grid-auto-rows: var(--cs);
+  padding: 6px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 3px 0 #d8cfbf;
+  touch-action: none;
+  transition: box-shadow 0.5s;
+}
+.chance .bk-board {
+  box-shadow:
+    0 3px 0 #d99a00,
+    0 0 0 4px #ffc21f,
+    0 0 36px #ff9d0080;
+}
+/* 3つ目を置いた直後：盤面がぎゅっと縮んで、だんだん強く震える */
+.tense .bk-board {
+  animation: bk-tense 0.62s linear;
+}
+@keyframes bk-tense {
+  0% {
+    scale: 1;
+  }
+  20% {
+    scale: 0.965;
+    translate: 0;
+  }
+  45% {
+    translate: -1px;
+  }
+  55% {
+    translate: 1px;
+  }
+  65% {
+    translate: -2px 1px;
+  }
+  75% {
+    translate: 2px -1px;
+  }
+  85% {
+    translate: -3px 1px;
+  }
+  93% {
+    translate: 3px;
+  }
+  100% {
+    scale: 0.965;
+    translate: 0;
+  }
+}
+.bk-cell {
+  padding: 1.5px;
+}
+.bk-cell::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 22%;
+  background: #f1eadf;
+  transition: background 0.15s;
+}
+.bk-cell.filled {
+  position: relative;
+  z-index: 1;
+}
+.bk-cell.filled::before {
+  background: var(--c);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c) 78%, #000);
+}
+.bk-cell.ghost::before {
+  background: color-mix(in srgb, var(--c) 45%, #fff);
+}
+/* 離すと消える列 */
+.bk-cell.will::before {
+  background: color-mix(in srgb, var(--c) 82%, #fff);
+  box-shadow: inset 0 0 0 2.5px #fff;
+}
+/* 一掃チャンスで、そろったまま3つ目を待っている列 */
+.bk-cell.held::before {
+  animation: bk-held 0.5s ease-in-out infinite alternate;
+}
+@keyframes bk-held {
+  to {
+    filter: brightness(1.18);
+    box-shadow: inset 0 0 0 2.5px #fff;
+  }
+}
+/* 終わり：下の段から色が抜ける */
+.ending .bk-cell.filled::before {
+  background: #b9b2bd;
+  box-shadow: inset 0 -3px 0 #958d9b;
+  transition:
+    background 0.35s var(--late, 0s),
+    box-shadow 0.35s var(--late, 0s);
+}
+.bk-tray {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: none;
+  height: 136px;
+  touch-action: none;
+}
+.bk-slot {
+  display: grid;
+  place-items: center;
+  cursor: grab;
+}
+/* 手札の枠（どこまでが1つかわかりやすいよう、通常時も控えめな枠を敷く） */
+.bk-slot::before {
+  content: '';
+  grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: stretch;
+  margin: 6px 3px;
+  border-radius: 14px;
+  background: #ffffff99;
+  box-shadow: inset 0 0 0 1.5px #e4dbcc;
+  transition:
+    background 0.5s,
+    box-shadow 0.5s;
+}
+.chance .bk-slot::before {
+  background: #ffffffb8;
+  box-shadow: inset 0 0 0 1.5px #f0cf65;
+}
+.bk-slot > * {
+  grid-area: 1 / 1;
+}
+.bk-piece {
+  position: relative;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.bk-slot.no .bk-piece,
+.ending .bk-piece {
+  opacity: 0.32;
+}
+.bk-piece.gold .bk-cell::before {
+  box-shadow:
+    inset 0 -3px 0 #d99a00,
+    inset 0 2px 0 #fff6;
+}
+.bk-fx {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+}
+.bk-drag {
+  z-index: 30;
+  filter: drop-shadow(0 8px 7px #0003);
+}
+.bk-shout {
+  z-index: 60;
+  translate: -50% -50%;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--fx-font);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--accent);
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 0 #0002);
+}
+.bk-shout small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.55em;
+}
+.bk-shout.big {
+  font-size: 46px;
+}
+.bk-shout.huge {
+  font-size: min(15vw, 64px);
+}
+.bk-shout.gold {
+  font-size: min(12vw, 52px);
+  color: #e08a00;
+}
+.bk-shout.guard {
+  font-size: 40px;
+  color: #25a5a0;
+}
+.bk-shout.gold small {
+  margin-top: 8px;
+  font-family: var(--ui-font);
+  font-size: min(3.7vw, 15px);
+  color: var(--ink);
+  -webkit-text-stroke-width: 5px;
+}
+.bk-shout.rainbow {
+  color: #ef5b7a;
+  animation: bk-hue 0.9s linear infinite;
+}
+@keyframes bk-hue {
+  to {
+    filter: hue-rotate(360deg) drop-shadow(0 3px 0 #0002);
+  }
+}
+.bk-bit {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 3px;
+}
+.bk-orb {
+  z-index: 50;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 20%, #ffd44f 55%, #ffb30000 75%);
+  box-shadow: 0 0 12px 3px #ffc21f99;
+}
+.bk-tile {
+  translate: -50% -50%;
+  border-radius: 22%;
+}
+.bk-ring {
+  z-index: 39;
+  width: 130vmax;
+  height: 130vmax;
+  margin: -65vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 52%, #fff8d8 60%, #ffc21f88 66%, transparent 70%);
+}
+.bk-flood {
+  z-index: 80;
+  width: 230vmax;
+  height: 230vmax;
+  margin: -115vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d0, #ffd35a 35%);
+}
+/* ルーレット（ポップなおもちゃ風：ぷっくりベゼル・カラフルなボッチ・押しボタンハブ・丸いツメ針） */
+.bk-spin {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 54px;
+  isolation: isolate;
+  touch-action: none;
+}
+.bk-spin::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 42%, #635478d9 0%, #362c47ee 80%);
+  animation: bk-spin-bg 0.3s ease-out both;
+}
+@keyframes bk-spin-bg {
+  from {
+    opacity: 0;
+  }
+}
+.bk-spin[hidden] {
+  display: none;
+}
+.bk-wheel-box {
+  --d: min(68vw, 41dvh, 290px);
+  --rim: 18px;
+  --depth: 22px;
+  position: relative;
+  flex: none;
+  width: var(--d);
+  height: var(--d);
+  margin-top: 16px;
+  perspective: 820px;
+}
+.bk-wheel-box.demo-size {
+  --d: 136px;
+  --rim: 10px;
+  --depth: 12px;
+  margin-top: 8px;
+  perspective: 480px;
+}
+/* 金賞のとき盤の後ろに浮かぶ光の筋 */
+.bk-wheel-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--d) * 1.95);
+  height: calc(var(--d) * 1.95);
+  margin: calc(var(--d) * -0.975);
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #ffe87a66 0deg 14deg, transparent 14deg 30deg);
+  mask-image: radial-gradient(circle, #000 18%, #000c 46%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, #000c 46%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease-out;
+  animation: bk-rays-spin 14s linear infinite;
+}
+.is-gold .bk-wheel-rays {
+  opacity: 1;
+}
+@keyframes bk-rays-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+/* 床に落ちる柔らかい楕円影 */
+.bk-wheel-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--depth) * -1.4);
+  width: calc(var(--d) + var(--rim) * 2.3);
+  height: calc(var(--d) * 0.28);
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #0007 0%, #0003 48%, transparent 74%);
+  pointer-events: none;
+}
+.bk-wheel-tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(26deg);
+  transition: transform 0.45s cubic-bezier(0.22, 1.5, 0.4, 1);
+}
+.is-won .bk-wheel-tilt,
+.is-gold .bk-wheel-tilt {
+  transform: rotateX(20deg);
+}
+.bk-wheel-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+/* ぷっくり白いプラスチック枠と、鮮やかな赤コーラルの分厚い側面 */
+.bk-wheel-body::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--rim));
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 20%, #fff 0%, #fff8ec 58%, #f3e4cf 100%);
+  box-shadow:
+    inset 0 3px 3px #fff,
+    inset 0 -3px 6px #d6b69488,
+    0 2px 0 #ff856d,
+    0 4px 0 #f57158,
+    0 6px 0 #ec6349,
+    0 8px 0 #e2563c,
+    0 10px 0 #d74a31,
+    0 12px 0 #cb4028,
+    0 14px 0 #bd3720,
+    0 16px 0 #ae301a,
+    0 18px 0 #9f2915,
+    0 20px 0 #8e2311,
+    0 22px 0 #7b1d0d,
+    0 26px 26px #0006;
+}
+.demo-size .bk-wheel-body::before {
+  box-shadow:
+    inset 0 1.5px 2px #fff,
+    inset 0 -2px 4px #d6b69488,
+    0 2px 0 #ff836a,
+    0 4px 0 #f0694f,
+    0 6px 0 #df5339,
+    0 8px 0 #cb4028,
+    0 10px 0 #b3331d,
+    0 12px 0 #932613,
+    0 16px 16px #0005;
+}
+/* 金賞のときはフレームごとキラキラのイエローゴールドに変身 */
+.is-gold .bk-wheel-body::before {
+  background: radial-gradient(circle at 32% 20%, #fffef4 0%, #fff0a8 56%, #ffd24d 100%);
+  box-shadow:
+    inset 0 3px 3px #fff,
+    inset 0 -3px 6px #d98c0066,
+    0 0 34px 8px #ffda5e88,
+    0 2px 0 #ffd042,
+    0 4px 0 #f9c02c,
+    0 6px 0 #f2b11e,
+    0 8px 0 #e8a114,
+    0 10px 0 #dc910b,
+    0 12px 0 #cf8205,
+    0 14px 0 #c07402,
+    0 16px 0 #af6600,
+    0 18px 0 #9b5800,
+    0 20px 0 #874b00,
+    0 22px 0 #723e00,
+    0 26px 26px #0006;
+}
+.bk-wheel,
+.bk-dim,
+.bk-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.bk-wheel {
+  box-shadow: inset 0 0 0 3px #fff8;
+}
+.bk-dim {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+/* クリアカバーのようなツヤ（回転せず固定するので、色が光の下を走る） */
+.bk-gloss {
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 24% at 32% 17%, #ffffff99 0%, #ffffff33 55%, transparent 78%),
+    radial-gradient(ellipse 20% 10% at 54% 12%, #ffffff80 0%, transparent 75%),
+    radial-gradient(circle at 50% 50%, transparent 60%, #4428181f 88%, #44281838 100%),
+    linear-gradient(175deg, #fff3 0%, transparent 44%, #0001 100%);
+  box-shadow:
+    inset 0 7px 12px #52301e33,
+    inset 0 -3px 8px #fff5,
+    inset 0 0 0 2px #0001;
+}
+/* おもちゃのぷっくり押しボタン（中央ハブ＋おほしさま） */
+.bk-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--d) * 0.23);
+  height: calc(var(--d) * 0.23);
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 34% 26%, #fffbe0 0%, #ffe05a 42%, #ffae19 82%, #e08200 100%);
+  box-shadow:
+    0 0 0 5px #fff,
+    0 4px 0 #e68a00,
+    0 7px 0 #b86200,
+    0 9px 0 #8a4400,
+    0 14px 16px #0006,
+    inset 0 4px 6px #fffb;
+}
+.demo-size .bk-hub {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 2.5px 0 #e68a00,
+    0 5px 0 #a65400,
+    0 7px 8px #0005,
+    inset 0 2px 3px #fffb;
+}
+/* ボタンの上のツヤっとした白いおほしさま */
+.bk-hub::before {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  background: linear-gradient(170deg, #fff 0%, #fff4cf 100%);
+  clip-path: polygon(50% 0%, 62% 34%, 98% 36%, 70% 58%, 80% 94%, 50% 74%, 20% 94%, 30% 58%, 2% 36%, 38% 34%);
+  filter: drop-shadow(0 2px 0 #d9820066);
+}
+/* ボタン左上のツヤ玉ハイライト */
+.bk-hub::after {
+  content: '';
+  position: absolute;
+  left: 19%;
+  top: 14%;
+  width: 22%;
+  height: 14%;
+  rotate: -28deg;
+  border-radius: 50%;
+  background: #fffd;
+}
+.bk-wheel .peg {
+  position: absolute;
+  inset: 0;
+}
+/* カラフルなキャンディ風ボッチ（リムの真ん中に並ぶ） */
+.bk-wheel .peg::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(var(--rim) * -0.5 - 6.5px);
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff 0%, var(--peg, #ffe156) 36%, var(--peg-d, #e09c00) 92%);
+  box-shadow:
+    0 2.5px 0 color-mix(in srgb, var(--peg-d, #e09c00) 75%, #000),
+    0 4px 5px #0004;
+}
+.bk-wheel .peg:nth-child(4n + 1) {
+  --peg: #ffe156;
+  --peg-d: #e59a00;
+}
+.bk-wheel .peg:nth-child(4n + 2) {
+  --peg: #6ee09e;
+  --peg-d: #29a864;
+}
+.bk-wheel .peg:nth-child(4n + 3) {
+  --peg: #6ec4ff;
+  --peg-d: #2b7fd4;
+}
+.bk-wheel .peg:nth-child(4n) {
+  --peg: #ff85a8;
+  --peg-d: #d44670;
+}
+.demo-size .bk-wheel .peg::before {
+  top: calc(var(--rim) * -0.5 - 4px);
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  box-shadow:
+    0 1.5px 0 color-mix(in srgb, var(--peg-d, #e09c00) 75%, #000),
+    0 2px 3px #0004;
+}
+.ico-at {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding-top: calc(var(--d) * 0.08);
+}
+.ico-at img {
+  width: calc(var(--d) * 0.155);
+  height: calc(var(--d) * 0.155);
+  filter: drop-shadow(0 3px 0 #0002);
+}
+.ico-at b {
+  font-family: var(--fx-font);
+  font-size: calc(var(--d) * 0.11);
+  line-height: calc(var(--d) * 0.155);
+  color: #fff;
+  filter: drop-shadow(0 2.5px 0 #0003);
+}
+/* 丸くてぷっくりしたおもちゃのツメ針（白いフチ＋ツヤ玉ビス） */
+.bk-pin {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: calc(var(--d) * 0.005 - var(--rim) * 1.15);
+  width: 44px;
+  height: 52px;
+  margin-left: -22px;
+  transform-origin: 50% 27%;
+  filter: drop-shadow(0 6px 4px #0005);
+  pointer-events: none;
+  transition: translate 0.45s cubic-bezier(0.22, 1.5, 0.4, 1);
+}
+.is-won .bk-pin,
+.is-gold .bk-pin {
+  translate: 0 -5px;
+}
+.bk-pin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 52'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff9c82'/%3E%3Cstop offset='0.5' stop-color='%23f26046'/%3E%3Cstop offset='1' stop-color='%23c43924'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M22 48 C18 48 6 28 6 18 A16 16 0 1 1 38 18 C38 28 26 48 22 48 Z' fill='url(%23g)' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cellipse cx='16' cy='11' rx='5' ry='3' transform='rotate(-25 16 11)' fill='%23fff' fill-opacity='0.65'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+}
+.bk-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff 0%, #ffe678 46%, #e59800 100%);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 2px 3px #0005;
+}
+.demo-size .bk-pin {
+  scale: 0.62;
+  top: calc(var(--d) * -0.055 - var(--rim) * 1.45);
+}
+.bk-won {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.is-won .bk-won::before,
+.is-gold .bk-won::before {
+  content: '';
+  position: absolute;
+  width: calc(var(--d) * 0.78);
+  height: calc(var(--d) * 0.78);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d866 0%, #ffd86622 42%, transparent 70%);
+  pointer-events: none;
+}
+.bk-won img,
+.bk-fly img {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 10px 10px #0006);
+}
+.bk-won b,
+.bk-fly b {
+  position: relative;
+  font-family: var(--fx-font);
+  font-size: 86px;
+  line-height: 112px;
+  color: #ef7d76;
+  -webkit-text-stroke: 12px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 8px 10px #0005);
+}
+.bk-fly {
+  z-index: 75;
+  translate: -50% -50%;
+}
+.bk-prize {
+  min-height: 74px;
+  text-align: center;
+  color: #fff;
+  font-family: var(--fx-font);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-shadow: 0 3px 0 #0003;
+}
+.bk-prize small {
+  display: block;
+  font-family: var(--ui-font);
+  font-size: 15px;
+}
+.is-gold .bk-prize {
+  color: #ffe05a;
+}
+@media (max-height: 700px) {
+  .bk-tray {
+    height: 118px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bk-pips.full i.filled,
+  .tense .bk-board,
+  .bk-cell.held::before,
+  .bk-shout.rainbow,
+  .bk-spin::before,
+  .bk-wheel-rays {
+    animation: none;
+  }
+  .bk-wheel-tilt,
+  .bk-pin {
+    transition: none;
   }
 }
 
