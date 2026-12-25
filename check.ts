@@ -5,6 +5,9 @@ import {
   BALL_EMPTY,
   BALL_MAX_LV,
   BANG_MAX_LV,
+  BLOCK_GOLD,
+  BLOCK_PRIZES,
+  BLOCK_SHAPES,
   ballCanMove,
   ballColors,
   ballDone,
@@ -18,6 +21,16 @@ import {
   bangGenerate,
   bangLayout,
   bangSolvable,
+  blockDeal,
+  blockFits,
+  blockLines,
+  blockOdds,
+  blockRoll,
+  blockSpots,
+  blockStamp,
+  blockSweep,
+  blockTidy,
+  blockWipe,
   CHEST,
   DIST_MAX_LV,
   distGenerate,
@@ -231,3 +244,72 @@ for (let lv = 1; lv <= MINE_MAX_LV; lv++) {
     console.log(`mine Lv.${lv} (${cols}×${rows}, ${total}個, tier${tier}): ${((Date.now() - t0) / N).toFixed(1)}ms/盤`);
 }
 console.log('mine ok');
+
+// ブロックバスター：どんな盤面でも、一掃チャンスのブロック3つを答えどおりに置くと（順番によらず）必ず空になる
+{
+  assert.strictEqual(new Set(BLOCK_SHAPES.map((s) => JSON.stringify(s.at))).size, BLOCK_SHAPES.length, '同じ形がある');
+  // 配られた3つは、同じ仲間の形が並ばず、置ける形があれば最低1つは置ける（消せる保証はない）
+  const deal = (g: number[], tiny = false) => {
+    const ps = blockDeal(g, tiny);
+    assert.strictEqual(ps.length, 3);
+    assert(!tiny || ps.every((p) => p.at.length <= 3));
+    if (BLOCK_SHAPES.some((s) => (!tiny || s.at.length <= 3) && blockSpots(g, { ...s, c: 1 }).length))
+      assert(
+        ps.some((p) => blockSpots(g, p).length),
+        `1つも置けない手札: ${ps.map((p) => p.id)}`,
+      );
+    return ps;
+  };
+  let same = 0;
+  for (let i = 0; i < 300; i++) {
+    const tiny = i % 5 === 0,
+      ps = deal(new Array<number>(64).fill(0), tiny);
+    if (!tiny && new Set(ps.map((p) => p.id)).size < 3) same++;
+  }
+  assert.strictEqual(same, 0, `同じ仲間の形が並んだ: ${same}`);
+  let dusted = 0,
+    worst = 0;
+  const N = 150,
+    t0 = performance.now();
+  for (let k = 0; k < N; k++) {
+    // 適当に置いて、いろいろな混み具合の盤面を作る
+    let g = new Array<number>(64).fill(0);
+    for (let m = 0; m < 4 + (k % 20); m++) {
+      const ps = deal(g, m % 7 === 6);
+      const p = ps.find((q) => blockSpots(g, q).length);
+      if (!p) break;
+      const spots = blockSpots(g, p);
+      const next = blockStamp(g, p, ...spots[(Math.random() * spots.length) | 0]);
+      g = blockWipe(next, blockLines(next).flat());
+    }
+    if (!g.some(Boolean)) continue;
+    const t = performance.now(),
+      s = blockSweep(g);
+    worst = Math.max(worst, performance.now() - t);
+    assert(s && s.pieces.length === 3, '一掃チャンスが作れない');
+    if (s.dust.length) dusted++;
+    let h = blockWipe(g, s.dust);
+    s.pieces.forEach((p, i) => {
+      assert(p.c === BLOCK_GOLD && p.w <= 5 && p.h <= 5, '手元に収まらない形');
+      assert(blockFits(h, p, ...s.to[i]), '答えの場所に置けない');
+      h = blockStamp(h, p, ...s.to[i]);
+    });
+    assert(!blockWipe(h, blockLines(h).flat()).some(Boolean), '一掃しても残る');
+    // おそうじは、2列以内のブロックだけを消す
+    const tidy = blockTidy(g);
+    assert(tidy.length === 2 && tidy.flat().every((i) => g[i]));
+    assert.strictEqual(new Set(tidy.flat()).size, tidy.flat().length);
+  }
+  assert.strictEqual(blockSweep(new Array<number>(64).fill(0)), null);
+  // ルーレット：枠の合計は 100、金賞は外すたびに広がって必ず当たる。引いた割合は枠の大きさどおり
+  for (let m = 0; m <= 10; m++)
+    assert(Math.abs(blockOdds(m).reduce((a, b) => a + b, 0) - 100) < 1e-9 && blockOdds(m + 1)[0] >= blockOdds(m)[0]);
+  assert.strictEqual(blockOdds(6)[0], 100);
+  const got = BLOCK_PRIZES.map(() => 0);
+  for (let i = 0; i < 40000; i++) got[blockRoll(1)]++;
+  blockOdds(1).forEach((w, i) => assert(Math.abs(got[i] / 400 - w) < 1.5, `枠と当たる割合が違う: ${got}`));
+  console.log(
+    `block 一掃 ${N}盤（先に粉にした盤面 ${dusted}）平均${((performance.now() - t0) / N).toFixed(0)}ms 最長${worst.toFixed(0)}ms`,
+  );
+  console.log('block ok');
+}

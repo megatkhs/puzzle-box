@@ -2,7 +2,7 @@ import { $, buzz, flash, go, kv, preloadFaces, store, TAP } from './ui.ts';
 
 // ── タイトル画面とゲーム切り替えのハーフモーダル ──
 // 起動したら、最後に遊んだゲームのタイトル画面を開く。左上の「ほかのゲーム」からシートを出して別のゲームに切り替える
-export const GAMES = ['dist', 'bang', 'ball', 'park', 'mine'] as const;
+export const GAMES = ['dist', 'bang', 'ball', 'park', 'mine', 'block'] as const;
 export type GameId = (typeof GAMES)[number];
 const isGame = (g: unknown): g is GameId => GAMES.includes(g as GameId);
 const prefs = kv('puzzle-box:');
