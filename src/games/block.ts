@@ -59,18 +59,18 @@ export const BLOCK_COLORS = [
   '#ffc21f',
 ];
 const PRIZE: Record<BlockPrize, { name: string; note: string; color: string; icon: string }> = {
-  gold: { name: '金賞！', note: '一掃チャンス', color: '#ffc21f', icon: `<img src="${crownUrl}" alt="">` },
-  tidy: { name: 'おそうじ', note: '埋まっている2列が消える', color: '#74c27a', icon: `<img src="${broomUrl}" alt="">` },
-  twice: { name: '得点2倍', note: 'これから6手のあいだ', color: '#ef7d76', icon: '<b>×2</b>' },
+  gold: { name: '金賞！', note: 'まるごと一掃チャンス', color: '#ffc21f', icon: `<img src="${crownUrl}" alt="">` },
+  tidy: { name: 'おそうじ', note: '多い2列をまとめて消す', color: '#74c27a', icon: `<img src="${broomUrl}" alt="">` },
+  twice: { name: '得点2倍', note: '次の6手ずっと2倍', color: '#ef7d76', icon: '<b>×2</b>' },
   small: {
-    name: '小さいブロック',
+    name: 'ミニブロック',
     note: '次の3つが小さくなる',
     color: '#6ba3e8',
     icon: `<img src="${pieceUrl}" alt="">`,
   },
   guard: {
     name: 'コンボガード',
-    note: '1回だけコンボを守るよ',
+    note: '1回だけコンボを守る',
     color: '#4ecbc4',
     icon: `<img src="${shieldUrl}" alt="">`,
   },
@@ -208,10 +208,10 @@ export const Block: Game = (() => {
     'block',
     'block',
     {
-      start: '下のブロックを<b>つまんで運ぼう</b>。指の少し上に浮くよ。光ったすき間に入れると…？',
-      free: 'その調子！縦か横に<b>8マスそろえる</b>と、その列が消えるよ',
-      line: '列が消えた！<b>まとめて消す</b>ほど高得点。続けて消すとコンボだよ',
-      gauge: `消した列は上のゲージにたまるよ。<b>${BLOCK_FULL}列でルーレット</b>！金賞なら、盤面をまるごと一掃できるチャンス。置けなくなったら終わりだよ`,
+      start: '下のブロックを<b>つまんで運ぼう</b>。光っているすき間に置くと…？',
+      free: 'ナイス！縦か横に<b>8マスそろえる</b>と消えるよ',
+      line: 'すっきり！<b>まとめて消す</b>ほど高得点。毎ターン消すとコンボが続くよ',
+      gauge: `消した列はゲージにたまるよ。<b>${BLOCK_FULL}列でルーレット</b>！金賞なら盤面を一掃するチャンス`,
     },
     (step) => (step === 'start' ? [cells[59], cells[60]] : []),
   );
@@ -1155,7 +1155,7 @@ export const Block: Game = (() => {
         });
     await Promise.all([
       sleep(ms),
-      shout('一掃チャンス<small>金のブロック3つで、盤面を空にしよう</small>', cellAt(3.5, 3.2), 'huge gold', 1500),
+      shout('一掃チャンス！<small>金の3つで盤面を空にしよう</small>', cellAt(3.5, 3.2), 'huge gold', 1500),
     ]);
     if (my !== run) return;
     buzz([20, 60, 20, 60, 40]);
@@ -1209,16 +1209,18 @@ export const Block: Game = (() => {
     await turn(my);
   }
   function saveDecided(after: number[], size: number, n: number, swept: boolean) {
-    const gain = (size + n * n * 10 * (n ? combo + 1 : 0)) * (twice ? 2 : 1);
+    const gain = (size + n * n * 10 * (n ? combo + 1 : 0)) * (twice ? 2 : 1),
+      guarded = !n && combo > 0 && guard > 0;
     store.save('block', {
       grid: after.map((v) => (v === BLOCK_GOLD ? 3 : v)),
       tray: [null, null, null],
       score: score + gain + (swept ? SWEEP : 0),
-      combo: n ? combo + 1 : 0,
+      combo: n ? combo + 1 : guarded ? combo : 0,
       cleared: n > 0,
       first,
       gauge,
       twice: Math.max(0, twice - 1),
+      guard: guarded ? guard - 1 : guard,
       gold,
       small,
       spin: null,

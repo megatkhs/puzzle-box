@@ -570,7 +570,33 @@ const { launch, play, pause } = require('./lib/nav.cjs');
     const s = await get('v1:block');
     assert.strictEqual(s.combo, 3, 'ガードでコンボが守られていない');
     assert.strictEqual(s.guard, 0, 'ガードが消費されていない');
-    console.log('コンボガード: 持ち越し・発動 OK');
+
+    // 一掃チャンス失敗時も saveDecided で guard を消費してコンボを守る
+    await set('v1:block', {
+      ...base,
+      grid: Array.from({ length: 64 }, (_, i) => (i === 0 ? 8 : i === 1 ? 8 : i === 60 ? 5 : 0)),
+      tray: [null, null, dot(8)],
+      combo: 4,
+      guard: 1,
+      chance: {
+        to: [
+          [0, 0],
+          [1, 0],
+          [2, 0],
+        ],
+        placed: [
+          { i: 0, p: dot(8), x: 0, y: 0 },
+          { i: 1, p: dot(8), x: 1, y: 0 },
+        ],
+      },
+    });
+    await reopen();
+    await carry(2, [2, 0], 1, 1);
+    await p.waitForTimeout(100);
+    const s2 = await get('v1:block');
+    assert.strictEqual(s2.combo, 4, '一掃失敗の保存でコンボが失われた');
+    assert.strictEqual(s2.guard, 0, '一掃失敗の保存でガードが消費されていない');
+    console.log('コンボガード: 持ち越し・発動・一掃失敗保存 OK');
   };
 
   await Promise.all([reduced, first, recount, away, misc, guardTest].map((f) => f()));
