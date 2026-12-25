@@ -3415,8 +3415,8 @@ dialog .page p {
 .bk-pips {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
   min-width: 0;
 }
 .bk-pips i {
@@ -3571,7 +3571,7 @@ dialog .page p {
   place-items: center;
   cursor: grab;
 }
-/* 一掃チャンスの間は、離れた形でもどこまでが1つかわかるよう、1つずつ枠に入れる */
+/* 手札の枠（どこまでが1つかわかりやすいよう、通常時も控えめな枠を敷く） */
 .bk-slot::before {
   content: '';
   grid-area: 1 / 1;
@@ -3579,12 +3579,15 @@ dialog .page p {
   justify-self: stretch;
   margin: 6px 3px;
   border-radius: 14px;
-  background: #ffffffa6;
-  opacity: 0;
-  transition: opacity 0.5s;
+  background: #ffffff99;
+  box-shadow: inset 0 0 0 1.5px #e4dbcc;
+  transition:
+    background 0.5s,
+    box-shadow 0.5s;
 }
 .chance .bk-slot::before {
-  opacity: 1;
+  background: #ffffffb8;
+  box-shadow: inset 0 0 0 1.5px #f0cf65;
 }
 .bk-slot > * {
   grid-area: 1 / 1;

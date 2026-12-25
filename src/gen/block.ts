@@ -6,7 +6,7 @@ export const BLOCK_N = 8;
 const BLOCK_KINDS = 7;
 export const BLOCK_GOLD = 8;
 /** 何列消すとルーレットが回るか */
-export const BLOCK_FULL = 10;
+export const BLOCK_FULL = 12;
 export interface BlockPiece {
   /** 形の仲間（回転違いは同じ） */
   id: string;
@@ -19,7 +19,7 @@ export interface BlockPiece {
 const N = BLOCK_N,
   CELLS = range(N * N);
 
-// 形と出やすさ。RARE は変わり種で、置きにくいので少なめに出し、盤面が混んできたらさらに減らす
+// 形と出やすさ。RARE は置きにくい変わり種なので少なめに出す
 const BASE: [id: string, weight: number][] = [
   ['1', 1],
   ['11', 3],
@@ -49,14 +49,11 @@ const RARE: [id: string, weight: number][] = [
   ['0001/1111', 0.8],
   ['100/110/011', 0.6],
 ];
-const CROWDED = 18, // これより多く埋まっていたら
-  EASE = 0.2; // 変わり種の出やすさをこの割合にする
 interface Shape extends Omit<BlockPiece, 'c'> {
   weight: number;
-  rare: boolean;
 }
 /** 回転違いも含めたすべての形 */
-export const BLOCK_SHAPES: Shape[] = [...BASE, ...RARE].flatMap(([id, weight], n) => {
+export const BLOCK_SHAPES: Shape[] = [...BASE, ...RARE].flatMap(([id, weight]) => {
   let m = id.split('/').map((r) => [...r].map(Number));
   const seen = new Map<string, number[][]>();
   for (let k = 0; k < 4; k++) {
@@ -69,7 +66,6 @@ export const BLOCK_SHAPES: Shape[] = [...BASE, ...RARE].flatMap(([id, weight], n
     w: v[0].length,
     h: v.length,
     weight: weight / seen.size,
-    rare: n >= BASE.length,
   }));
 });
 
@@ -99,71 +95,39 @@ function pickBy<T>(list: T[], weight: (v: T) => number): T {
   let r = Math.random() * list.reduce((s, v) => s + weight(v), 0);
   return list.find((v) => (r -= weight(v)) < 0) ?? list[list.length - 1];
 }
-/** 列 line の空きを pool の形で埋めていき、3つ以内にどれか1列がそろうまでの置き方を作る。できなければ null */
-function fillLine(g: number[], line: number[], pool: Shape[], weight: (s: Shape) => number) {
-  const ps: BlockPiece[] = [];
-  let h = g;
-  while (!blockLines(h).length) {
-    if (ps.length === 3) return null;
-    const gap = line.find((i) => !h[i])!,
-      ways: { p: BlockPiece; x: number; y: number; w: number }[] = [];
-    for (const s of pool) {
-      const p = { ...s, c: 1 };
-      for (const [a, b] of s.at) {
-        const x = (gap % N) - a,
-          y = ((gap / N) | 0) - b;
-        if (!blockFits(h, p, x, y)) continue;
-        // 列をたくさん埋める置き方ほど選びやすくする
-        const n = blockCells(p, x, y).filter((i) => line.includes(i)).length;
-        ways.push({ p, x, y, w: weight(s) * n * n });
-      }
-    }
-    if (!ways.length) return null;
-    const { p, x, y } = pickBy(ways, (v) => v.w);
-    ps.push(p);
-    h = blockStamp(h, p, x, y);
-  }
-  return { ps, rest: blockWipe(h, blockLines(h).flat()) };
-}
 /**
- * 次の3つ。うまく置けば必ず1列は消せて（コンボが続けられて）、3つとも置ける組み合わせにする。
- * どの列も3つでは埋まらない盤面（市松模様のように細かく空いているとき）だけは、ふつうに配る。
- * tiny：ルーレットの「小さいブロック」（3マスまで）
+ * 次の3つ。重み付きランダムで選び（同じ仲間の形はなるべく並べない）、
+ * 盤面に置ける形があれば、配られた瞬間に何も置けず終わらないよう最低1つは置ける形にする。
+ * 「必ず消せる」「3つ全部置ける」保証はなく、置き方を誤ると詰む。
+ * tiny：ルーレットの「ミニブロック」（3マスまで）
  */
 export function blockDeal(g: number[], tiny = false): BlockPiece[] {
-  const ease = g.filter(Boolean).length > CROWDED ? EASE : 1,
-    weight = (s: Shape) => (s.rare ? s.weight * ease : s.weight),
+  const weight = (s: Shape) => s.weight,
     pool = tiny ? BLOCK_SHAPES.filter((s) => s.at.length <= 3) : BLOCK_SHAPES,
-    lines = [...ROWS, ...COLS],
-    dress = (ps: Omit<BlockPiece, 'c'>[]) =>
-      shuffle(ps.map(({ id, at, w, h }): BlockPiece => ({ id, at, w, h, c: rnd(BLOCK_KINDS) + 1 })));
-  for (let t = 0; t < 160; t++) {
-    // あと少しでそろう列ほど選びやすくする
-    const line = pickBy(lines, (l) => 1 / l.filter((i) => !g[i]).length),
-      made = fillLine(g, line, pool, weight);
-    if (!made) continue;
-    const { ps } = made;
-    let h = made.rest;
-    while (ps.length < 3) {
-      const fit = pool.filter((s) => blockSpots(h, { ...s, c: 1 }).length);
-      if (!fit.length) break;
-      const p = { ...pickBy(fit, weight), c: 1 };
-      h = blockStamp(h, p, ...shuffle(blockSpots(h, p))[0]);
-      h = blockWipe(h, blockLines(h).flat());
-      ps.push(p);
-    }
-    // 同じ仲間の形は、なるべく並べない
-    if (ps.length === 3 && (t > 80 || new Set(ps.map((p) => p.id)).size === 3)) return dress(ps);
+    dress = (ps: Shape[]) =>
+      shuffle(ps.map(({ id, at, w, h }): BlockPiece => ({ id, at, w, h, c: rnd(BLOCK_KINDS) + 1 }))),
+    draw = () => {
+      const out: Shape[] = [];
+      for (let i = 0; i < 3; i++) {
+        const avail = pool.filter((s) => !out.some((o) => o.id === s.id));
+        out.push(pickBy(avail.length ? avail : pool, weight));
+      }
+      return out;
+    },
+    fits = (s: Shape) => blockSpots(g, { ...s, c: 1 }).length > 0;
+  for (let t = 0; t < 40; t++) {
+    const out = draw();
+    if (out.some(fits)) return dress(out);
   }
-  // 空きの並びを、ちょうどの長さの棒で埋める（3本以内で埋まる列があれば必ずできる）
-  const bars = pool.filter((s) => s.w === 1 || s.h === 1);
-  for (const l of shuffle([...lines]))
-    for (let t = 0; t < 20; t++) {
-      const made = fillLine(g, l, bars, () => 1);
-      if (made) return dress([...made.ps, ...range(3).map(() => pickBy(pool, weight))].slice(0, 3));
-    }
-  const fit = pool.filter((s) => blockSpots(g, { ...s, c: 1 }).length);
-  return dress(range(3).map(() => pickBy(fit.length ? fit : pool, weight)));
+  // 置ける形がごく少ない盤面：置ける形を1つ混ぜて、残りはランダムに選ぶ
+  const fit = pool.filter(fits);
+  if (!fit.length) return dress(draw());
+  const out = [pickBy(fit, weight)];
+  while (out.length < 3) {
+    const avail = pool.filter((s) => !out.some((o) => o.id === s.id));
+    out.push(pickBy(avail.length ? avail : pool, weight));
+  }
+  return dress(out);
 }
 
 // ── 一掃チャンス：盤面をちょうど空にできる3つのブロックを、盤面に合わせて切り出す ──

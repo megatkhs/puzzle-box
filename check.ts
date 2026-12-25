@@ -8,7 +8,6 @@ import {
   BLOCK_GOLD,
   BLOCK_PRIZES,
   BLOCK_SHAPES,
-  type BlockPiece,
   ballCanMove,
   ballColors,
   ballDone,
@@ -249,45 +248,25 @@ console.log('mine ok');
 // ブロックバスター：どんな盤面でも、一掃チャンスのブロック3つを答えどおりに置くと（順番によらず）必ず空になる
 {
   assert.strictEqual(new Set(BLOCK_SHAPES.map((s) => JSON.stringify(s.at))).size, BLOCK_SHAPES.length, '同じ形がある');
-  // 配られた3つで、どれか1列をそろえられるか（列ごとに、最初の空きを埋める置き方を総当たり）
-  const canClear = (g: number[], ps: BlockPiece[], line: number[]): boolean => {
-    if (blockLines(g).length) return true;
-    const gap = line.find((i) => !g[i])!;
-    return ps.some((p, k) =>
-      p.at.some(([a, b]) => {
-        const x = (gap % 8) - a,
-          y = ((gap / 8) | 0) - b;
-        return (
-          blockFits(g, p, x, y) &&
-          canClear(
-            blockStamp(g, p, x, y),
-            ps.filter((_, j) => j !== k),
-            line,
-          )
-        );
-      }),
-    );
-  };
-  const every = Array.from({ length: 8 }, (_, k) => k),
-    lines = every.flatMap((k) => [every.map((i) => k * 8 + i), every.map((i) => i * 8 + k)]);
-  const combo = (g: number[], tiny = false) => {
+  // 配られた3つは、同じ仲間の形が並ばず、置ける形があれば最低1つは置ける（消せる保証はない）
+  const deal = (g: number[], tiny = false) => {
     const ps = blockDeal(g, tiny);
-    assert(
-      lines.some((l) => canClear(g, ps, l)),
-      `消せない手札: ${ps.map((p) => p.id)} 盤面 ${g.map((v) => (v ? 1 : 0)).join('')}`,
-    );
+    assert.strictEqual(ps.length, 3);
     assert(!tiny || ps.every((p) => p.at.length <= 3));
+    if (BLOCK_SHAPES.some((s) => (!tiny || s.at.length <= 3) && blockSpots(g, { ...s, c: 1 }).length))
+      assert(
+        ps.some((p) => blockSpots(g, p).length),
+        `1つも置けない手札: ${ps.map((p) => p.id)}`,
+      );
     return ps;
   };
-  // 何も置いていない盤面（開始時・一掃のあと）でも必ず消せる
-  // （小さいブロックだけで8マス埋めるには 3+3+2 しかなく、同じ仲間が並ぶのは避けられないので数えない）
   let same = 0;
   for (let i = 0; i < 300; i++) {
     const tiny = i % 5 === 0,
-      ps = combo(new Array<number>(64).fill(0), tiny);
+      ps = deal(new Array<number>(64).fill(0), tiny);
     if (!tiny && new Set(ps.map((p) => p.id)).size < 3) same++;
   }
-  assert(same < 12, `同じ仲間の形が並びすぎ: ${same}/240`);
+  assert.strictEqual(same, 0, `同じ仲間の形が並んだ: ${same}`);
   let dusted = 0,
     worst = 0;
   const N = 150,
@@ -296,10 +275,10 @@ console.log('mine ok');
     // 適当に置いて、いろいろな混み具合の盤面を作る
     let g = new Array<number>(64).fill(0);
     for (let m = 0; m < 4 + (k % 20); m++) {
-      const ps = combo(g, m % 7 === 6);
-      const p = ps[0],
-        spots = blockSpots(g, p);
-      if (!spots.length) break;
+      const ps = deal(g, m % 7 === 6);
+      const p = ps.find((q) => blockSpots(g, q).length);
+      if (!p) break;
+      const spots = blockSpots(g, p);
       const next = blockStamp(g, p, ...spots[(Math.random() * spots.length) | 0]);
       g = blockWipe(next, blockLines(next).flat());
     }

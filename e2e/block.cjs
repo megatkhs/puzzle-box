@@ -187,7 +187,7 @@ const { launch, play, pause } = require('./lib/nav.cjs');
         ...base,
         grid: low('5', '111111..', '22222...'),
         tray: [null, null, null],
-        gauge: 11,
+        gauge: 13,
         spin: k,
         score: 7,
       });
@@ -404,7 +404,7 @@ const { launch, play, pause } = require('./lib/nav.cjs');
       ...base,
       grid: low('5', '111111..', '22222...'),
       tray: [null, null, null],
-      gauge: 11,
+      gauge: 13,
       spin: 1,
     });
     await reopen();
@@ -473,7 +473,7 @@ const { launch, play, pause } = require('./lib/nav.cjs');
       navigator.vibrate = () => (window.__v++, true);
     });
     await set('seen:block', 1);
-    await set('v1:block', { ...base, grid: low('5'), tray: [null, null, null], gauge: 11, spin: 4 });
+    await set('v1:block', { ...base, grid: low('5'), tray: [null, null, null], gauge: 13, spin: 4 });
     await reopen();
     await p.waitForSelector('#blockSpin:not([hidden])');
     await p.waitForTimeout(1500);
