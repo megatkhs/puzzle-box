@@ -35,6 +35,7 @@ import {
   result,
   setFace,
   sfx,
+  sfxAfterResult,
   showStreaks,
   store,
   streak,
@@ -387,11 +388,12 @@ export const Bang: Game = (() => {
         stuck,
       } satisfies Save);
   }
-  function check() {
+  function check(afterMatch = false) {
     if (!tray.length && !tiles.some((t) => t.alive)) {
       tut.end();
       store.clear('bang');
-      buzz(CLEAR);
+      const opening = openUntil > Date.now();
+      if (!opening) buzz(CLEAR);
       const c = streak.won('bang', false),
         rec = record();
       setLv(level.get() + 1, false);
@@ -399,7 +401,9 @@ export const Bang: Game = (() => {
       const show = () => {
         const wait = Math.max(fxUntil, openUntil) - Date.now();
         if (wait > 0) return void setTimeout(show, wait);
-        if (!screen.hidden) sfx('clear');
+        if (opening) buzz(CLEAR);
+        const delayClear = calm() && afterMatch && !opening;
+        if (!delayClear && !screen.hidden) sfx('clear');
         result(
           true,
           praise(),
@@ -409,6 +413,8 @@ export const Bang: Game = (() => {
             ['次の盤面', start, 'primary'],
           ],
         );
+        // 「視差効果を減らす」設定で、直前の match が即カットされないよう clear 音だけ少し遅らせる
+        if (delayClear) sfxAfterResult(screen, 'clear', 300);
       };
       show();
     } else if (tray.length >= TRAY) {
@@ -528,22 +534,23 @@ export const Bang: Game = (() => {
       buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
       if (!screen.hidden) sfx('match', { combo: n });
       const bangAnims = bang(ghosts, hit, n, gift, got, bonus);
-      setTimeout(
-        () => {
-          for (const a of bangAnims) a.cancel();
-          for (const g of ghosts) g.remove();
-          if (gotChest) gain('chest');
-          if (gotKey) gain('key');
-        },
-        calm() ? 0 : HIT,
-      );
+      const award = () => {
+        for (const a of bangAnims) a.cancel();
+        for (const g of ghosts) g.remove();
+        if (gotChest) gain('chest');
+        if (gotKey) gain('key');
+      };
+      // calm() 時は check() より前に openUntil を確定させ、開封演出・prizeGold が結果/clear に切られないようにする
+      if (calm()) award();
+      else setTimeout(award, HIT);
     };
     if (ghosts.length) {
       ({ hit, anims: crashAnims } = crash(ghosts[0], ghosts[1], from.get(t)!));
       // setTimeout の遅延や次フレーム待ちで衝突後に一瞬止まらないよう、1フレーム手前で発火させてキレを優先する
       setTimeout(fire, Math.max(0, CRASH - 16));
-    } else setTimeout(fire, 0);
-    check();
+    } else if (calm()) fire();
+    else setTimeout(fire, 0);
+    check(true);
   }
   // トレイの牌の写し。画面上の同じ位置・大きさで body に置く（トレイを描き直しても消えない）
   function ghost(e: HTMLElement) {

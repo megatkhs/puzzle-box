@@ -160,6 +160,242 @@ const { launch, play, pause } = require('./lib/nav.cjs');
   await p.waitForTimeout(150);
 
   assert.deepStrictEqual(errs, []);
+  await ctx.close();
+
+  // 6. 「視差効果を減らす」（reduced-motion: reduce）時の最後の一手で、
+  //    直前の match / boom / error が clear / lose に即カットされないことを検証する
+  const rctx = await b.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' });
+  await rctx.addInitScript(() => {
+    window.__t0 = 0;
+    window.__oscAt = [];
+    window.__bufAt = [];
+    const origOscStart = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.__oscAt.push(Math.round(performance.now() - window.__t0));
+      return origOscStart.apply(this, args);
+    };
+    const origBufStart = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.__bufAt.push(Math.round(performance.now() - window.__t0));
+      return origBufStart.apply(this, args);
+    };
+    navigator.vibrate = () => true;
+  });
+  const rp = await rctx.newPage();
+  const rerrs = [];
+  rp.on('pageerror', (e) => rerrs.push(e.message));
+  rp.on('console', (m) => {
+    if (m.type() === 'error') rerrs.push(m.text());
+  });
+  const rreset = () =>
+    rp.evaluate(() => {
+      window.__t0 = performance.now();
+      window.__oscAt.length = 0;
+      window.__bufAt.length = 0;
+    });
+  const revents = () => rp.evaluate(() => ({ osc: [...window.__oscAt], buf: [...window.__bufAt] }));
+
+  await rp.goto('http://localhost:5173/');
+  await rp.evaluate(() => {
+    localStorage.clear();
+    for (const k of ['dist', 'bang', 'ball', 'park', 'mine', 'cross', 'block']) {
+      localStorage.setItem(`puzzle-box:seen:${k}`, '1');
+    }
+  });
+  await rp.reload();
+  await rp.waitForTimeout(200);
+
+  // 6a. 雀牌BANG：最後の1組を消すと match が先（< 100ms）に鳴り、clear は 250ms 以上遅れて鳴る
+  await rp.evaluate(() => {
+    localStorage.setItem(
+      'puzzle-box:v1:bang',
+      JSON.stringify({
+        C: 2,
+        R: 2,
+        tiles: [
+          [0, 0, 0, 0],
+          [1, 0, 0, 0],
+        ],
+        gone: [0],
+        tray: [0],
+        stack: [0],
+        combo: 0,
+        score: 0,
+        stuck: false,
+      }),
+    );
+  });
+  await play(rp, 'bang');
+  await rp.waitForSelector('#bangBoard .tile:not(.gone)');
+  await rp.waitForTimeout(80);
+  await rreset();
+  await rp.evaluate(() => document.querySelector('#bangBoard .tile:not(.gone)').click());
+  await rp.waitForSelector('#result:not([hidden])');
+  await rp.waitForTimeout(500);
+  const bangEv = await revents();
+  const bangEarly = bangEv.osc.filter((t) => t < 100).length;
+  const bangLate = bangEv.osc.filter((t) => t >= 250).length;
+  assert(bangEarly >= 4 && bangLate >= 10, `bang calm 発音順・遅延が不正: ${JSON.stringify(bangEv)}`);
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(100);
+
+  // 6b. ボムスコ：最後のフラスコ爆発で boom が先（< 100ms）に鳴り、clear は 260ms 以上遅れて鳴る
+  await rp.evaluate(() => {
+    localStorage.setItem(
+      'puzzle-box:v1:ball',
+      JSON.stringify({
+        tubes: [[0, 0, 0], [0], []],
+        hist: [],
+        lv: 1,
+        diff: 1,
+        used: false,
+        first: [[0, 0, 0], [0], []],
+      }),
+    );
+  });
+  await play(rp, 'ball');
+  await rp.waitForSelector('#ballBoard .flask');
+  await rp.click('#ballBoard .flask:nth-child(2)');
+  await rp.waitForTimeout(80);
+  await rreset();
+  await rp.click('#ballBoard .flask:nth-child(1)');
+  await rp.waitForSelector('#result:not([hidden])');
+  await rp.waitForTimeout(520);
+  const ballEv = await revents();
+  const ballEarlyBoom = ballEv.buf.filter((t) => t < 100).length;
+  const ballLateClear = ballEv.osc.filter((t) => t >= 260).length;
+  assert(ballEarlyBoom >= 2 && ballLateClear >= 10, `ball calm 発音順・遅延が不正: ${JSON.stringify(ballEv)}`);
+  // ボムスコの結果画面の先頭ボタンは「マップへ」なので、マップからさらに戻ってタイトルへ行く
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(100);
+  await rp.goBack();
+  await rp.waitForTimeout(150);
+
+  // 6c. ダイナマイト駐車場 クリア：boom が先（< 100ms）に鳴り、clear は 260ms 以上遅れて鳴る
+  await rp.evaluate(() => {
+    localStorage.setItem(
+      'puzzle-box:v1:park',
+      JSON.stringify({ C: 4, R: 4, sticks: [{ x: 1, y: 0, len: 2, dir: 0 }], miss: 0 }),
+    );
+  });
+  await play(rp, 'park');
+  await rp.waitForSelector('#parkBoard .stick');
+  await rp.waitForTimeout(80);
+  await rreset();
+  await rp.click('#parkBoard .stick');
+  await rp.waitForSelector('#result:not([hidden])');
+  await rp.waitForTimeout(520);
+  const parkWinEv = await revents();
+  const parkEarlyBoom = parkWinEv.buf.filter((t) => t < 100).length;
+  const parkLateClear = parkWinEv.osc.filter((t) => t >= 260).length;
+  assert(parkEarlyBoom >= 2 && parkLateClear >= 10, `park win calm 発音順・遅延が不正: ${JSON.stringify(parkWinEv)}`);
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(100);
+
+  // 6d. ダイナマイト駐車場 失敗：error が先（< 100ms）に鳴り、lose は 240ms 以上遅れて鳴る
+  await rp.evaluate(() => {
+    localStorage.setItem(
+      'puzzle-box:v1:park',
+      JSON.stringify({
+        C: 4,
+        R: 4,
+        sticks: [
+          { x: 1, y: 2, len: 2, dir: 0 },
+          { x: 1, y: 0, len: 2, dir: 2 },
+        ],
+        miss: 2,
+      }),
+    );
+  });
+  await rp.goto('about:blank');
+  await rp.goto('http://localhost:5173/');
+  await play(rp, 'park');
+  await rp.waitForSelector('#parkBoard .stick');
+  await rp.waitForTimeout(80);
+  await rreset();
+  await rp.click('#parkBoard .stick:first-child');
+  await rp.waitForSelector('#result:not([hidden])');
+  await rp.waitForTimeout(500);
+  const parkFailEv = await revents();
+  const parkEarlyErr = parkFailEv.osc.filter((t) => t < 100).length;
+  const parkLateLose = parkFailEv.osc.filter((t) => t >= 240).length;
+  assert(parkEarlyErr >= 4 && parkLateLose >= 10, `park fail calm 発音順・遅延が不正: ${JSON.stringify(parkFailEv)}`);
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(100);
+
+  // 6e. 結果画面が出てすぐ（< 100ms）に「タイトルへ」を押すと、遅延 clear はキャンセルされる
+  await rp.evaluate(() => {
+    localStorage.setItem(
+      'puzzle-box:v1:park',
+      JSON.stringify({ C: 4, R: 4, sticks: [{ x: 1, y: 0, len: 2, dir: 0 }], miss: 0 }),
+    );
+  });
+  await rp.goto('about:blank');
+  await rp.goto('http://localhost:5173/');
+  await play(rp, 'park');
+  await rp.waitForSelector('#parkBoard .stick');
+  await rp.waitForTimeout(80);
+  await rreset();
+  await rp.click('#parkBoard .stick');
+  await rp.waitForSelector('#result:not([hidden])');
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(480);
+  const cancelEv = await revents();
+  const cancelLate = cancelEv.osc.filter((t) => t >= 200).length;
+  assert.strictEqual(cancelLate, 0, `結果画面を閉じた後に clear が鳴った: ${JSON.stringify(cancelEv)}`);
+
+  // 6f. 雀牌BANG 宝箱開封（calm 時）：最後の1組で宝箱が開くときは prizeGold を途中で切らず、
+  //     開封演出（1200ms）が終わってから結果画面と clear が出る（PR #55 中-1 回帰テスト）
+  await rp.evaluate(() => {
+    localStorage.setItem('puzzle-box:treasure:bang', JSON.stringify({ chest: 0, key: 1 }));
+    localStorage.setItem(
+      'puzzle-box:v1:bang',
+      JSON.stringify({
+        C: 2,
+        R: 2,
+        tiles: [
+          [0, 0, 0, 35],
+          [1, 0, 0, 35],
+        ],
+        gone: [0],
+        tray: [0],
+        stack: [0],
+        combo: 0,
+        score: 0,
+        stuck: false,
+      }),
+    );
+  });
+  await rp.goto('about:blank');
+  await rp.goto('http://localhost:5173/');
+  await play(rp, 'bang');
+  await rp.waitForSelector('#bangBoard .tile:not(.gone)');
+  await rp.waitForTimeout(80);
+  await rreset();
+  await rp.evaluate(() => document.querySelector('#bangBoard .tile:not(.gone)').click());
+  await rp.waitForTimeout(600);
+  const earlyResultShown = await rp.evaluate(() => !document.querySelector('#result').hidden);
+  assert.strictEqual(earlyResultShown, false, '宝箱開封中（600ms時点）に結果画面が出てはならない');
+  await rp.waitForSelector('#result:not([hidden])', { timeout: 3000 });
+  await rp.waitForTimeout(200);
+  const chestEv = await revents();
+  const chestPrize = chestEv.osc.filter((t) => t < 100).length;
+  const chestClear = chestEv.osc.filter((t) => t >= 1000).length;
+  assert(chestPrize >= 20 && chestClear >= 20, `宝箱開封 calm 発音順・待機が不正: ${JSON.stringify(chestEv)}`);
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(100);
+
+  console.log('reduced-motion 発音順・遅延・キャンセル OK:', {
+    bang: { early: bangEarly, late: bangLate },
+    ball: { earlyBoom: ballEarlyBoom, lateClear: ballLateClear },
+    parkWin: { earlyBoom: parkEarlyBoom, lateClear: parkLateClear },
+    parkFail: { earlyErr: parkEarlyErr, lateLose: parkLateLose },
+    cancelLate,
+    chest: { prize: chestPrize, clear: chestClear },
+  });
+
+  assert.deepStrictEqual(rerrs, []);
+  await rctx.close();
   await b.close();
   console.log('e2e/sound.cjs ALL OK!');
 })().catch((e) => {
