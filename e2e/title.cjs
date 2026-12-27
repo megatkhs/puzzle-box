@@ -86,7 +86,7 @@ const { launch, pick, pause } = require('./lib/nav.cjs');
   await p.evaluate(
     () => (
       localStorage.clear(),
-      ['dist', 'bang', 'ball', 'park', 'mine', 'block'].forEach((k) =>
+      ['dist', 'bang', 'ball', 'park', 'mine', 'cross', 'block'].forEach((k) =>
         localStorage.setItem('puzzle-box:seen:' + k, '1'),
       )
     ),
