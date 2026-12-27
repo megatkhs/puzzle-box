@@ -1,4 +1,4 @@
-import { $, buzz, flash, go, kv, preloadFaces, store, TAP } from './ui.ts';
+import { $, buzz, flash, go, kv, preloadFaces, sfx, store, TAP } from './ui.ts';
 
 // ── タイトル画面とゲーム切り替えのハーフモーダル ──
 // 起動したら、最後に遊んだゲームのタイトル画面を開く。左上の「ほかのゲーム」からシートを出して別のゲームに切り替える
@@ -79,6 +79,7 @@ export function renderTitle(g: GameId, anim = false) {
 }
 
 start.onclick = () => {
+  sfx('tap');
   showCoach(false);
   if (shown !== 'ball') return go(shown);
   // ボムスコはマップから入る。遊びかけがあれば、マップを挟んで盤面まで進める（← でマップに戻れる）
@@ -130,6 +131,7 @@ for (const b of sheet.querySelectorAll<HTMLElement>('[data-pick]'))
   b.onclick = () => {
     const g = b.dataset.pick as GameId;
     buzz(TAP);
+    sfx('tap');
     closeSheet();
     if (g === shown) return;
     // 再読み込みしても、選んだゲームのタイトルのままにする

@@ -17,6 +17,7 @@ import {
   praise,
   renderLives,
   result,
+  sfx,
   showStreaks,
   store,
   streak,
@@ -236,6 +237,7 @@ export const Dist: Game = (() => {
     if (checkWin && won) {
       tut.end();
       buzz(CLEAR);
+      sfx('clear');
       const c = streak.won('dist', false);
       const got = items.claim(false);
       curTier = null;
@@ -311,6 +313,7 @@ export const Dist: Game = (() => {
     if (!cells.length) return;
     busy = true;
     buzz('error');
+    sfx('error');
     for (const i of cells) {
       st[i] = PERSON;
       wrong.add(i);
@@ -340,6 +343,7 @@ export const Dist: Game = (() => {
     const cur = level.get();
     busy = true; // 終わった盤面は触れない
     const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
+    sfx('lose');
     result(
       false,
       '失敗…',
@@ -358,6 +362,7 @@ export const Dist: Game = (() => {
     const r = rows[rnd(rows.length)],
       j = r * n + sol[r];
     st[j] = PERSON;
+    sfx('tap');
     streak.played('dist');
     if (!render(true)) tutStep();
   }
@@ -416,6 +421,7 @@ export const Dist: Game = (() => {
       st[i] = double ? PERSON : st[i] === EMPTY ? MARK : EMPTY;
       if (!render(true)) {
         buzz(st[i] !== PERSON ? TAP : THUD);
+        sfx(st[i] !== PERSON ? 'tap' : 'place');
         tutStep();
       }
     }

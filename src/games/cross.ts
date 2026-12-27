@@ -36,6 +36,7 @@ import {
   praise,
   renderLives,
   result,
+  sfx,
   showStreaks,
   store,
   streak,
@@ -645,6 +646,7 @@ export const Cross: Game = (() => {
           btn.onclick = () => {
             activeReg = activeReg === g ? -1 : g;
             buzz(TAP);
+            sfx('tap');
             render();
           };
           return btn;
@@ -717,6 +719,7 @@ export const Cross: Game = (() => {
     }
     if (openedAll.length && !render()) {
       buzz(TAP);
+      sfx('tap');
       animateOpen(openedAll, origin);
     }
   }
@@ -739,6 +742,7 @@ export const Cross: Game = (() => {
     st[i] = st[i] === FLAG ? HIDDEN : FLAG;
     playMark();
     buzz(TICK);
+    sfx('tick');
     render();
   }
 
@@ -764,6 +768,7 @@ export const Cross: Game = (() => {
   function mistake(cells: number[]) {
     busy = true;
     buzz('error');
+    sfx('error');
     for (const i of cells) exploding.add(i);
     if (!calm())
       el.animate(
@@ -814,6 +819,7 @@ export const Cross: Game = (() => {
       : `フリー ${n}×${n}（${TIER_LABEL[curTier]}）`;
     setTimeout(
       () => {
+        if (!$('#cross').hidden) sfx('lose');
         result(
           false,
           'ドカン…',
@@ -836,6 +842,7 @@ export const Cross: Game = (() => {
     for (const m of mines) if (st[m] === HIDDEN) st[m] = FLAG;
     store.clear('cross');
     buzz(CLEAR);
+    sfx('clear');
     let lines: (string | HTMLElement)[];
     if (mode === 'level') {
       const c = streak.won('cross', false),
@@ -875,6 +882,7 @@ export const Cross: Game = (() => {
     if (h.kind === 'flag') {
       st[h.i] = DEFUSED;
       buzz(TAP);
+      sfx('tap');
       pulseHint(h.i);
     } else {
       if (st[h.i] === FLAG) st[h.i] = HIDDEN;
@@ -936,6 +944,7 @@ export const Cross: Game = (() => {
         else if (key === 'region') draftFree.region = val as CrossRegionMode;
         else if (key === 'antiAdj') draftFree.antiAdj = val === 'on';
         buzz(TAP);
+        sfx('tap');
         renderFreeSheet();
       };
     }
@@ -1023,6 +1032,7 @@ export const Cross: Game = (() => {
       if (nextFlag !== flagMode) {
         setFlagMode(nextFlag);
         buzz(TAP);
+        sfx('tap');
       }
     };
   }
