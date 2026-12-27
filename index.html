@@ -47,6 +47,12 @@
       <p class="title-desc">数字をたよりに、爆弾を避けて全部開けよう</p>
       <p class="title-rec"><span class="pill" data-level="mine"></span><span class="pill" data-streak="mine"></span></p>
     </div>
+    <div class="title-card" data-game="cross" hidden>
+      <div class="title-art"><img src="/src/assets/menu-cross.svg" alt=""></div>
+      <h1>マインクロス</h1>
+      <p class="title-desc">数字と行・列の爆弾数で解く、論理パズル</p>
+      <p class="title-rec"><span class="pill" data-level="cross"></span><span class="pill" data-streak="cross"></span></p>
+    </div>
     <div class="title-card" data-game="block" hidden>
       <div class="title-art"><img src="/src/assets/menu-block.svg" alt=""></div>
       <h1>ブロックバスター</h1>
@@ -96,6 +102,21 @@
   <div class="bar mine-controls"><div class="mine-switch" id="mineMode" role="group" aria-label="操作モード"><button type="button" data-mode="dig" aria-pressed="true"><img src="/src/assets/icons/dig.svg" alt=""><span>掘る</span></button><button type="button" data-mode="flag" aria-pressed="false"><img src="/src/assets/icons/flag.svg" alt=""><span>旗</span></button></div></div>
   <div class="bar"><button id="mineHint" class="sq" data-item="mine:hint"><img class="ico" src="/src/assets/icons/hint.png" alt="">ヒント<span class="count"></span></button></div>
 </section>
+<section class="screen" id="cross" hidden>
+  <header><button class="icon" data-pause aria-label="ポーズ"><svg viewBox="0 0 24 24" class="gear" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button><div class="title game-meta"><div class="meta-top"><span class="lv" id="crossLv" data-level="cross"></span><span class="diff-tag" id="crossDiff"></span></div><small class="streak" id="crossStreak" data-streak="cross"></small></div><button class="help" data-help="cross" aria-label="遊び方">？</button></header>
+  <div class="stage">
+    <div class="above">
+      <div class="reward" data-reward="cross" hidden></div>
+      <div class="status"><span class="lives" id="crossLives" aria-label="残りのミス"></span><span class="mine-left" id="crossLeft" aria-label="残りの爆弾"></span></div>
+      <div class="cross-meta" id="crossMeta" hidden><div class="cross-rules" id="crossRules" hidden></div></div>
+      <div class="cross-legend" id="crossLegend" role="group" aria-label="色領域の残りと強調表示" hidden></div>
+    </div>
+    <div class="cross-board" id="crossBoard"></div>
+    <div class="cross-hint-msg" id="crossHintMsg" role="status" hidden></div>
+  </div>
+  <div class="bar mine-controls"><div class="mine-switch" id="crossMode" role="group" aria-label="操作モード"><button type="button" data-mode="dig" aria-pressed="true"><img src="/src/assets/icons/dig.svg" alt=""><span>掘る</span></button><button type="button" data-mode="flag" aria-pressed="false"><img src="/src/assets/icons/flag.svg" alt=""><span>旗</span></button></div></div>
+  <div class="bar"><button id="crossHint" class="sq" data-item="cross:hint"><img class="ico" src="/src/assets/icons/hint.png" alt="">ヒント<span class="count"></span></button><button id="crossFreeBtn" class="sq cross-free-btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><circle cx="17" cy="17" r="4"/></svg>フリー</button></div>
+</section>
 <section class="screen" id="block" hidden>
   <header><button class="icon" data-pause aria-label="ポーズ"><svg viewBox="0 0 24 24" class="gear" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button><div class="title game-meta"><span class="lv" data-best="block"></span></div><button class="help" data-help="block" aria-label="遊び方">？</button></header>
   <div class="stage"><div class="bk-top"><div class="bk-line"><div class="bk-score-box"><span class="bk-score-label">スコア</span><div class="bk-score" id="blockScore" aria-label="得点">0</div></div><div class="bk-badges"><div class="bk-combo" id="blockCombo" data-tier="0"><span class="bk-combo-text">コンボ<b>0</b></span><span class="bk-guard" id="blockGuard" hidden></span></div><span class="bk-twice" id="blockTwice" hidden></span></div></div><div class="bk-meter"><div class="bk-pips" id="blockPips" role="img"></div><div class="bk-note" id="blockNote" role="status"></div></div></div><div class="bk-board" id="blockBoard"></div></div>
@@ -128,8 +149,28 @@
       <button data-pick="ball"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-flask.png" alt=""></span><b>ボムスコ</b><span class="tile-sub"><span class="lv" data-level="ball"></span></span></button>
       <button data-pick="park"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-dynamite.png" alt=""></span><b>ダイナマイト駐車場</b><span class="tile-sub"><span class="lv" data-level="park"></span></span></button>
       <button data-pick="mine"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-mine.svg" alt=""></span><b>マインスイーパー</b><span class="tile-sub"><span class="lv" data-level="mine"></span></span></button>
+      <button data-pick="cross"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-cross.svg" alt=""></span><b>マインクロス</b><span class="tile-sub"><span class="lv" data-level="cross"></span></span></button>
       <button data-pick="block"><em hidden>続きから</em><span class="tile-art"><img src="/src/assets/menu-block.svg" alt=""></span><b>ブロックバスター</b><span class="tile-sub"><span class="lv" data-best="block"></span></span></button>
     </div>
+  </div>
+</dialog>
+<dialog id="crossFree" class="sheet" aria-label="フリープレイ設定" tabindex="-1">
+  <div class="page">
+    <h3>フリープレイ</h3>
+    <div class="setting"><div>サイズ</div>
+      <div class="seg" data-free="n"><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button></div></div>
+    <div class="setting"><div>難易度</div>
+      <div class="seg" data-free="tier"><button data-v="1">かんたん</button><button data-v="2">ふつう</button><button data-v="3">むず</button></div></div>
+    <div class="setting"><div>色領域</div>
+      <div class="seg" data-free="region"><button data-v="off">なし</button><button data-v="block">ブロック</button><button data-v="jigsaw">ジグソー</button></div></div>
+    <div class="setting"><div>隣り合わせ禁止<small>上下左右で爆弾が隣り合わない</small></div>
+      <div class="seg" data-free="antiAdj"><button data-v="off">オフ</button><button data-v="on">オン</button></div></div>
+    <p class="cross-free-note" id="crossFreeNote"></p>
+  </div>
+  <div class="help-nav cross-free-nav">
+    <button id="crossFreeClose">閉じる</button>
+    <button id="crossFreeToLevel" hidden>レベルに戻る</button>
+    <button id="crossFreeStart" class="primary">この条件で遊ぶ</button>
   </div>
 </dialog>
 <dialog id="settings" class="sheet">

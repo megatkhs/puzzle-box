@@ -2,6 +2,7 @@ import { ballPages } from './help/ball.ts';
 import { bangPages } from './help/bang.ts';
 import { blockPages } from './help/block.ts';
 import { calm, type Demo, type Page, type Wait } from './help/common.ts';
+import { crossPages, crossTips } from './help/cross.ts';
 import { distPages, distTips } from './help/dist.ts';
 import { minePages, mineTips } from './help/mine.ts';
 import { parkPages } from './help/park.ts';
@@ -16,11 +17,13 @@ const PAGES: Record<string, Page[]> = {
   ball: ballPages,
   park: parkPages,
   mine: minePages,
+  cross: crossPages,
   block: blockPages,
 };
 const TIPS: Record<string, Page[]> = {
   dist: distTips,
   mine: mineTips,
+  cross: crossTips,
 };
 
 export const Help = (() => {
