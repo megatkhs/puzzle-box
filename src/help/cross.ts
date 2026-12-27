@@ -9,7 +9,6 @@ function crossMini(n: number, rowClues: number[], colClues: number[], vals: CVal
   b.style.gridTemplateColumns = `var(--cw) repeat(${n}, var(--cs))`;
   b.style.gridTemplateRows = `var(--cw) repeat(${n}, var(--cs))`;
   const corner = div('cx-corner');
-  corner.innerHTML = img(bombUrl);
   b.append(corner);
   const cols = colClues.map((v) => {
     const e = div('cx-clue col');
