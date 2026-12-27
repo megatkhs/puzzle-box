@@ -34,6 +34,7 @@ import {
   preloadFaces,
   result,
   setFace,
+  sfx,
   showStreaks,
   store,
   streak,
@@ -159,6 +160,7 @@ export const Bang: Game = (() => {
   // 開封：宝箱が出てきて揺れ、ふたが開いて光が差し、アイテムの名前が出る
   function openChest(it: string) {
     buzz([30, 40, 30, 40, 30, 120, 60, 200]);
+    if (!screen.hidden) sfx('prizeGold');
     const fx = div('open-fx');
     fx.innerHTML = `<div class="rays"></div>${CHEST_BIG}`;
     fx.append(giftEl([{ icon: ITEM_ICON[it], label: it === 'undo' ? '1手戻す' : 'シャッフル' }]));
@@ -397,6 +399,7 @@ export const Bang: Game = (() => {
       const show = () => {
         const wait = Math.max(fxUntil, openUntil) - Date.now();
         if (wait > 0) return void setTimeout(show, wait);
+        if (!screen.hidden) sfx('clear');
         result(
           true,
           praise(),
@@ -412,8 +415,10 @@ export const Bang: Game = (() => {
       buzz('error');
       const n = items.count('undo');
       // 1手戻すが残っていれば、案内は出さずに画面をそのまま使う：盤面は暗くして押せず、画面下の「1手戻す」だけが光る。「新しい盤面」は「あきらめる」に変わる
-      if (n > 0) screen.classList.add('full');
-      else defeat();
+      if (n > 0) {
+        sfx('error');
+        screen.classList.add('full');
+      } else defeat();
     }
   }
   // クリアの得点を記録して、結果に出す札を作る。全体の最高を超えたら「自己ベスト更新！」、その日の最高なら「今日のベスト更新！」
@@ -441,6 +446,7 @@ export const Bang: Game = (() => {
     const msg = !s.playing
       ? ''
       : `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
+    if (!screen.hidden) sfx('lose');
     result(
       false,
       '敗退…',
@@ -455,6 +461,7 @@ export const Bang: Game = (() => {
     if (busy || !t.alive) return;
     if (!bangFree(t, aliveTiles())) {
       buzz('error');
+      if (!screen.hidden) sfx('error');
       flash(t.el, 'no');
       tut.say('blocked');
       if (combo) {
@@ -477,6 +484,7 @@ export const Bang: Game = (() => {
     stack.push(t);
     const same = tray.filter((x) => x.k === t.k);
     buzz(TAP); // 押した手ごたえ。そろったときも、ぶつかる瞬間の振動とは別に、押した瞬間に返す
+    sfx('tap');
     if (same.length < MATCH) {
       update();
       fly(from);
@@ -518,6 +526,7 @@ export const Bang: Game = (() => {
       for (const a of crashAnims) a.cancel();
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
       buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
+      if (!screen.hidden) sfx('match', { combo: n });
       const bangAnims = bang(ghosts, hit, n, gift, got, bonus);
       setTimeout(
         () => {
@@ -778,6 +787,7 @@ export const Bang: Game = (() => {
     update();
     tutStep();
     buzz(TAP); // 戻した手ごたえ
+    sfx('tap');
   }
   // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に1回フリップし、真横になったときに新しい絵柄になる（位置は変わらない）
   function reshuffle() {
@@ -788,6 +798,7 @@ export const Bang: Game = (() => {
       t.k = ks[i];
     });
     buzz([20, 40, 20, 40, 20, 40, 50]); // ガラガラと混ざる手ごたえ
+    sfx('shuffle');
     update();
     if (calm() || !al.length) return void al.forEach((t) => setFace(t.el, t.k));
     dealAnim?.revert();

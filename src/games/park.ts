@@ -16,6 +16,7 @@ import {
   praise,
   renderLives,
   result,
+  sfx,
   showStreaks,
   store,
   streak,
@@ -242,6 +243,7 @@ export const Park: Game = (() => {
       d = gap * cs + cs * 0.12,
       other = els[hit];
     buzz('error');
+    sfx('tap');
     e.classList.add('bump');
     const t = calm() ? 0 : 90 + gap * 50;
     if (!calm())
@@ -261,6 +263,7 @@ export const Park: Game = (() => {
     setTimeout(() => {
       if (myGen !== gen || over) return;
       buzz(THUD);
+      if (!screen.hidden) sfx('error');
       if (!calm())
         other.animate(
           [
@@ -286,6 +289,7 @@ export const Park: Game = (() => {
       [dx, dy] = DIRS[s.dir],
       r = e.getBoundingClientRect();
     buzz(TAP);
+    sfx('tap');
     // 画面の外へ出きるまでの距離
     const dist = [r.bottom + 20, innerWidth - r.left + 20, innerHeight - r.top + 20, r.right + 20][s.dir];
     const ex = [r.left + r.width / 2, innerWidth, r.left + r.width / 2, 0][s.dir],
@@ -308,6 +312,7 @@ export const Park: Game = (() => {
       up = r.bottom + 40,
       side = (innerWidth / 2 - r.left - r.width / 2) * 0.6;
     buzz(TAP);
+    sfx('tap');
     fly(
       e,
       [
@@ -339,7 +344,9 @@ export const Park: Game = (() => {
     const done = () => {
       e.remove();
       if (myGen !== gen) return; // 前の盤面で飛んでいた分は、今の盤面の演出・判定に影響させない
-      edgeBoom(ex, ey, screen, e.classList.contains('big') ? 1.7 : 1);
+      const big = e.classList.contains('big');
+      edgeBoom(ex, ey, screen, big ? 1.7 : 1);
+      if (!screen.hidden) sfx('boom', { scale: big ? 2 : 1 });
       flying = Math.max(0, flying - 1);
       if (!over && !sticks.length && !flying) win();
     };
@@ -357,7 +364,8 @@ export const Park: Game = (() => {
       got = items.claim(false);
     setLv(level.get() + 1, false);
     setTimeout(
-      () =>
+      () => {
+        if (!screen.hidden) sfx('clear');
         result(
           true,
           praise(),
@@ -366,7 +374,8 @@ export const Park: Game = (() => {
             ['タイトルへ', goHome],
             ['次の盤面', start, 'primary'],
           ],
-        ),
+        );
+      },
       calm() ? 0 : 450,
     );
   }
@@ -380,7 +389,8 @@ export const Park: Game = (() => {
     const cur = level.get();
     const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
     setTimeout(
-      () =>
+      () => {
+        if (!screen.hidden) sfx('lose');
         result(
           false,
           '失敗…',
@@ -389,7 +399,8 @@ export const Park: Game = (() => {
             ['タイトルへ', goHome],
             ['新しい盤面', start, 'primary'],
           ],
-        ),
+        );
+      },
       calm() ? 0 : 400,
     );
   }
@@ -400,6 +411,7 @@ export const Park: Game = (() => {
     const i = sticks.findIndex((s) => stickPath(s, sticks, C, R).hit < 0);
     if (i < 0 || !items.use('hint')) return;
     setPicking(false);
+    sfx('tap');
     els[i].classList.add('hint');
   }
   function setPicking(on: boolean) {

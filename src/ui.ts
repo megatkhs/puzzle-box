@@ -7,6 +7,9 @@ import tossIcon from './assets/icons/toss.png';
 import tubeIcon from './assets/icons/tube.png';
 import undoIcon from './assets/icons/undo.png';
 import type { Tile } from './gen.ts';
+import { playSfx, type SfxName, type SfxOptions, setSoundVolume, stopAllSfx } from './sound.ts';
+
+export { type SfxName, type SfxOptions, stopAllSfx };
 
 // index.html にある要素だけを引く。なければ書き間違いなので即落とす
 export function $<T extends HTMLElement = HTMLElement>(s: string): T {
@@ -231,11 +234,16 @@ export function kv(prefix: string) {
     clear: (id: string) => localStorage.removeItem(prefix + id),
   };
 }
+export type SoundLevel = 'off' | 'low' | 'mid' | 'high';
+export const SOUND_VOLUME: Record<SoundLevel, number> = { off: 0, low: 0.45, mid: 0.75, high: 1 };
+const isSoundLevel = (v: unknown): v is SoundLevel => v === 'off' || v === 'low' || v === 'mid' || v === 'high';
+
 // 設定（端末に保存。決まった値以外が入っていたら初期値を使う）
 export interface Settings {
   edge: 'normal' | 'wide';
   haptics: 'on' | 'off';
   dim: 'on' | 'off';
+  sound: SoundLevel;
 }
 const prefs = kv('puzzle-box:');
 const saved = prefs.load<Partial<Settings>>('settings') ?? {};
@@ -243,8 +251,15 @@ export const settings: Settings = {
   edge: saved.edge === 'normal' ? 'normal' : 'wide',
   haptics: saved.haptics === 'off' ? 'off' : 'on',
   dim: saved.dim === 'on' ? 'on' : 'off', // 雀牌BANG：Lv.5 からも取れないパイを暗くする
+  sound: isSoundLevel(saved.sound) ? saved.sound : 'mid',
 };
+setSoundVolume(SOUND_VOLUME[settings.sound]);
 export const saveSettings = () => prefs.save('settings', settings);
+/** 効果音を鳴らす（振動の buzz() とは独立して判定する） */
+export const sfx = (name: SfxName, opts?: SfxOptions): boolean => {
+  if (settings.sound === 'off') return false;
+  return playSfx(name, opts);
+};
 
 // 盤面の途中保存。保存形式を変えたら v1 を上げる（連勝記録は別の名前なので消えない）
 export const store = kv('puzzle-box:v1:');

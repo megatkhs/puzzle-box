@@ -32,6 +32,7 @@ import {
   popup,
   praise,
   result,
+  sfx,
   store,
   TAP,
   THUD,
@@ -88,8 +89,11 @@ export function flaskEl(t: number[]) {
 }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** そろったフラスコの爆発（演出だけ。消すのは呼び出し側）。導火線が燃えてから、ボールが飛び散り、フラスコがはじける */
-export async function boomFx(f: HTMLElement) {
-  if (calm()) return;
+export async function boomFx(f: HTMLElement, onBurst?: () => void) {
+  if (calm()) {
+    onBurst?.();
+    return;
+  }
   f.classList.add('done');
   await f.animate(
     [
@@ -101,6 +105,7 @@ export async function boomFx(f: HTMLElement) {
     ],
     { duration: 110, iterations: 4 },
   ).finished;
+  onBurst?.();
   const d = f.getBoundingClientRect().width;
   const burst = div('boom');
   f.append(burst);
@@ -364,6 +369,7 @@ export const Ball: Game & { map(): void } = (() => {
       if (tubes[i].length) {
         sel = i;
         buzz(TAP);
+        sfx('tap');
         render();
       }
       return;
@@ -377,6 +383,7 @@ export const Ball: Game & { map(): void } = (() => {
     if (!n) {
       // 動かせない：行き先を揺らして、選び直す（そのフラスコにボールがあればそれを選ぶ）
       buzz('error');
+      sfx('error');
       flash(el.children[i] as HTMLElement, 'no');
       sel = tubes[i].length ? i : -1;
       render();
@@ -414,6 +421,7 @@ export const Ball: Game & { map(): void } = (() => {
       () => {
         busy = false;
         buzz(TAP);
+        if (!screen.hidden) sfx('tap');
         check();
       },
       calm() ? 0 : 340,
@@ -436,6 +444,7 @@ export const Ball: Game & { map(): void } = (() => {
     // 詰み：アイテムが残っていれば、盤面を暗くしてアイテムだけ押せるようにする（雀牌BANG の満杯と同じ）
     if (hist.length || items.count('tube') > 0 || items.count('erase') > 0) {
       buzz('error');
+      if (!screen.hidden) sfx('error');
       screen.classList.add('full');
     } else defeat();
   }
@@ -443,7 +452,9 @@ export const Ball: Game & { map(): void } = (() => {
     const f = el.children[tubes.indexOf(t)] as HTMLElement;
     booming.set(t, f);
     buzz(THUD);
-    await boomFx(f);
+    await boomFx(f, () => {
+      if (booming.get(t) === f && !screen.hidden) sfx('boom', { scale: 1 });
+    });
     if (booming.get(t) !== f) return; // 爆発の間に盤面を捨てた
     booming.delete(t);
     const k = tubes.indexOf(t);
@@ -467,6 +478,7 @@ export const Ball: Game & { map(): void } = (() => {
     tut.end();
     store.clear('ball');
     buzz(CLEAR);
+    if (!screen.hidden) sfx('clear');
     // 練習盤面（2色）のクリアは「かんたん」として記録し、ゲキムズ解放判定には使わない
     const recDiff = practice ? 0 : diff;
     // クリアの印を付け、次のレベルを開く。むずかしいで初めてクリアすると、そのレベルのゲキムズが出る
@@ -511,6 +523,7 @@ export const Ball: Game & { map(): void } = (() => {
   }
   function defeat() {
     store.clear('ball');
+    if (!screen.hidden) sfx('lose');
     result(
       false,
       '失敗…',
@@ -564,6 +577,7 @@ export const Ball: Game & { map(): void } = (() => {
     render();
     layout();
     buzz(TAP);
+    sfx('tap');
     if (!calm())
       for (const i of flasks)
         el.children[i].animate(
@@ -580,6 +594,7 @@ export const Ball: Game & { map(): void } = (() => {
     setPicking(false);
     sel = -1;
     tubes.push([]);
+    sfx('tap');
     for (const h of hist) h.t.push([]); // 1手戻しても、足したフラスコは残す
     render();
     layout();
@@ -609,6 +624,7 @@ export const Ball: Game & { map(): void } = (() => {
     busy = true;
     const pops = [...el.querySelectorAll<HTMLElement>(`.ball[data-c="${c}"]`)];
     buzz([30, 30, 60]);
+    sfx('pop');
     if (!calm())
       pops.forEach((b, k) =>
         b.animate(
@@ -713,6 +729,7 @@ export const Ball: Game & { map(): void } = (() => {
         b.onclick = () => {
           if (!canPlay(l, d)) {
             buzz('error');
+            sfx('error');
             flash(b, 'no');
             return;
           }
