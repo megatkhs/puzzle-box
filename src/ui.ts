@@ -99,7 +99,9 @@ export function giftEl(got: { icon: string; label: string }[]) {
   return e;
 }
 
+let resultSeq = 0;
 export function result(win: boolean, title: string, lines: (string | HTMLElement)[], btns: Btn[]) {
+  resultSeq++;
   const e = $('#result');
   e.classList.toggle('lose', !win);
   const h = document.createElement('h2'),
@@ -259,6 +261,13 @@ export const saveSettings = () => prefs.save('settings', settings);
 export const sfx = (name: SfxName, opts?: SfxOptions): boolean => {
   if (settings.sound === 'off') return false;
   return playSfx(name, opts);
+};
+/** 結果画面がそのまま開いている・対象画面が表示中のときだけ、少し遅らせて効果音を鳴らす（「視差効果を減らす」設定での直前音カット防止） */
+export const sfxAfterResult = (screen: HTMLElement, name: SfxName, waitMs: number) => {
+  const seq = resultSeq;
+  setTimeout(() => {
+    if (seq === resultSeq && !screen.hidden && !$('#result').hidden) sfx(name);
+  }, waitMs);
 };
 
 // 盤面の途中保存。保存形式を変えたら v1 を上げる（連勝記録は別の名前なので消えない）

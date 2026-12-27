@@ -35,6 +35,7 @@ import {
   result,
   setFace,
   sfx,
+  sfxAfterResult,
   showStreaks,
   store,
   streak,
@@ -387,7 +388,7 @@ export const Bang: Game = (() => {
         stuck,
       } satisfies Save);
   }
-  function check() {
+  function check(afterMatch = false) {
     if (!tray.length && !tiles.some((t) => t.alive)) {
       tut.end();
       store.clear('bang');
@@ -399,7 +400,8 @@ export const Bang: Game = (() => {
       const show = () => {
         const wait = Math.max(fxUntil, openUntil) - Date.now();
         if (wait > 0) return void setTimeout(show, wait);
-        if (!screen.hidden) sfx('clear');
+        const delayClear = calm() && afterMatch;
+        if (!delayClear && !screen.hidden) sfx('clear');
         result(
           true,
           praise(),
@@ -409,6 +411,8 @@ export const Bang: Game = (() => {
             ['次の盤面', start, 'primary'],
           ],
         );
+        // 「視差効果を減らす」設定で、直前の match が即カットされないよう clear 音だけ少し遅らせる
+        if (delayClear) sfxAfterResult(screen, 'clear', 300);
       };
       show();
     } else if (tray.length >= TRAY) {
@@ -542,8 +546,9 @@ export const Bang: Game = (() => {
       ({ hit, anims: crashAnims } = crash(ghosts[0], ghosts[1], from.get(t)!));
       // setTimeout の遅延や次フレーム待ちで衝突後に一瞬止まらないよう、1フレーム手前で発火させてキレを優先する
       setTimeout(fire, Math.max(0, CRASH - 16));
-    } else setTimeout(fire, 0);
-    check();
+    } else if (calm()) fire();
+    else setTimeout(fire, 0);
+    check(true);
   }
   // トレイの牌の写し。画面上の同じ位置・大きさで body に置く（トレイを描き直しても消えない）
   function ghost(e: HTMLElement) {

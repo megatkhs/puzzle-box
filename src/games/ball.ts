@@ -33,6 +33,7 @@ import {
   praise,
   result,
   sfx,
+  sfxAfterResult,
   store,
   TAP,
   THUD,
@@ -428,10 +429,10 @@ export const Ball: Game & { map(): void } = (() => {
     );
   }
   // 揃ったか・詰んだかを見る。そろったフラスコは爆発して消え、ボールがなくなればクリア
-  function check() {
+  function check(afterBoom = false) {
     for (const t of tubes) if (full(t) && !booming.has(t)) void explode(t);
     if (booming.size) return; // クリア・詰みは、爆発が終わってから見る
-    if (ballDone(tubes)) return win();
+    if (ballDone(tubes)) return win(afterBoom);
     if (ballAnyMove(tubes)) {
       // 手はあるが、もうそろえられない：取り上げず（ロックせず）、前と同じ並びに戻ってきたら（ぐるぐる回り始めたら）そっと知らせる
       const k = ballKey(tubes);
@@ -471,14 +472,15 @@ export const Ball: Game & { map(): void } = (() => {
       render();
       layout();
     });
-    check();
+    check(calm());
   }
-  function win() {
+  function win(afterBoom = false) {
     const practice = tut.on;
     tut.end();
     store.clear('ball');
     buzz(CLEAR);
-    if (!screen.hidden) sfx('clear');
+    const delayClear = calm() && afterBoom;
+    if (!delayClear && !screen.hidden) sfx('clear');
     // 練習盤面（2色）のクリアは「かんたん」として記録し、ゲキムズ解放判定には使わない
     const recDiff = practice ? 0 : diff;
     // クリアの印を付け、次のレベルを開く。むずかしいで初めてクリアすると、そのレベルのゲキムズが出る
@@ -498,7 +500,7 @@ export const Ball: Game & { map(): void } = (() => {
         }),
       );
     setTimeout(
-      () =>
+      () => {
         result(
           true,
           praise(),
@@ -517,7 +519,10 @@ export const Ball: Game & { map(): void } = (() => {
                 ['マップへ', goHome],
                 ['もう一度', start, 'primary'],
               ],
-        ),
+        );
+        // 「視差効果を減らす」設定で、直前の boom が即カットされないよう clear 音だけ少し遅らせる
+        if (delayClear) sfxAfterResult(screen, 'clear', 320);
+      },
       calm() ? 0 : 600,
     );
   }

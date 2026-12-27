@@ -17,6 +17,7 @@ import {
   renderLives,
   result,
   sfx,
+  sfxAfterResult,
   showStreaks,
   store,
   streak,
@@ -365,7 +366,8 @@ export const Park: Game = (() => {
     setLv(level.get() + 1, false);
     setTimeout(
       () => {
-        if (!screen.hidden) sfx('clear');
+        const delayClear = calm();
+        if (!delayClear && !screen.hidden) sfx('clear');
         result(
           true,
           praise(),
@@ -375,6 +377,8 @@ export const Park: Game = (() => {
             ['次の盤面', start, 'primary'],
           ],
         );
+        // 「視差効果を減らす」設定で、直前の boom が即カットされないよう clear 音だけ少し遅らせる
+        if (delayClear) sfxAfterResult(screen, 'clear', 320);
       },
       calm() ? 0 : 450,
     );
@@ -390,7 +394,8 @@ export const Park: Game = (() => {
     const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
     setTimeout(
       () => {
-        if (!screen.hidden) sfx('lose');
+        const delayLose = calm();
+        if (!delayLose && !screen.hidden) sfx('lose');
         result(
           false,
           '失敗…',
@@ -400,6 +405,8 @@ export const Park: Game = (() => {
             ['新しい盤面', start, 'primary'],
           ],
         );
+        // 「視差効果を減らす」設定で、直前の error が即カットされないよう lose 音だけ少し遅らせる
+        if (delayLose) sfxAfterResult(screen, 'lose', 300);
       },
       calm() ? 0 : 400,
     );
