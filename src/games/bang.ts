@@ -446,7 +446,7 @@ export const Bang: Game = (() => {
     const msg = !s.playing
       ? ''
       : `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
-    sfx('lose');
+    if (!screen.hidden) sfx('lose');
     result(
       false,
       '敗退…',
@@ -461,7 +461,7 @@ export const Bang: Game = (() => {
     if (busy || !t.alive) return;
     if (!bangFree(t, aliveTiles())) {
       buzz('error');
-      sfx('error');
+      if (!screen.hidden) sfx('error');
       flash(t.el, 'no');
       tut.say('blocked');
       if (combo) {

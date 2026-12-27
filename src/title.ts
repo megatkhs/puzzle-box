@@ -79,12 +79,15 @@ export function renderTitle(g: GameId, anim = false) {
 }
 
 start.onclick = () => {
-  sfx('tap');
   showCoach(false);
-  if (shown !== 'ball') return go(shown);
-  // ボムスコはマップから入る。遊びかけがあれば、マップを挟んで盤面まで進める（← でマップに戻れる）
-  go('ballmap');
-  if (store.load('ball')) go('ball');
+  if (shown !== 'ball') go(shown);
+  else {
+    // ボムスコはマップから入る。遊びかけがあれば、マップを挟んで盤面まで進める（← でマップに戻れる）
+    go('ballmap');
+    if (store.load('ball')) go('ball');
+  }
+  // 画面遷移（show() の stopAllSfx）で切られないよう、遷移のあとに鳴らす。go() は同期なのでユーザー操作の文脈は保たれる
+  sfx('tap');
 };
 
 // ── ハーフモーダル ──

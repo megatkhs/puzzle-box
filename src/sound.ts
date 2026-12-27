@@ -119,7 +119,7 @@ const HEAVY_COMBO_CHORDS: readonly number[][] = [
 ];
 
 // 対数周波数上のハン窓（Raised-Cosine）で複数オクターブを滑らかにブレンドするシェパード単音発音
-// 上下端で重みが微分連続に 0 へ収束するため、どの半音境界でも高音が急に消える段差が起きず無限に上昇して聴こえる
+// 上下端で重みが 0 へなだらかに収束するので、半音境界での音量の段差が目立たず無限に上昇して聴こえる（微小な重みの打ち切りと 680Hz の音色切り替えは残る）
 function playShepardVoice(
   kit: SoundKit,
   pitchSemi: number,
@@ -184,6 +184,12 @@ function tenseHits(): TenseHit[] {
   return hits;
 }
 
+/** コンボ数を 1 以上の整数にそろえる（NaN・Infinity・0・負数は 1 に丸める） */
+function comboOf(opts: SfxOptions): number {
+  const n = Math.round(opts.combo ?? 1);
+  return Number.isFinite(n) ? Math.max(1, n) : 1;
+}
+
 function defaultSfxHaptic(name: SfxName, opts: SfxOptions = {}): number | number[] {
   switch (name) {
     case 'tick':
@@ -194,7 +200,7 @@ function defaultSfxHaptic(name: SfxName, opts: SfxOptions = {}): number | number
       return 32;
     case 'match': {
       // 休み幅を確保し、音アルペジオと完全一致させる（10+ は 5音シャララーンの 1・3・5音目 0, 64, 128ms に同期）
-      const c = Math.max(1, Math.round(opts.combo ?? 1));
+      const c = comboOf(opts);
       if (c <= 2) return [18, 28, 24]; // 0, 46ms
       if (c <= 5) return [18, 28, 20, 26, 30]; // 0, 46, 92ms
       if (c <= 9) return [18, 28, 18, 28, 20, 26, 42]; // 0, 46, 92, 138ms
@@ -358,7 +364,7 @@ export const heavyPack: SoundPack = {
 
       case 'match': {
         // 1〜9 で段階上昇し、10 以降は 5音高速シャララーン × シェパード音階で何十コンボでも途切れず半音ずつ無限上昇する
-        const c = Math.max(1, Math.round(opts.combo ?? 1));
+        const c = comboOf(opts);
 
         if (c <= 2) {
           // 1〜2コンボ：軽やか・コンパクトにして後半の伸びしろを作る（0, 46ms）
@@ -404,7 +410,7 @@ export const heavyPack: SoundPack = {
           // 打撃の胴鳴りは深い大太鼓帯域（116.5→72Hz）に固定し、高域ピッチドロップの「プンッ」を防ぐ
           timpani(116.54, 72.0, t, 0.22, 0.4);
 
-          // コードのルート音程感はピッチドロップしない triangle ベース（シェパード窓 98〜220Hz）で滑らかに追従
+          // コードのルート音程感はピッチドロップしない triangle ベース（シェパード窓。中心 147Hz の ±1 オクターブ）で滑らかに追従
           const rootPc = ((semi % 12) + 12) % 12;
           for (let oct = 0; oct <= 2; oct++) {
             const bf = 65.40639 * 2 ** (oct + rootPc / 12);
@@ -753,7 +759,7 @@ interface Voice {
 let volume = 0.75;
 let ctx: AudioContext | null = null;
 let presetBus: GainNode | null = null;
-let satBus: WaveShaperNode | null = null;
+let satCurve: Float32Array<ArrayBuffer> | null = null;
 let lowShelf: BiquadFilterNode | null = null;
 let compNode: DynamicsCompressorNode | null = null;
 let masterGain: GainNode | null = null;
@@ -828,7 +834,7 @@ function resetContext() {
   pending = null;
   ctx = null;
   presetBus = null;
-  satBus = null;
+  satCurve = null;
   lowShelf = null;
   compNode = null;
   masterGain = null;
@@ -933,13 +939,7 @@ function ensureContext(): AudioContext | null {
   const bus = ac.createGain();
   bus.gain.value = 1;
 
-  const shaper = ac.createWaveShaper();
-  shaper.curve = makeSatCurve(1.8);
-  shaper.oversample = '2x';
-  const satTrim = ac.createGain();
-  satTrim.gain.value = 0.72;
-  shaper.connect(satTrim);
-  satTrim.connect(bus);
+  satCurve = makeSatCurve(1.8);
 
   const shelf = ac.createBiquadFilter();
   shelf.type = 'lowshelf';
@@ -962,7 +962,6 @@ function ensureContext(): AudioContext | null {
   gain.connect(ac.destination);
 
   presetBus = bus;
-  satBus = shaper;
   lowShelf = shelf;
   compNode = comp;
   masterGain = gain;
@@ -1038,7 +1037,25 @@ export function getSoundVolume(): number {
   return volume;
 }
 
-function makeKit(ac: AudioContext, dest: AudioNode, satDest: AudioNode, spec: SoundPackSpec, voice: Voice): SoundKit {
+/** ボイスごとの飽和器（voiceGain の手前に置くので、stopVoice() のフェードが飽和音にも効く） */
+function makeVoiceSat(ac: AudioContext, curve: Float32Array<ArrayBuffer>, dest: AudioNode): AudioNode {
+  const shaper = ac.createWaveShaper();
+  shaper.curve = curve;
+  shaper.oversample = '2x';
+  const trim = ac.createGain();
+  trim.gain.value = 0.72;
+  shaper.connect(trim);
+  trim.connect(dest);
+  return shaper;
+}
+
+function makeKit(
+  ac: AudioContext,
+  dest: AudioNode,
+  satDest: () => AudioNode,
+  spec: SoundPackSpec,
+  voice: Voice,
+): SoundKit {
   function track(node: AudioScheduledSourceNode) {
     voice.sources.add(node);
     node.onended = () => {
@@ -1080,7 +1097,7 @@ function makeKit(ac: AudioContext, dest: AudioNode, satDest: AudioNode, spec: So
 
     osc.connect(filter);
     filter.connect(env);
-    env.connect(p.sat ? satDest : dest);
+    env.connect(p.sat ? satDest() : dest);
 
     track(osc);
     osc.start(p.start);
@@ -1112,7 +1129,7 @@ function makeKit(ac: AudioContext, dest: AudioNode, satDest: AudioNode, spec: So
 
     src.connect(filter);
     filter.connect(env);
-    env.connect(p.sat ? satDest : dest);
+    env.connect(p.sat ? satDest() : dest);
 
     const offset = Math.random() * Math.max(0.1, noiseBuf.duration - 0.15);
     track(src);
@@ -1308,7 +1325,7 @@ export function playSfx(name: SfxName, opts: SfxOptions = {}): boolean {
   if (nowMs - prevMs < minIntervalMsOf(name)) return false;
 
   const ac = ensureContext();
-  if (!ac || !presetBus || !satBus || !compNode) return false;
+  if (!ac || !presetBus || !satCurve || !compNode) return false;
   syncMasterGain(ac);
 
   if (ac.state !== 'running') {
@@ -1341,7 +1358,9 @@ export function playSfx(name: SfxName, opts: SfxOptions = {}): boolean {
   const voice: Voice = { gain: voiceGain, sources: new Set(), startedAt: nowMs };
   activeVoices.add(voice);
 
-  const kit = makeKit(ac, voiceGain, satBus, spec, voice);
+  const curve = satCurve;
+  let voiceSat: AudioNode | null = null;
+  const kit = makeKit(ac, voiceGain, () => (voiceSat ??= makeVoiceSat(ac, curve, voiceGain)), spec, voice);
   const t = ac.currentTime + 0.003;
   activePack.play(kit, name, opts, t);
 

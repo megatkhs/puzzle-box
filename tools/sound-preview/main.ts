@@ -309,8 +309,8 @@ syncVibButtons();
   const card = makeCard('1. 基本操作', '軽快なおもちゃ風ベースで鳴らします');
   const grid = el('div', 'sp-grid');
   grid.append(
-    makeSoundBtn({ name: 'tick', label: 'tick', desc: '軽いクリック（なぞり・旗・スナップ）' }),
-    makeDemoBtn('tick ×8 連打デモ', 'なぞり塗りやルーレットの連続感', () =>
+    makeSoundBtn({ name: 'tick', label: 'tick', desc: '軽いクリック（旗・ルーレットのピン）' }),
+    makeDemoBtn('tick ×8 連打デモ', 'ルーレットのピンが減速していく連続感', () =>
       Array.from({ length: 8 }, (_, i) => ({
         wait: i * 68,
         sfx: 'tick' as const,
@@ -318,7 +318,7 @@ syncVibButtons();
       })),
     ),
     makeSoundBtn({ name: 'tap', label: 'tap', desc: '丸いポコッ（選択・発射・ヒント）' }),
-    makeSoundBtn({ name: 'place', label: 'place', desc: '少し重いトンッ（爆弾配置・衝突）' }),
+    makeSoundBtn({ name: 'place', label: 'place', desc: '少し重いトンッ（一掃チャンスのブロック配置）' }),
   );
   card.append(grid);
 }
@@ -397,7 +397,7 @@ function rouletteSteps(winSfx: 'prize' | 'prizeGold', winLabel: string): DemoSte
   const card = makeCard('4. ミス・失敗', '耳障りにしすぎず、すぐ状況が伝わる低いトーン');
   const grid = el('div', 'sp-grid');
   grid.append(
-    makeSoundBtn({ name: 'error', label: 'error', desc: '不可・満杯・爆弾ミス・衝突' }),
+    makeSoundBtn({ name: 'error', label: 'error', desc: '不可・満杯・ミス・衝突（駐車場）' }),
     makeSoundBtn({ name: 'lose', label: 'lose', desc: 'ゲームオーバー・敗北確定' }),
   );
   card.append(grid);
@@ -419,14 +419,10 @@ function rouletteSteps(winSfx: 'prize' | 'prizeGold', winLabel: string): DemoSte
       { wait: 2150, sfx: 'prizeGold', label: '宝箱開封！' },
       { wait: 3000, sfx: 'clear', label: 'クリア！' },
     ]),
-    makeDemoBtn('ブロックバスター', '持ち上げ → スナップ → 列消し → ルーレット → 金賞', () => [
-      { wait: 0, sfx: 'tick', label: '持ち上げ' },
-      { wait: 190, sfx: 'tick', label: 'スナップ' },
-      { wait: 360, sfx: 'tick', label: 'スナップ' },
-      { wait: 540, sfx: 'place', label: '配置' },
-      { wait: 720, sfx: 'match', opts: { combo: 3 }, label: '列消し (3コンボ)' },
-      { wait: 1080, sfx: 'gaugeFull', label: 'ゲージ満タン！' },
-      ...rouletteSteps('prizeGold', '金賞！一掃チャンス').map((s) => ({ ...s, wait: s.wait + 1550 })),
+    makeDemoBtn('ブロックバスター', '列消し → ゲージ満タン → ルーレット → 金賞（持ち上げ・スナップは無音）', () => [
+      { wait: 0, sfx: 'match', opts: { combo: 3 }, label: '列消し (3コンボ)' },
+      { wait: 360, sfx: 'gaugeFull', label: 'ゲージ満タン！' },
+      ...rouletteSteps('prizeGold', '金賞！一掃チャンス').map((s) => ({ ...s, wait: s.wait + 830 })),
     ]),
     makeDemoBtn('ボムスコ', '選択 → 移動 → 爆発 → クリア', () => [
       { wait: 0, sfx: 'tap', label: 'フラスコ選択' },
@@ -435,14 +431,11 @@ function rouletteSteps(winSfx: 'prize' | 'prizeGold', winLabel: string): DemoSte
       { wait: 1020, sfx: 'pop', label: '色を消す（アイテム）' },
       { wait: 1420, sfx: 'clear', label: 'クリア！' },
     ]),
-    makeDemoBtn('BOMB BOOM BANG / マイン', 'なぞり → 配置 → ミス → ヒント → クリア', () => [
-      { wait: 0, sfx: 'tick', label: 'なぞり 1' },
-      { wait: 90, sfx: 'tick', label: 'なぞり 2' },
-      { wait: 180, sfx: 'tick', label: 'なぞり 3' },
-      { wait: 360, sfx: 'place', label: '爆弾を置く' },
+    makeDemoBtn('マインスイーパー / マインクロス', '旗 → ミス → ヒント → クリア（なぞり塗りは無音）', () => [
+      { wait: 0, sfx: 'tick', label: '旗を立てる' },
+      { wait: 360, sfx: 'tick', label: '旗を立てる' },
       { wait: 720, sfx: 'error', label: 'ミス！' },
       { wait: 1200, sfx: 'tap', label: 'ヒント' },
-      { wait: 1550, sfx: 'place', label: '爆弾を置く' },
       { wait: 1920, sfx: 'clear', label: 'クリア！' },
     ]),
     makeDemoBtn('ダイナマイト駐車場', '発射 → 衝突ミス → 発射 → 大爆破 → クリア', () => [

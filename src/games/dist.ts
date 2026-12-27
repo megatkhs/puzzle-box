@@ -343,7 +343,7 @@ export const Dist: Game = (() => {
     const cur = level.get();
     busy = true; // 終わった盤面は触れない
     const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
-    sfx('lose');
+    if (!$('#dist').hidden) sfx('lose');
     result(
       false,
       '失敗…',

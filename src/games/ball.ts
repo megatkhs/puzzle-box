@@ -478,7 +478,7 @@ export const Ball: Game & { map(): void } = (() => {
     tut.end();
     store.clear('ball');
     buzz(CLEAR);
-    sfx('clear');
+    if (!screen.hidden) sfx('clear');
     // 練習盤面（2色）のクリアは「かんたん」として記録し、ゲキムズ解放判定には使わない
     const recDiff = practice ? 0 : diff;
     // クリアの印を付け、次のレベルを開く。むずかしいで初めてクリアすると、そのレベルのゲキムズが出る
@@ -523,7 +523,7 @@ export const Ball: Game & { map(): void } = (() => {
   }
   function defeat() {
     store.clear('ball');
-    sfx('lose');
+    if (!screen.hidden) sfx('lose');
     result(
       false,
       '失敗…',
