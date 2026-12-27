@@ -452,7 +452,8 @@ export const Bang: Game = (() => {
     const msg = !s.playing
       ? ''
       : `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
-    if (!screen.hidden) sfx('lose');
+    const delayLose = calm();
+    if (!delayLose && !screen.hidden) sfx('lose');
     result(
       false,
       '敗退…',
@@ -462,6 +463,8 @@ export const Bang: Game = (() => {
         ['新しい盤面', start, 'primary'],
       ],
     );
+    // 「視差効果を減らす」設定で、直前の tap（約68ms）が即カットされないよう lose 音だけ少し遅らせる
+    if (delayLose) sfxAfterResult(screen, 'lose', 120);
   }
   function tap(t: BangTile) {
     if (busy || !t.alive) return;

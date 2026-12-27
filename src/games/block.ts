@@ -1252,7 +1252,12 @@ export const Block: Game = (() => {
     const my = run,
       big = bonus === SWEEP;
     buzz(big ? [60, 40, 60, 40, 60, 40, 400] : CLEAR);
-    sound(big ? 'clearBig' : 'clear');
+    // 「視差効果を減らす」設定で、sleep() 短縮（最大 80ms）により直前の match 余韻が切られないよう clear を遅らせる
+    if (calm()) {
+      setTimeout(() => {
+        if (my === run) sound(big ? 'clearBig' : 'clear');
+      }, 240);
+    } else sound(big ? 'clearBig' : 'clear');
     if (!calm()) {
       for (const k of big ? [0, 1, 2] : [0])
         void play(

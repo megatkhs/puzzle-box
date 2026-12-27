@@ -37,6 +37,7 @@ import {
   renderLives,
   result,
   sfx,
+  sfxAfterResult,
   showStreaks,
   store,
   streak,
@@ -819,7 +820,8 @@ export const Cross: Game = (() => {
       : `フリー ${n}×${n}（${TIER_LABEL[curTier]}）`;
     setTimeout(
       () => {
-        if (!$('#cross').hidden) sfx('lose');
+        const delayLose = calm();
+        if (!delayLose && !$('#cross').hidden) sfx('lose');
         result(
           false,
           'ドカン…',
@@ -829,6 +831,8 @@ export const Cross: Game = (() => {
             ['新しい盤面', start, 'primary'],
           ],
         );
+        // 「視差効果を減らす」設定で、直前の error が即カットされないよう lose 音だけ少し遅らせる
+        if (delayLose) sfxAfterResult($('#cross'), 'lose', 300);
       },
       calm() ? 0 : 500,
     );

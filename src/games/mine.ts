@@ -21,6 +21,7 @@ import {
   renderLives,
   result,
   sfx,
+  sfxAfterResult,
   showStreaks,
   store,
   streak,
@@ -449,7 +450,8 @@ export const Mine: Game = (() => {
     const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
     setTimeout(
       () => {
-        if (!$('#mine').hidden) sfx('lose');
+        const delayLose = calm();
+        if (!delayLose && !$('#mine').hidden) sfx('lose');
         result(
           false,
           'ドカン…',
@@ -459,6 +461,8 @@ export const Mine: Game = (() => {
             ['新しい盤面', start, 'primary'],
           ],
         );
+        // 「視差効果を減らす」設定で、直前の error が即カットされないよう lose 音だけ少し遅らせる
+        if (delayLose) sfxAfterResult($('#mine'), 'lose', 300);
       },
       calm() ? 0 : 500,
     );
