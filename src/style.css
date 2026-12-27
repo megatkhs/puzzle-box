@@ -662,6 +662,10 @@ button:active {
 [data-pick='mine'] {
   --tc: #cfc6da;
 }
+[data-game='cross'],
+[data-pick='cross'] {
+  --tc: #9ed6c5;
+}
 [data-game='block'],
 [data-pick='block'] {
   --tc: #a8d8dc;
@@ -955,7 +959,7 @@ header .other-games {
   .games-list button {
     padding: 10px 6px 8px;
   }
-} /* 背の低い画面：6つが収まるよう詰める */
+} /* 背の低い画面：一覧が収まるよう詰める */
 .games-list b {
   font-size: clamp(12px, 3.7vw, 15px);
   font-weight: 800;
@@ -3220,6 +3224,394 @@ dialog .page p {
   .mcell.bad img {
     animation: none;
   }
+}
+
+/* ── マインクロス（数独×マインスイーパー） ── */
+#cross.is-free .streak {
+  color: #6d6473;
+}
+#cross .stage {
+  position: relative;
+  padding: 0;
+  container-type: size;
+  flex-direction: column;
+  gap: 8px;
+}
+#cross .above {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  flex-shrink: 0;
+}
+#cross .status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#cross .reward,
+#cross .lives {
+  box-sizing: border-box;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+#cross .reward {
+  position: static;
+  transform: none;
+  margin-bottom: 0;
+  min-height: 22px;
+}
+#cross .reward[hidden] {
+  display: none;
+}
+/* ルール・領域進捗は BOMB BOOM BANG の .dist-prog と同じ白いピル1本にまとめる */
+.cross-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 #d8cfbf;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+}
+.cross-meta[hidden] {
+  display: none;
+}
+.cross-rules {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cross-rules[hidden] {
+  display: none;
+}
+.cx-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: #5b5263;
+  white-space: nowrap;
+}
+.cx-tag + .cx-tag::before {
+  content: '・';
+  margin-right: 6px;
+  color: #bfb6c4;
+}
+/* 盤面：外側の行／列ヒント＋独立した盤面カード（.cx-grid） */
+.cross-board {
+  touch-action: none;
+  display: grid;
+  grid-template-columns: var(--cw) var(--grid-w);
+  grid-template-rows: var(--cw) var(--grid-h);
+  gap: var(--clue-gap);
+  align-items: stretch;
+  justify-items: stretch;
+  box-sizing: border-box;
+}
+.cx-corner {
+  pointer-events: none;
+}
+.cx-cols {
+  display: grid;
+  grid-template-columns: var(--col-tracks);
+  gap: var(--gap);
+  padding: 0 var(--grid-pad);
+  box-sizing: border-box;
+  align-items: center;
+}
+.cx-rows {
+  display: grid;
+  grid-template-rows: var(--row-tracks);
+  gap: var(--gap);
+  padding: var(--grid-pad) 0;
+  box-sizing: border-box;
+  justify-items: center;
+}
+.cx-clue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  color: #463c4d;
+  font-family: var(--fx-font);
+  font-size: calc(var(--cw) * 0.62);
+  font-weight: 800;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    opacity 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+.cx-clue.col.bl {
+  padding-left: var(--block-gap);
+}
+.cx-clue.row.bt {
+  padding-top: var(--block-gap);
+}
+.cx-clue.done {
+  opacity: 0.28;
+}
+.cx-clue.over {
+  background: #fde4e1;
+  color: #c92a2a;
+}
+.cx-grid {
+  display: grid;
+  grid-template-columns: var(--col-tracks);
+  grid-template-rows: var(--row-tracks);
+  gap: var(--gap);
+  padding: var(--grid-pad);
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 3px 0 #d8cfbf;
+}
+.cross-board:not(.has-reg) .mcell {
+  background: #dfd5c4;
+  box-shadow: inset 0 -3px 0 #c2b6a2;
+}
+.cross-board:not(.has-reg) .mcell.open {
+  background: #faf7f1;
+  box-shadow: inset 0 0 0 1px #ece4d6;
+}
+/* 領域あり：黒線をやめ、BOMB BOOM BANG と同じ「白い土台＋丸角ぷっくりパネル＋色の違い」で見せる */
+.cross-board.has-reg .mcell {
+  border-radius: 22%;
+  box-sizing: border-box;
+  padding-bottom: 3px;
+  background: var(--rc);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--rc) 76%, #000);
+}
+.cross-board.has-reg .mcell.bt {
+  margin-top: var(--block-gap);
+}
+.cross-board.has-reg .mcell.bl {
+  margin-left: var(--block-gap);
+}
+.cross-board.has-reg .mcell.open {
+  padding-bottom: 0;
+  background: color-mix(in srgb, var(--rc) 28%, #fff);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rc) 46%, #e4dcd0);
+}
+/* 領域の旗が超過したら、その領域の旗マスを赤く強調 */
+.cross-board.has-reg .mcell.reg-over {
+  background: #f9c6bf;
+  box-shadow: inset 0 0 0 2px #e03030;
+}
+/* 盤面の上：色チップ（残りの爆弾ドット ● / ○ / ✓ / !）＋タップでその領域だけ強調 */
+.cross-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 0 #d8cfbf;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+}
+.cross-legend[hidden] {
+  display: none;
+}
+.cx-lg {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rc) 24%, #fff);
+  border: 1.5px solid color-mix(in srgb, var(--rc) 72%, #8e8596);
+  cursor: pointer;
+  line-height: 1;
+  transition:
+    opacity 0.2s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.12s;
+}
+.cx-lg:active {
+  transform: scale(0.95);
+}
+.cx-lg.done {
+  opacity: 0.52;
+}
+.cx-lg.over {
+  background: #fde4e1;
+  border-color: #e03030;
+}
+.cx-lg.active {
+  opacity: 1;
+  border-color: #3c3442;
+  box-shadow: 0 0 0 2px #3c344224;
+}
+.cx-lg .sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--rc);
+  flex: none;
+}
+.cx-lg .ds {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+}
+.cx-lg .ds b {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  display: block;
+}
+.cx-lg .ds b.on {
+  background: #3c3442;
+}
+.cx-lg .ds b.off {
+  box-shadow: inset 0 0 0 1.2px #3c344266;
+}
+.cx-lg .chk,
+.cx-lg .num,
+.cx-lg .over-mark {
+  font-family: var(--fx-font);
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 12px;
+  text-align: center;
+}
+.cx-lg .chk {
+  color: #2d8a5e;
+}
+.cx-lg .num {
+  color: #3c3442;
+}
+.cx-lg .over-mark {
+  color: #c92a2a;
+}
+/* 選択中の領域以外のマスを淡くして、選んだ色のかたまりを浮かび上がらせる */
+.cross-board.has-reg .mcell.dim-other {
+  opacity: 0.24;
+}
+.cross-board.has-reg .mcell {
+  transition: opacity 0.16s ease;
+}
+.cross-board.has-reg .mcell.defused {
+  background: #f5d8d4;
+  box-shadow: inset 0 -3px 0 #d5aba5;
+}
+.cross-board.has-reg .mcell.bad {
+  background: #f9c6bf;
+  box-shadow: inset 0 0 0 3px #e03030;
+  padding-bottom: 0;
+}
+.cross-hint-msg {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 4;
+  pointer-events: none;
+  min-height: 22px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #463c4d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  max-width: calc(100% - 24px);
+  box-shadow: 0 2px 6px #0002;
+}
+.cross-hint-msg[hidden] {
+  display: none;
+}
+.cross-hint-msg.show {
+  animation: fade-in 0.2s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.cross-free-btn {
+  color: #463c4d;
+}
+.cross-free-btn svg.ico {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  fill: none;
+}
+#crossFree .setting .seg button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.cross-free-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #5e5563;
+  text-align: center;
+  min-height: 18px;
+}
+.cross-free-nav {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cross-free-nav button {
+  flex: 1 1 auto;
+}
+.mini.cross-mini {
+  --cs: 30px;
+  --cw: 22px;
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 0 #d8cfbf;
+}
+.mini.cross-mini .mcell {
+  width: var(--cs);
+  height: var(--cs);
+  transition: opacity 0.25s;
+}
+.mini.cross-mini .cx-clue {
+  width: var(--cw);
+  height: var(--cs);
+}
+.mini.cross-mini .cx-clue.col {
+  width: var(--cs);
+  height: var(--cw);
+}
+.mini.cross-mini .cx-corner {
+  width: var(--cw);
+  height: var(--cw);
+}
+.mini.cross-mini.focusing .mcell:not(.focus),
+.mini.cross-mini.focusing .cx-clue:not(.focus) {
+  opacity: 0.3;
 }
 
 /* ── ブロックバスター ── 動きは games/block.ts が付ける。マスの大きさ --cs も同じ */

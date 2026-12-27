@@ -32,6 +32,13 @@ import {
   blockTidy,
   blockWipe,
   CHEST,
+  CROSS_MAX_LV,
+  crossFreeConfig,
+  crossGenerate,
+  crossHint,
+  crossLevel,
+  crossSolvable,
+  crossValidMines,
   DIST_MAX_LV,
   distGenerate,
   distLevel,
@@ -313,3 +320,71 @@ console.log('mine ok');
   );
   console.log('block ok');
 }
+
+// マインクロス：Lv.1〜CROSS_MAX_LV とフリープレイ代表設定で、追加ルール準拠・論理可解・ヒント正確性を確かめる
+for (let lv = 1; lv <= CROSS_MAX_LV; lv++) {
+  const cfg = crossLevel(lv);
+  const t0 = Date.now(),
+    N = 5;
+  for (let i = 0; i < N; i++) {
+    const p = crossGenerate(cfg.n, cfg.total, cfg.tier, cfg.rules, cfg.regionQuota);
+    assert.strictEqual(p.mines.length, p.total);
+    assert.strictEqual(new Set(p.mines).size, p.total);
+    assert(crossValidMines(p.n, p.mines, p.rules, p.reg, p.regionQuota), `cross Lv.${lv}: ルール違反`);
+    assert(
+      crossSolvable(p.n, p.mines, p.rowCounts, p.colCounts, p.reg, p.regionCounts, p.rules, p.openInit, p.tier),
+      `cross Lv.${lv}: tier${p.tier}で解けない`,
+    );
+    if (p.rules.region !== 'off' && cfg.regionQuota === 0) {
+      assert(new Set(p.regionCounts).size >= 2, `cross Lv.${lv}: 色領域の個数がバラバラになっていない`);
+    }
+    const st = new Array<number>(p.n * p.n).fill(0);
+    const counts = mineCounts(p.n, p.n, p.mines);
+    for (const s of p.openInit) for (const j of mineFlood(p.n, p.n, counts, s)) st[j] = 1;
+    const h = crossHint(p.n, p.mines, p.rowCounts, p.colCounts, p.reg, p.regionCounts, p.rules, st, p.total);
+    assert(h?.reason, `cross Lv.${lv}: ヒントが返らない`);
+    if (h.kind === 'open') assert(!p.mines.includes(h.i), `cross Lv.${lv}: ヒントが爆弾を開けようとした`);
+    else assert(p.mines.includes(h.i), `cross Lv.${lv}: ヒントが安全マスに旗を立てようとした`);
+    // 手動旗（st=2）でヒントに従い続けてもフォールバックせず最後まで論理的に解き切れる（M1 回帰防止）
+    if (i === 0) {
+      const sim = [...st];
+      const safeGoal = p.n * p.n - p.total;
+      let steps = 0;
+      while (sim.filter((v) => v === 1).length < safeGoal) {
+        assert(++steps <= p.n * p.n * 2, `cross Lv.${lv}: ヒントが収束しない`);
+        const step = crossHint(p.n, p.mines, p.rowCounts, p.colCounts, p.reg, p.regionCounts, p.rules, sim, p.total);
+        assert(step, `cross Lv.${lv}: 途中でヒントが途切れた`);
+        assert(
+          step.reason !== '安全なマス' && step.reason !== '爆弾のマス',
+          `cross Lv.${lv}: 手動旗ありでフォールバックに落ちた (${step.reason})`,
+        );
+        if (step.kind === 'open') {
+          assert(!p.mines.includes(step.i), `cross Lv.${lv}: ヒントが爆弾を開けようとした`);
+          for (const j of mineFlood(p.n, p.n, counts, step.i)) sim[j] = 1;
+        } else {
+          assert(p.mines.includes(step.i), `cross Lv.${lv}: ヒントが安全マスに旗を立てようとした`);
+          sim[step.i] = 2; // 手動旗
+        }
+      }
+    }
+  }
+  if (lv === 1 || lv % 5 === 0 || lv === CROSS_MAX_LV)
+    console.log(
+      `cross Lv.${lv} (${cfg.n}×${cfg.n}, ${cfg.total}個, tier${cfg.tier}, ${cfg.rules.region}): ${((Date.now() - t0) / N).toFixed(1)}ms/盤`,
+    );
+}
+for (const [n, tier, rules] of [
+  [5, 1, { region: 'block' as const, antiAdj: false }],
+  [7, 2, { region: 'jigsaw' as const, antiAdj: true }],
+  [8, 3, { region: 'block' as const, antiAdj: true }],
+  [9, 2, { region: 'jigsaw' as const, antiAdj: false }],
+] as const) {
+  const cfg = crossFreeConfig(n, tier, rules);
+  const p = crossGenerate(cfg.n, cfg.total, cfg.tier, cfg.rules, cfg.regionQuota);
+  assert(crossValidMines(p.n, p.mines, p.rules, p.reg, p.regionQuota), `cross free ${n}: ルール違反`);
+  assert(
+    crossSolvable(p.n, p.mines, p.rowCounts, p.colCounts, p.reg, p.regionCounts, p.rules, p.openInit, p.tier),
+    `cross free ${n}: 解けない`,
+  );
+}
+console.log('cross ok');
