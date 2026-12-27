@@ -451,7 +451,7 @@ function sampleMines(n: number, total: number, rules: CrossRules, reg: number[],
     if (wantVar) {
       const cnt = crossRegionCounts(n, chosen, reg);
       const zeros = cnt.filter((v) => v === 0).length;
-      // 偏りすぎ（5個以上・0個が2色以上）や、たまたま全色同じになったものを弾く
+      // 偏りすぎ（maxPerReg 超え・0個が2色以上）や、たまたま全色同じになったものを弾く
       if (cnt.some((v) => v > maxPerReg) || zeros > 1 || new Set(cnt).size < 2) continue;
     }
     return chosen.sort((a, b) => a - b);
@@ -808,29 +808,41 @@ export function crossHint(
     if (st[i] === 1) open.add(i);
     else if (st[i] === 3) flagged.add(i); // 誤旗を信用しないよう確定爆弾(3)のみ信頼
   }
-  for (const tier of [1, 2, 3] as const) {
-    const { safe, bomb } = crossDeduce(
-      n,
-      counts,
-      rowCounts,
-      colCounts,
-      reg,
-      regionCounts,
-      rules,
-      open,
-      flagged,
-      total,
-      tier,
-    );
-    for (const [i, reason] of safe) {
-      if (st[i] === 0) return { i, kind: 'open', reason };
+  // 手動で正しく立てられた確定爆弾旗(st=2)は、論理的に導出できたら内部 flagged に取り込んで推論を続ける
+  for (;;) {
+    let progressed = false;
+    for (const tier of [1, 2, 3] as const) {
+      const { safe, bomb } = crossDeduce(
+        n,
+        counts,
+        rowCounts,
+        colCounts,
+        reg,
+        regionCounts,
+        rules,
+        open,
+        flagged,
+        total,
+        tier,
+      );
+      for (const [i, reason] of safe) {
+        if (st[i] === 0) return { i, kind: 'open', reason };
+      }
+      for (const [i, reason] of bomb) {
+        if (st[i] === 0) return { i, kind: 'flag', reason };
+      }
+      for (const [i, reason] of safe) {
+        if (st[i] === 2 && !mineSet.has(i)) return { i, kind: 'open', reason };
+      }
+      for (const i of bomb.keys()) {
+        if (st[i] === 2 && mineSet.has(i) && !flagged.has(i)) {
+          flagged.add(i);
+          progressed = true;
+        }
+      }
+      if (progressed) break;
     }
-    for (const [i, reason] of bomb) {
-      if (st[i] === 0) return { i, kind: 'flag', reason };
-    }
-    for (const [i, reason] of safe) {
-      if (st[i] === 2 && !mineSet.has(i)) return { i, kind: 'open', reason };
-    }
+    if (!progressed) break;
   }
   // フォールバック（誤旗で状態が矛盾している場合など）
   const cand = range(N).filter((i) => st[i] === 0 && !mineSet.has(i));

@@ -141,7 +141,7 @@ export const Cross: Game = (() => {
     'cross',
     {
       row0: '左の数字は<b>その行の爆弾の数</b>。光った3行目は「0」なので全部安全！<b>タップで掘ってみよう</b>',
-      flag: 'ナイス！次は左の列。光った「1」の行には爆弾が1つだけ…<b>長押し</b>（または下の「旗」）で旗を立てよう',
+      flag: 'ナイス！光った3行目の「1」のまわりで残るのは、0の列（2列目）を除くとここだけ！<b>長押し</b>（または下の「旗」）で旗を立てよう',
       col0: '上の数字は<b>その列の爆弾の数</b>。光った「0」の列も全部安全だよ！',
       done: 'その調子！数字と行・列の数を組み合わせて、爆弾以外をぜんぶ開けたらクリア',
       miss: 'ドカン！練習なのでミスには数えないよ。数字と行・列の数を見てみよう',
@@ -152,7 +152,8 @@ export const Cross: Game = (() => {
         if (rowClues[2]) targets.push(rowClues[2]);
         for (const i of [12, 13, 14]) if (st[i] === HIDDEN && cellEls[i]) targets.push(cellEls[i]);
       } else if (step === 'flag') {
-        if (colClues[0]) targets.push(colClues[0]);
+        if (cellEls[10]) targets.push(cellEls[10]);
+        if (colClues[1]) targets.push(colClues[1]);
         if (cellEls[15]) targets.push(cellEls[15]);
       } else if (step === 'col0') {
         if (colClues[3]) targets.push(colClues[3]);
@@ -827,6 +828,7 @@ export const Cross: Game = (() => {
     );
   }
 
+  let lastResult: (() => void) | null = null;
   function win() {
     tut.end();
     over = true;
@@ -843,26 +845,24 @@ export const Cross: Game = (() => {
     } else {
       lines = [`フリー ${n}×${n}（${TIER_LABEL[curTier]}）クリア！`];
     }
+    const showRes = () =>
+      result(
+        true,
+        praise(),
+        lines,
+        mode === 'free'
+          ? [
+              ['条件をかえる', openFree],
+              ['もう1問', start, 'primary'],
+            ]
+          : [
+              ['タイトルへ', goHome],
+              ['次の盤面', start, 'primary'],
+            ],
+      );
+    lastResult = mode === 'free' ? showRes : null;
     render();
-    setTimeout(
-      () => {
-        result(
-          true,
-          praise(),
-          lines,
-          mode === 'free'
-            ? [
-                ['条件をかえる', openFree],
-                ['もう1問', start, 'primary'],
-              ]
-            : [
-                ['タイトルへ', goHome],
-                ['次の盤面', start, 'primary'],
-              ],
-        );
-      },
-      calm() ? 0 : 350,
-    );
+    setTimeout(showRes, calm() ? 0 : 350);
   }
 
   function hint() {
@@ -940,18 +940,26 @@ export const Cross: Game = (() => {
       };
     }
   }
-  $('#crossFreeStart').onclick = () => {
-    saveFreePrefs(draftFree);
+  const closeFree = () => {
     freeDlg.close();
-    startFree(draftFree);
+    if (over && mode === 'free') lastResult?.();
+  };
+  $('#crossFreeStart').onclick = () => {
+    const launchFree = () => {
+      saveFreePrefs(draftFree);
+      startFree(draftFree);
+    };
+    freeDlg.close();
+    if (mode === 'level') confirmNew('cross', launchFree, dropNote());
+    else launchFree();
   };
   $('#crossFreeToLevel').onclick = () => {
     freeDlg.close();
     startLevel();
   };
-  $('#crossFreeClose').onclick = () => freeDlg.close();
+  $('#crossFreeClose').onclick = closeFree;
   freeDlg.onclick = (e) => {
-    if (e.target === freeDlg) freeDlg.close();
+    if (e.target === freeDlg) closeFree();
   };
   $('#crossFreeBtn').onclick = openFree;
 

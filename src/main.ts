@@ -120,6 +120,8 @@ function show(id: string) {
   hideResult();
   closeSheet(true);
   if (pauseDlg.open) pauseDlg.close();
+  const crossFree = document.querySelector<HTMLDialogElement>('#crossFree');
+  if (crossFree?.open) crossFree.close();
   if (id === 'title') titleIntro();
   current = games[id] ?? null;
   // 初めて開いたとき、またはクリア・敗退で盤面の保存が消えていたら、続きを読むか新しい盤面を作る

@@ -63,6 +63,9 @@ export const crossPages: Page[] = [
           await w(250);
           await f.tap(m.cells[5], w);
           setCCell(m.cells[5], 1);
+          await w(250);
+          await f.tap(m.cells[2], w);
+          setCCell(m.cells[2], 0);
           await w(350);
           await f.tap(m.cells[0], w);
           setCCell(m.cells[0], 'f');
@@ -96,7 +99,7 @@ export const crossPages: Page[] = [
     text: '下のスイッチで「掘る」と「旗」を切り替えます。長押しすると逆の操作ができ、開いた数字の周りに同じ数だけ旗が立っていたらタップでまとめて開けます。',
     demo: () =>
       scene((root) => {
-        const m = crossMini(3, [1, 0, 0], [0, 1, 0], [null, null, 0, 1, 1, 1, 0, 0, 0]);
+        const m = crossMini(3, [1, 0, 0], [0, 1, 0], [null, null, 1, 1, 1, 1, 0, 0, 0]);
         const sw = h('mine-switch');
         sw.inert = true;
         sw.innerHTML = `<button type="button" data-mode="dig" aria-pressed="true"><img src="${CROSS_DIG_URL}" alt=""><span>掘る</span></button><button type="button" data-mode="flag" aria-pressed="false"><img src="${CROSS_FLAG_URL}" alt=""><span>旗</span></button>`;
@@ -157,7 +160,7 @@ export const crossTips: Page[] = [
           m.rows[1].classList.add('focus');
           [3, 4, 5].forEach((i) => m.cells[i].classList.add('focus'));
           await w(800);
-          setCCell(m.cells[3], 1);
+          setCCell(m.cells[3], 2);
           setCCell(m.cells[4], 2);
           setCCell(m.cells[5], 1);
           await w(900);
@@ -177,7 +180,10 @@ export const crossTips: Page[] = [
         return async (w) => {
           await w(400);
           cap.textContent = '旗の上下左右は安全！';
-          for (const i of [1, 3, 5, 7]) setCCell(m.cells[i], 1);
+          setCCell(m.cells[1], 2);
+          setCCell(m.cells[3], 1);
+          setCCell(m.cells[5], 2);
+          setCCell(m.cells[7], 1);
           await w(1600);
         };
       }),

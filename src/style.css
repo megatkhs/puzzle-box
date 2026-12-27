@@ -959,7 +959,7 @@ header .other-games {
   .games-list button {
     padding: 10px 6px 8px;
   }
-} /* 背の低い画面：6つが収まるよう詰める */
+} /* 背の低い画面：一覧が収まるよう詰める */
 .games-list b {
   font-size: clamp(12px, 3.7vw, 15px);
   font-weight: 800;
@@ -3231,6 +3231,7 @@ dialog .page p {
   color: #6d6473;
 }
 #cross .stage {
+  position: relative;
   padding: 0;
   container-type: size;
   flex-direction: column;
@@ -3519,6 +3520,12 @@ dialog .page p {
   padding-bottom: 0;
 }
 .cross-hint-msg {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 4;
+  pointer-events: none;
   min-height: 22px;
   padding: 5px 14px;
   border-radius: 999px;

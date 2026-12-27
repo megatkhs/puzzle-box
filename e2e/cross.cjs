@@ -106,13 +106,16 @@ const { launch, play } = require('./lib/nav.cjs');
   await play(p, 'cross');
   assert(await cell(hiddenIdx).evaluate((e) => e.classList.contains('flag')), '旗が復元されない');
 
-  // ヒント：数減る＋理由表示
+  // ヒント：数減る＋理由表示＋盤面位置が動かない（M2）
+  const boardYBefore = await p.locator('#crossBoard').evaluate((e) => e.getBoundingClientRect().top);
   const beforeHint = Number(await p.textContent('#crossHint .count'));
   await p.click('#crossHint');
   await p.waitForTimeout(200);
   assert.strictEqual(Number(await p.textContent('#crossHint .count')), beforeHint - 1, 'ヒントが減らない');
   const msg = (await p.textContent('#crossHintMsg')) || '';
   assert(msg.length > 0 && (await p.isVisible('#crossHintMsg')), 'ヒント理由が出ない');
+  const boardYAfter = await p.locator('#crossBoard').evaluate((e) => e.getBoundingClientRect().top);
+  assert(Math.abs(boardYAfter - boardYBefore) < 1, `ヒント表示で盤面がずれた: ${boardYBefore} -> ${boardYAfter}`);
   console.log(`通常盤面・旗・長押し・復元・ヒント("${msg}") OK`);
 
   // ── 4. 行・列ヒント done / over とコード一括オープン → クリア（連勝報酬） ──
@@ -184,7 +187,22 @@ const { launch, play } = require('./lib/nav.cjs');
   assert.strictEqual(await get('level:cross'), 2);
   console.log('ライフ3失敗・誤旗表示・Lv下降 OK');
 
-  // ── 6. フリープレイ（サイズ・領域・ルール・ヒント∞・中断復元・記録非影響） ──
+  // ── 6. フリープレイ（レベル中は確認ダイアログ・キャンセルで維持・サイズ・領域・ルール・ヒント∞・復元・復帰） ──
+  await set('level:cross', 4);
+  await set('streak:cross', { cur: 3, best: 3, playing: true });
+  await set('v1:cross', {
+    mode: 'level',
+    lv: 4,
+    tier: 1,
+    n: 5,
+    total: 1,
+    mines: [0],
+    reg: [],
+    regionQuota: 0,
+    rules: { region: 'off', antiAdj: false },
+    st: Object.assign(new Array(25).fill(0), { 24: 1 }),
+    miss: 0,
+  });
   await reopen();
   await play(p, 'cross');
   await p.click('#crossFreeBtn');
@@ -197,6 +215,22 @@ const { launch, play } = require('./lib/nav.cjs');
   await p.click('#crossFree .seg[data-free="region"] button[data-v="jigsaw"]');
   await p.click('#crossFree .seg[data-free="antiAdj"] button[data-v="on"]');
   await p.click('#crossFreeStart');
+  // 確認ダイアログが出て、キャンセルすれば Lv.4・3連勝が保たれる（H1）
+  await p.waitForSelector('#dlg[open]');
+  assert.match(await p.textContent('#dlgMsg'), /3連勝が途切れます/);
+  await p.click('#dlgBtns button >> text=やめる');
+  await p.waitForTimeout(150);
+  assert.strictEqual(await get('level:cross'), 4, 'キャンセル後にレベルが変わった');
+  assert.strictEqual((await get('streak:cross')).cur, 3, 'キャンセル後に連勝が変わった');
+  // 改めて OK してフリープレイ開始
+  await p.click('#crossFreeBtn');
+  await p.waitForSelector('#crossFree[open]');
+  await p.click('#crossFree .seg[data-free="n"] button[data-v="7"]');
+  await p.click('#crossFree .seg[data-free="region"] button[data-v="jigsaw"]');
+  await p.click('#crossFree .seg[data-free="antiAdj"] button[data-v="on"]');
+  await p.click('#crossFreeStart');
+  await p.waitForSelector('#dlg[open]');
+  await p.click('#dlgBtns button.primary');
   await p.waitForTimeout(400);
   assert.match(await p.textContent('#crossLv'), /フリー 7×7/);
   assert.strictEqual(await p.textContent('#crossHint .count'), '∞');
@@ -256,12 +290,35 @@ const { launch, play } = require('./lib/nav.cjs');
   await reopen();
   await play(p, 'cross');
   assert.match(await p.textContent('#crossLv'), /フリー 7×7/);
+  // フリークリア後の「条件をかえる」→「閉じる」で結果画面に戻る（L1）
+  const freeWinSave = {
+    mode: 'free',
+    lv: 3,
+    tier: 1,
+    n: 5,
+    total: 1,
+    mines: [0],
+    reg: [],
+    regionQuota: 0,
+    rules: { region: 'off', antiAdj: false },
+    st: Object.assign(new Array(25).fill(0), { 0: 2, 1: 1 }),
+    miss: 0,
+  };
+  await set('v1:cross', freeWinSave);
+  await reopen();
+  await play(p, 'cross');
+  await cell(1).tap();
+  await p.waitForSelector('#result:not([hidden])', { timeout: 2500 });
+  await p.click('#resultBtns button >> text=条件をかえる');
+  await p.waitForSelector('#crossFree[open]');
+  await p.click('#crossFreeClose');
+  await p.waitForSelector('#result:not([hidden])', { timeout: 1500 });
   // レベルに戻れる
-  await p.click('#crossFreeBtn');
+  await p.click('#resultBtns button >> text=条件をかえる');
   await p.waitForSelector('#crossFree[open]');
   await p.click('#crossFreeToLevel');
   await p.waitForTimeout(300);
-  assert.match(await p.textContent('#crossLv'), /Lv\.2/);
+  assert.match(await p.textContent('#crossLv'), /Lv\.3/);
   console.log('フリープレイ（7×7・ジグソー・隣り合わせ禁止・ヒント∞・復元・復帰） OK');
 
   console.log('errors:', errs);

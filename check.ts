@@ -345,6 +345,28 @@ for (let lv = 1; lv <= CROSS_MAX_LV; lv++) {
     assert(h?.reason, `cross Lv.${lv}: ヒントが返らない`);
     if (h.kind === 'open') assert(!p.mines.includes(h.i), `cross Lv.${lv}: ヒントが爆弾を開けようとした`);
     else assert(p.mines.includes(h.i), `cross Lv.${lv}: ヒントが安全マスに旗を立てようとした`);
+    // 手動旗（st=2）でヒントに従い続けてもフォールバックせず最後まで論理的に解き切れる（M1 回帰防止）
+    if (i === 0) {
+      const sim = [...st];
+      const safeGoal = p.n * p.n - p.total;
+      let steps = 0;
+      while (sim.filter((v) => v === 1).length < safeGoal) {
+        assert(++steps <= p.n * p.n * 2, `cross Lv.${lv}: ヒントが収束しない`);
+        const step = crossHint(p.n, p.mines, p.rowCounts, p.colCounts, p.reg, p.regionCounts, p.rules, sim, p.total);
+        assert(step, `cross Lv.${lv}: 途中でヒントが途切れた`);
+        assert(
+          step.reason !== '安全なマス' && step.reason !== '爆弾のマス',
+          `cross Lv.${lv}: 手動旗ありでフォールバックに落ちた (${step.reason})`,
+        );
+        if (step.kind === 'open') {
+          assert(!p.mines.includes(step.i), `cross Lv.${lv}: ヒントが爆弾を開けようとした`);
+          for (const j of mineFlood(p.n, p.n, counts, step.i)) sim[j] = 1;
+        } else {
+          assert(p.mines.includes(step.i), `cross Lv.${lv}: ヒントが安全マスに旗を立てようとした`);
+          sim[step.i] = 2; // 手動旗
+        }
+      }
+    }
   }
   if (lv === 1 || lv % 5 === 0 || lv === CROSS_MAX_LV)
     console.log(
