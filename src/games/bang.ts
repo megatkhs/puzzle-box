@@ -392,7 +392,8 @@ export const Bang: Game = (() => {
     if (!tray.length && !tiles.some((t) => t.alive)) {
       tut.end();
       store.clear('bang');
-      buzz(CLEAR);
+      const opening = openUntil > Date.now();
+      if (!opening) buzz(CLEAR);
       const c = streak.won('bang', false),
         rec = record();
       setLv(level.get() + 1, false);
@@ -400,7 +401,8 @@ export const Bang: Game = (() => {
       const show = () => {
         const wait = Math.max(fxUntil, openUntil) - Date.now();
         if (wait > 0) return void setTimeout(show, wait);
-        const delayClear = calm() && afterMatch;
+        if (opening) buzz(CLEAR);
+        const delayClear = calm() && afterMatch && !opening;
         if (!delayClear && !screen.hidden) sfx('clear');
         result(
           true,
@@ -532,15 +534,15 @@ export const Bang: Game = (() => {
       buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
       if (!screen.hidden) sfx('match', { combo: n });
       const bangAnims = bang(ghosts, hit, n, gift, got, bonus);
-      setTimeout(
-        () => {
-          for (const a of bangAnims) a.cancel();
-          for (const g of ghosts) g.remove();
-          if (gotChest) gain('chest');
-          if (gotKey) gain('key');
-        },
-        calm() ? 0 : HIT,
-      );
+      const award = () => {
+        for (const a of bangAnims) a.cancel();
+        for (const g of ghosts) g.remove();
+        if (gotChest) gain('chest');
+        if (gotKey) gain('key');
+      };
+      // calm() 時は check() より前に openUntil を確定させ、開封演出・prizeGold が結果/clear に切られないようにする
+      if (calm()) award();
+      else setTimeout(award, HIT);
     };
     if (ghosts.length) {
       ({ hit, anims: crashAnims } = crash(ghosts[0], ghosts[1], from.get(t)!));
