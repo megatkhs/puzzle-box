@@ -385,6 +385,172 @@ const { launch, play, pause } = require('./lib/nav.cjs');
   await rp.click('#resultBtns button:first-child');
   await rp.waitForTimeout(100);
 
+  // 6g. マインスイーパー 失敗（#56）：error が先（< 100ms）に鳴り、lose は 240ms 以上遅れて鳴る
+  await rp.evaluate(() => {
+    localStorage.setItem(
+      'puzzle-box:v1:mine',
+      JSON.stringify({
+        lv: 2,
+        cols: 5,
+        rows: 5,
+        total: 1,
+        first: 0,
+        mines: [24],
+        st: Array(25).fill(0),
+        miss: 2,
+      }),
+    );
+  });
+  await rp.goto('about:blank');
+  await rp.goto('http://localhost:5173/');
+  await play(rp, 'mine');
+  await rp.waitForSelector('#mineBoard .mcell');
+  await rp.waitForTimeout(80);
+  await rreset();
+  await rp.click('#mineBoard .mcell[data-i="24"]');
+  await rp.waitForSelector('#result:not([hidden])');
+  await rp.waitForTimeout(500);
+  const mineFailEv = await revents();
+  const mineEarlyErr = mineFailEv.osc.filter((t) => t < 100).length;
+  const mineLateLose = mineFailEv.osc.filter((t) => t >= 240).length;
+  assert(mineEarlyErr >= 4 && mineLateLose >= 10, `mine fail calm 発音順・遅延が不正: ${JSON.stringify(mineFailEv)}`);
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(100);
+
+  // 6h. ボムスコ「色を消す」クリア（#57）：pop が先（< 100ms）に鳴り、clear は 260ms 以上遅れて鳴る
+  await rp.evaluate(() => {
+    localStorage.setItem(
+      'puzzle-box:items:ball',
+      JSON.stringify({ n: { undo: 1, rewind: 1, tube: 1, erase: 1 }, plan: null, turn: 0 }),
+    );
+    localStorage.setItem(
+      'puzzle-box:v1:ball',
+      JSON.stringify({
+        tubes: [[0, 0, 0], [0], []],
+        hist: [],
+        lv: 1,
+        diff: 1,
+        used: false,
+        first: [[0, 0, 0], [0], []],
+      }),
+    );
+  });
+  await rp.goto('about:blank');
+  await rp.goto('http://localhost:5173/');
+  await play(rp, 'ball');
+  await rp.waitForSelector('#ballBoard .flask');
+  await rp.click('#ballErase');
+  await rp.waitForTimeout(60);
+  await rreset();
+  await rp.click('#ballBoard .flask:nth-child(1)');
+  await rp.waitForSelector('#result:not([hidden])');
+  await rp.waitForTimeout(520);
+  const eraseEv = await revents();
+  const eraseEarlyPop = eraseEv.buf.filter((t) => t < 100).length;
+  const eraseLateClear = eraseEv.osc.filter((t) => t >= 260).length;
+  assert(eraseEarlyPop >= 1 && eraseLateClear >= 10, `ball erase calm 発音順・遅延が不正: ${JSON.stringify(eraseEv)}`);
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(100);
+  await rp.goBack();
+  await rp.waitForTimeout(150);
+
+  // 6i. 雀牌BANG 満杯敗退（#58）：tap が先（< 100ms）に鳴り、lose は 90ms 以上遅れて鳴る
+  await rp.evaluate(() => {
+    localStorage.setItem('puzzle-box:items:bang', JSON.stringify({ n: { undo: 0, shuffle: 0 }, plan: null, turn: 0 }));
+    localStorage.setItem(
+      'puzzle-box:v1:bang',
+      JSON.stringify({
+        C: 4,
+        R: 2,
+        tiles: [
+          [0, 0, 0, 0],
+          [1, 0, 0, 1],
+          [2, 0, 0, 2],
+          [3, 0, 0, 3],
+        ],
+        gone: [0, 1, 2],
+        tray: [0, 1, 2],
+        stack: [0, 1, 2],
+        combo: 0,
+        score: 0,
+        stuck: false,
+      }),
+    );
+  });
+  await rp.goto('about:blank');
+  await rp.goto('http://localhost:5173/');
+  await play(rp, 'bang');
+  await rp.waitForSelector('#bangBoard .tile:not(.gone)');
+  await rp.waitForTimeout(80);
+  await rreset();
+  await rp.evaluate(() => document.querySelector('#bangBoard .tile:not(.gone)').click());
+  await rp.waitForSelector('#result:not([hidden])');
+  await rp.waitForTimeout(320);
+  const bangLoseEv = await revents();
+  const bangEarlyTap = bangLoseEv.osc.filter((t) => t < 100).length;
+  const bangLateLose = bangLoseEv.osc.filter((t) => t >= 90).length;
+  assert(bangEarlyTap >= 2 && bangLateLose >= 10, `bang defeat calm 発音順・遅延が不正: ${JSON.stringify(bangLoseEv)}`);
+  await rp.click('#resultBtns button:first-child');
+  await rp.waitForTimeout(100);
+
+  // 6j. ブロックバスター 全消し＋ルーレット同時発生（#59 / PR #60 中-1）：
+  //     match / gaugeFull → clear → shuffle の順になり、clear が後続の shuffle を途中で切らないこと
+  await rp.evaluate(() => {
+    const grid = Array(64).fill(0);
+    for (let x = 0; x < 7; x++) grid[7 * 8 + x] = 1;
+    localStorage.setItem(
+      'puzzle-box:v1:block',
+      JSON.stringify({
+        grid,
+        tray: [{ id: '1', at: [[0, 0]], w: 1, h: 1, c: 1 }, null, null],
+        score: 0,
+        combo: 0,
+        cleared: false,
+        gauge: 11,
+        twice: 0,
+        gold: false,
+        small: false,
+        spin: null,
+        chance: null,
+      }),
+    );
+  });
+  await rp.goto('about:blank');
+  await rp.goto('http://localhost:5173/');
+  await play(rp, 'block');
+  await rp.waitForSelector('#block .bk-slot .bk-piece');
+  await rp.waitForTimeout(120);
+  const blockDrag = await rp.evaluate(() => {
+    const r = document.querySelector('#blockBoard').getBoundingClientRect();
+    const cs = (r.width - 12) / 8;
+    const f = document.querySelectorAll('#block .bk-slot')[0].getBoundingClientRect();
+    const x0 = f.left + f.width / 2;
+    const y0 = f.top + f.height / 2;
+    return [x0, y0, x0 + (r.left + 6 + 7.5 * cs - x0) / 1.15, y0 + (r.top + 6 + 8 * cs + 50 - y0) / 1.15];
+  });
+  await rp.mouse.move(blockDrag[0], blockDrag[1]);
+  await rp.mouse.down();
+  await rp.mouse.move(blockDrag[2], blockDrag[3], { steps: 4 });
+  await rreset();
+  await rp.mouse.up();
+  await rp.waitForTimeout(750);
+  const blockEv = await revents();
+  // クラスタごとに集計（15ms 以内の同時発火を 1 回の SE 呼び出しとみなす）
+  const clusters = [];
+  for (const t of blockEv.osc) {
+    const last = clusters[clusters.length - 1];
+    if (last && t - last.at <= 15) last.n++;
+    else clusters.push({ at: t, n: 1 });
+  }
+  const clearCluster = clusters.find((c) => c.n >= 25);
+  assert(clearCluster, `block clear が検出できない: ${JSON.stringify(clusters)}`);
+  const earlyMatch = clusters.some((c) => c.at < 150);
+  const shuffleAfterClear = clusters.some((c) => c.at > clearCluster.at + 40 && c.n >= 8);
+  assert(
+    earlyMatch && clearCluster.at >= 200 && shuffleAfterClear,
+    `block 全消し＋ルーレットの発音順が不正: ${JSON.stringify(clusters)}`,
+  );
+
   console.log('reduced-motion 発音順・遅延・キャンセル OK:', {
     bang: { early: bangEarly, late: bangLate },
     ball: { earlyBoom: ballEarlyBoom, lateClear: ballLateClear },
@@ -392,6 +558,10 @@ const { launch, play, pause } = require('./lib/nav.cjs');
     parkFail: { earlyErr: parkEarlyErr, lateLose: parkLateLose },
     cancelLate,
     chest: { prize: chestPrize, clear: chestClear },
+    mineFail: { earlyErr: mineEarlyErr, lateLose: mineLateLose },
+    ballErase: { earlyPop: eraseEarlyPop, lateClear: eraseLateClear },
+    bangLose: { earlyTap: bangEarlyTap, lateLose: bangLateLose },
+    blockClearSpin: { clearAt: clearCluster.at, clusters: clusters.map((c) => `${c.at}:${c.n}`) },
   });
 
   assert.deepStrictEqual(rerrs, []);

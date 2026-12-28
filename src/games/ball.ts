@@ -429,10 +429,10 @@ export const Ball: Game & { map(): void } = (() => {
     );
   }
   // 揃ったか・詰んだかを見る。そろったフラスコは爆発して消え、ボールがなくなればクリア
-  function check(afterBoom = false) {
+  function check() {
     for (const t of tubes) if (full(t) && !booming.has(t)) void explode(t);
     if (booming.size) return; // クリア・詰みは、爆発が終わってから見る
-    if (ballDone(tubes)) return win(afterBoom);
+    if (ballDone(tubes)) return win();
     if (ballAnyMove(tubes)) {
       // 手はあるが、もうそろえられない：取り上げず（ロックせず）、前と同じ並びに戻ってきたら（ぐるぐる回り始めたら）そっと知らせる
       const k = ballKey(tubes);
@@ -472,14 +472,14 @@ export const Ball: Game & { map(): void } = (() => {
       render();
       layout();
     });
-    check(calm());
+    check();
   }
-  function win(afterBoom = false) {
+  function win() {
     const practice = tut.on;
     tut.end();
     store.clear('ball');
     buzz(CLEAR);
-    const delayClear = calm() && afterBoom;
+    const delayClear = calm();
     if (!delayClear && !screen.hidden) sfx('clear');
     // 練習盤面（2色）のクリアは「かんたん」として記録し、ゲキムズ解放判定には使わない
     const recDiff = practice ? 0 : diff;
@@ -520,7 +520,7 @@ export const Ball: Game & { map(): void } = (() => {
                 ['もう一度', start, 'primary'],
               ],
         );
-        // 「視差効果を減らす」設定で、直前の boom が即カットされないよう clear 音だけ少し遅らせる
+        // 「視差効果を減らす」設定で、直前の boom / pop が即カットされないよう clear 音だけ少し遅らせる
         if (delayClear) sfxAfterResult(screen, 'clear', 320);
       },
       calm() ? 0 : 600,
@@ -528,7 +528,8 @@ export const Ball: Game & { map(): void } = (() => {
   }
   function defeat() {
     store.clear('ball');
-    if (!screen.hidden) sfx('lose');
+    const delayLose = calm();
+    if (!delayLose && !screen.hidden) sfx('lose');
     result(
       false,
       '失敗…',
@@ -539,6 +540,8 @@ export const Ball: Game & { map(): void } = (() => {
         ['新しい盤面', start, 'primary'],
       ],
     );
+    // 「視差効果を減らす」設定で、直前の boom / pop が即カットされないよう lose 音だけ少し遅らせる
+    if (delayLose) sfxAfterResult(screen, 'lose', 320);
   }
   // 新しい盤面：ボールが上から落ちてきて、下から順に積もる
   function deal() {
