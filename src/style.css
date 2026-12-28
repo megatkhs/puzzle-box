@@ -578,6 +578,10 @@ header h2 {
   .open-fx {
     animation: none !important;
   }
+  /* animation を止めると lid-open の終点に届かず蓋が閉じたままになるため、開いた状態を直接指定する */
+  .open-fx .lid {
+    transform: translate(-6px, -26px) rotate(-28deg);
+  }
 }
 #bang .stage {
   padding: 0;
