@@ -3,3 +3,13 @@ node_modules
 .wrangler
 dist
 .DS_Store
+
+# 秘密情報・ローカル環境変数
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
