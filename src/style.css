@@ -2431,6 +2431,18 @@ dialog .page p {
   .result * {
     animation: none !important;
   }
+  /* animation を止めると forwards の終点に届かず初期状態（非表示）のままになるため、表示後の状態を直接指定する */
+  .rb-band {
+    clip-path: inset(0);
+  }
+  .rb-tail {
+    opacity: 1;
+  }
+  .rb-ch,
+  .result.lose .rb-ch {
+    scale: 1;
+    opacity: 1;
+  }
 }
 
 /* 演出の文字（BANG!・得点・コンボ・結果のリボンなど）。Baloo 2 は 800、Mochiy Pop One は 1 種類の太さだけなので、足りない太さを機械的に太らせない */

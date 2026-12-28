@@ -35,6 +35,22 @@ const { launch, play } = require('./lib/nav.cjs');
             ...[...document.querySelectorAll('#result .line')].map((e) => e.textContent),
           ].join(' / '),
     );
+  const assertRibbonVisible = async (label) => {
+    const r = await p.evaluate(() => ({
+      band: getComputedStyle(document.querySelector('.rb-band')).clipPath,
+      tails: [...document.querySelectorAll('.rb-tail')].map((e) => getComputedStyle(e).opacity),
+      chars: [...document.querySelectorAll('.rb-ch')].map((e) => {
+        const s = getComputedStyle(e);
+        return { scale: s.scale, opacity: s.opacity };
+      }),
+    }));
+    assert.strictEqual(r.band, 'inset(0px)', `${label}: リボン帯が表示されている`);
+    assert(r.tails.length === 2 && r.tails.every((o) => o === '1'), `${label}: リボンの尾が表示されている`);
+    assert(
+      r.chars.length > 0 && r.chars.every((c) => c.scale === '1' && c.opacity === '1'),
+      `${label}: リボン文字が表示されている`,
+    );
+  };
   const count = (id) => p.textContent(`#${id} .count`);
 
   await p.goto(U);
@@ -58,6 +74,7 @@ const { launch, play } = require('./lib/nav.cjs');
   const won = await res();
   console.log('クリア:', won);
   assert.match(won, /ぜんぶ爆破！ \/ 1連勝$/);
+  await assertRibbonVisible('クリア');
   assert.strictEqual(await get('level:park'), 2);
   assert.strictEqual(await get('v1:park'), null);
 
@@ -83,6 +100,7 @@ const { launch, play } = require('./lib/nav.cjs');
   const lost = await res();
   console.log('失敗:', lost);
   assert.match(lost, /失敗… \/ ミスが3回 \/ 1連勝でストップ・Lv\.1 に下がります/);
+  await assertRibbonVisible('失敗');
   assert.strictEqual(await get('level:park'), 1);
 
   // 太いダイナマイト（2列ぶん）：前の2列のうち1列でもふさがっているとミス。ふさいでいる1本を出せば出られる
