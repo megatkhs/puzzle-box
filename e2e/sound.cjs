@@ -493,6 +493,64 @@ const { launch, play, pause } = require('./lib/nav.cjs');
   await rp.click('#resultBtns button:first-child');
   await rp.waitForTimeout(100);
 
+  // 6j. ブロックバスター 全消し＋ルーレット同時発生（#59 / PR #60 中-1）：
+  //     match / gaugeFull → clear → shuffle の順になり、clear が後続の shuffle を途中で切らないこと
+  await rp.evaluate(() => {
+    const grid = Array(64).fill(0);
+    for (let x = 0; x < 7; x++) grid[7 * 8 + x] = 1;
+    localStorage.setItem(
+      'puzzle-box:v1:block',
+      JSON.stringify({
+        grid,
+        tray: [{ id: '1', at: [[0, 0]], w: 1, h: 1, c: 1 }, null, null],
+        score: 0,
+        combo: 0,
+        cleared: false,
+        gauge: 11,
+        twice: 0,
+        gold: false,
+        small: false,
+        spin: null,
+        chance: null,
+      }),
+    );
+  });
+  await rp.goto('about:blank');
+  await rp.goto('http://localhost:5173/');
+  await play(rp, 'block');
+  await rp.waitForSelector('#block .bk-slot .bk-piece');
+  await rp.waitForTimeout(120);
+  const blockDrag = await rp.evaluate(() => {
+    const r = document.querySelector('#blockBoard').getBoundingClientRect();
+    const cs = (r.width - 12) / 8;
+    const f = document.querySelectorAll('#block .bk-slot')[0].getBoundingClientRect();
+    const x0 = f.left + f.width / 2;
+    const y0 = f.top + f.height / 2;
+    return [x0, y0, x0 + (r.left + 6 + 7.5 * cs - x0) / 1.15, y0 + (r.top + 6 + 8 * cs + 50 - y0) / 1.15];
+  });
+  await rp.mouse.move(blockDrag[0], blockDrag[1]);
+  await rp.mouse.down();
+  await rp.mouse.move(blockDrag[2], blockDrag[3], { steps: 4 });
+  await rreset();
+  await rp.mouse.up();
+  await rp.waitForTimeout(750);
+  const blockEv = await revents();
+  // クラスタごとに集計（15ms 以内の同時発火を 1 回の SE 呼び出しとみなす）
+  const clusters = [];
+  for (const t of blockEv.osc) {
+    const last = clusters[clusters.length - 1];
+    if (last && t - last.at <= 15) last.n++;
+    else clusters.push({ at: t, n: 1 });
+  }
+  const clearCluster = clusters.find((c) => c.n >= 25);
+  assert(clearCluster, `block clear が検出できない: ${JSON.stringify(clusters)}`);
+  const earlyMatch = clusters.some((c) => c.at < 150);
+  const shuffleAfterClear = clusters.some((c) => c.at > clearCluster.at + 40 && c.n >= 8);
+  assert(
+    earlyMatch && clearCluster.at >= 200 && shuffleAfterClear,
+    `block 全消し＋ルーレットの発音順が不正: ${JSON.stringify(clusters)}`,
+  );
+
   console.log('reduced-motion 発音順・遅延・キャンセル OK:', {
     bang: { early: bangEarly, late: bangLate },
     ball: { earlyBoom: ballEarlyBoom, lateClear: ballLateClear },
@@ -503,6 +561,7 @@ const { launch, play, pause } = require('./lib/nav.cjs');
     mineFail: { earlyErr: mineEarlyErr, lateLose: mineLateLose },
     ballErase: { earlyPop: eraseEarlyPop, lateClear: eraseLateClear },
     bangLose: { earlyTap: bangEarlyTap, lateLose: bangLateLose },
+    blockClearSpin: { clearAt: clearCluster.at, clusters: clusters.map((c) => `${c.at}:${c.n}`) },
   });
 
   assert.deepStrictEqual(rerrs, []);
