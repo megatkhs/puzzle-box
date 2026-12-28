@@ -69,6 +69,7 @@ const { launch, pick, pause } = require('./lib/nav.cjs');
   assert(!(await sheetOpen()));
   assert(await coach(), '吹き出しが出ていない');
   assert.match(await p.textContent('#titleCoach'), /ホーム画面が新しくなりました/);
+  assert.match(await p.textContent('#titleCoach'), /効果音も鳴るようになりました/);
   await p.click('#titleCoachOk');
   assert(!(await coach()));
   await reopen();
@@ -81,6 +82,34 @@ const { launch, pick, pause } = require('./lib/nav.cjs');
   assert(!(await coach()));
   assert(await sheetOpen());
   console.log('更新した人: 遊びかけのタイトル・吹き出し・OK／ほかのゲームで消える OK');
+
+  // 今のホーム画面で遊んでいた人（効果音の案内をまだ見ていない）：右上の設定ボタンを指して吹き出しが出る。OK／設定ボタンで消え、2回目は出ない
+  await p.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('puzzle-box:seen:title', '1');
+    localStorage.setItem('puzzle-box:last', JSON.stringify('park'));
+  });
+  await reopen();
+  await p.waitForTimeout(300);
+  assert.strictEqual(await game(), 'park');
+  assert(await coach(), '効果音の吹き出しが出ていない');
+  assert(
+    await p.locator('#titleCoach').evaluate((e) => e.classList.contains('right')),
+    '効果音の吹き出しが右上配置になっていない',
+  );
+  assert.match(await p.textContent('#titleCoach'), /音が鳴るようになりました/);
+  await p.click('#titleCoachOk');
+  assert(!(await coach()));
+  await reopen();
+  assert(!(await coach()), '2回目も効果音の吹き出しが出た');
+  await p.evaluate(() => localStorage.removeItem('puzzle-box:seen:sound'));
+  await reopen();
+  assert(await coach());
+  await p.click('#title [data-settings]');
+  assert(!(await coach()));
+  assert(await p.evaluate(() => document.querySelector('#settings').open));
+  await p.click('#settingsClose');
+  console.log('効果音追加の案内: 右上吹き出し・OK／設定で消える OK');
 
   await p.goto(U);
   await p.evaluate(
