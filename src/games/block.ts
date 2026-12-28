@@ -34,6 +34,9 @@ import {
   must,
   popup,
   result,
+  type SfxName,
+  type SfxOptions,
+  sfx,
   store,
   TAP,
   THUD,
@@ -337,9 +340,12 @@ export const Block: Game = (() => {
       else checkEnd(400);
     });
 
-  /** 演出はタイトルへ戻っても裏で最後まで進むので、見えていない間は震わせない */
+  /** 演出はタイトルへ戻っても裏で最後まで進むので、見えていない間は震わせず音も鳴らさない */
   const buzz: typeof vibrate = (p) => {
     if (!screen.hidden) vibrate(p);
+  };
+  const sound = (name: SfxName, opts?: SfxOptions) => {
+    if (!screen.hidden) sfx(name, opts);
   };
   function mount() {
     run++;
@@ -514,6 +520,7 @@ export const Block: Game = (() => {
     if (guard > 0) {
       guard--;
       buzz([20, 30, 40]);
+      sound('guard');
       void shout('ガード！', cellAt(3.5, 3.2), 'guard', 900);
       bump(comboEl, 1.3);
       return;
@@ -681,13 +688,17 @@ export const Block: Game = (() => {
       chance.placed.push({ i, p, x, y });
       if (chance.placed.length === 3) return void decide(into);
       buzz(THUD);
+      sound('place');
       save();
       render();
       drawTop();
       return drawTray();
     }
     const n = clearLines(p.at.length, [x + p.w / 2 - 0.5, y + p.h / 2 - 0.5]);
-    if (!n.lines) buzz(TAP);
+    if (!n.lines) {
+      buzz(TAP);
+      sound('place');
+    }
     save();
     if (tut.on) {
       if (tray.every((q) => !q)) {
@@ -728,6 +739,7 @@ export const Block: Game = (() => {
     const wave = (i: number) => 130 + Math.hypot((i % N) - at[0], ((i / N) | 0) - at[1]) * 32;
     const ms = pop(hit, was, wave);
     buzz([30, 20, 30 + Math.min(n, 5) * 30]);
+    sound('match', { combo });
     if ((n > 1 || combo > 2) && !calm())
       el.animate([{ translate: '0' }, { translate: '-4px 2px' }, { translate: '4px -2px' }, { translate: '0' }], {
         duration: 220,
@@ -767,6 +779,7 @@ export const Block: Game = (() => {
           bump(pips.children[at], 1.6);
           if (shownGauge === BLOCK_FULL && before + k + 1 === BLOCK_FULL) {
             buzz([20, 30, 20, 30, 40]);
+            sound('gaugeFull');
             bump(pips, 1.1);
           }
         };
@@ -845,6 +858,7 @@ export const Block: Game = (() => {
     await sleep(ms + 450); // 置けないブロックが薄くなったのを見せる
     if (my !== run) return;
     buzz([40, 60, 40, 60, 120]);
+    sound('lose');
     // 下の段から順に色が抜けていく
     cells.forEach((c, i) => c.style.setProperty('--late', `${(N - 1 - ((i / N) | 0)) * 70}ms`));
     screen.classList.add('ending');
@@ -887,6 +901,7 @@ export const Block: Game = (() => {
         }),
       );
     buzz([15, 40, 15, 40, 15, 40, 30]);
+    sound('shuffle');
     await sleep(520);
     if (my !== run) return;
     drawWheel(wheel, old);
@@ -968,6 +983,7 @@ export const Block: Game = (() => {
         if (performance.now() - last < 55) return; // 速いうちは間引く
         last = performance.now();
         buzz(TICK);
+        sound('tick');
         if (!calm()) pin.animate([{ rotate: '0deg' }, { rotate: '-30deg' }, { rotate: '0deg' }], 125);
       },
       true,
@@ -999,6 +1015,7 @@ export const Block: Game = (() => {
       prizeEl.animate([{ scale: 0.6, opacity: 0 }, { scale: 1.08, opacity: 1 }, { scale: 1 }], { duration: 320 });
     }
     buzz(key === 'gold' ? CLEAR : [40, 40, 60]);
+    sound(key === 'gold' ? 'prizeGold' : 'prize');
     // 結果はここで確定させて保存する
     const was = grid,
       lines = key === 'tidy' ? blockTidy(grid) : [];
@@ -1092,6 +1109,7 @@ export const Block: Game = (() => {
         broom = fx('bk-fly', a, PRIZE.tidy.icon),
         ms = 110 + l.length * 55;
       buzz([20, 40, 20, 40, 20]);
+      sound('sweep');
       pop(l, was, (i) => 60 + l.indexOf(i) * 55);
       await play(
         broom,
@@ -1159,6 +1177,7 @@ export const Block: Game = (() => {
     ]);
     if (my !== run) return;
     buzz([20, 60, 20, 60, 40]);
+    sound('shuffle');
     drawTray();
     drawTop();
     dealIn();
@@ -1190,6 +1209,7 @@ export const Block: Game = (() => {
     for (const c of into) cells[c].classList.add('filled');
     screen.classList.add('tense');
     buzz([10, 50, 10, 45, 10, 40, 15, 35, 15, 30, 20, 25, 25]);
+    sound('tense');
     // 途中で閉じても引き直せないよう、待つ前に「決まったあと」を保存しておく
     saveDecided(after, size, lined.length, swept);
     await sleep(620);
@@ -1231,7 +1251,14 @@ export const Block: Game = (() => {
   async function celebrate(bonus: number, gain: number) {
     const my = run,
       big = bonus === SWEEP;
+    // 「視差効果を減らす」設定では、sleep() 短縮（最大 80ms）で直前の match 余韻が切れないよう
+    // celebrate() 自体を待ってから鳴らし、後続のルーレット（shuffle）と順序が逆転・中断するのを防ぐ
+    if (calm()) {
+      await new Promise<void>((ok) => setTimeout(ok, 240));
+      if (my !== run) return;
+    }
     buzz(big ? [60, 40, 60, 40, 60, 40, 400] : CLEAR);
+    sound(big ? 'clearBig' : 'clear');
     if (!calm()) {
       for (const k of big ? [0, 1, 2] : [0])
         void play(
@@ -1307,6 +1334,7 @@ export const Block: Game = (() => {
     box.append(body);
     drag = { i, p, id: e.pointerId, x0: e.clientX, y0: e.clientY, at: [0, 0], to: null, el: box };
     buzz(TICK);
+    sound('tap');
     if (!calm())
       body.animate(
         [

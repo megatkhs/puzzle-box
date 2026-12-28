@@ -21,14 +21,15 @@ const { launch, play, pause } = require('./lib/nav.cjs');
   const left = (sel) => p.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().left), sel);
   const vib = () => p.evaluate(() => window.__v.splice(0).length);
 
-  // メニューから開く。初期値は 広め・オン
+  // メニューから開く。初期値は 広め・オン・標準
   await p.click('#title [data-settings]');
   assert(await open());
   assert.strictEqual(await on('edge'), 'wide');
   assert.strictEqual(await on('haptics'), 'on');
+  assert.strictEqual(await on('sound'), 'mid');
   await p.click('#settingsClose');
   assert(!(await open()));
-  console.log('メニューから開閉 OK（初期値 広め・オン）');
+  console.log('メニューから開閉 OK（初期値 広め・オン・標準）');
 
   // ゲームから開ける。雀牌BANG は余白の設定に関係なく横いっぱいに使う
   await play(p, 'bang');
@@ -57,7 +58,22 @@ const { launch, play, pause } = require('./lib/nav.cjs');
   await pause(p, 'bang', '#pauseSettings');
   assert.strictEqual(await on('edge'), 'normal');
   assert.strictEqual(await on('haptics'), 'off');
+  assert.strictEqual(await on('sound'), 'mid');
   assert.strictEqual(await left('#bangBoard'), normal);
+  // 効果音をオフ → 小 → 標準 に切り替えて永続化とオフ無音を確認
+  await p.click('#settings [data-key=sound] [data-v=off]');
+  assert.strictEqual(await on('sound'), 'off');
+  await p.reload();
+  await p.waitForTimeout(300);
+  await pause(p, 'bang', '#pauseSettings');
+  assert.strictEqual(await on('sound'), 'off');
+  await p.click('#settings [data-key=sound] [data-v=low]');
+  assert.strictEqual(await on('sound'), 'low');
+  await p.reload();
+  await p.waitForTimeout(300);
+  await pause(p, 'bang', '#pauseSettings');
+  assert.strictEqual(await on('sound'), 'low');
+  await p.click('#settings [data-key=sound] [data-v=mid]');
   await p.click('#settings [data-key=haptics] [data-v=on]');
   assert.strictEqual(await vib(), 1);
   await p.click('#settings [data-key=edge] [data-v=wide]');

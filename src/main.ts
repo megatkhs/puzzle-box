@@ -20,7 +20,7 @@ import { Park } from './games/park.ts';
 import { Help } from './help.ts';
 import { openSettings } from './settings.ts';
 import { closeSheet, gameOf, lastGame, played, renderTitle, titleIntro } from './title.ts';
-import { $, type Game, hideResult, showStreaks, store } from './ui.ts';
+import { $, type Game, hideResult, showStreaks, stopAllSfx, store } from './ui.ts';
 
 // 新しい版は待機させておき、「更新する」を押したときだけ切り替える（勝手に再読み込みしない）
 let reg: ServiceWorkerRegistration | undefined,
@@ -108,6 +108,7 @@ const games: Record<string, Game> = {
 let current: Game | null = null;
 function show(id: string) {
   if (!document.getElementById(id)?.classList.contains('screen')) id = 'title'; // 以前の版のメニュー（menu）などはタイトルに読み替える
+  stopAllSfx(0.02);
   document.querySelectorAll<HTMLElement>('.screen').forEach((s) => (s.hidden = s.id !== id));
   if (id === 'title') {
     showStreaks();

@@ -20,6 +20,8 @@ import {
   praise,
   renderLives,
   result,
+  sfx,
+  sfxAfterResult,
   showStreaks,
   store,
   streak,
@@ -352,6 +354,7 @@ export const Mine: Game = (() => {
     if (openedAll.length) {
       if (!render()) {
         buzz(TAP);
+        sfx('tap');
         animateOpen(openedAll, origin);
       }
     }
@@ -372,6 +375,7 @@ export const Mine: Game = (() => {
     st[i] = st[i] === FLAG ? HIDDEN : FLAG;
     if (first !== -1) streak.played('mine');
     buzz(TICK);
+    sfx('tick');
     render();
   }
 
@@ -398,6 +402,7 @@ export const Mine: Game = (() => {
   function mistake(cells: number[]) {
     busy = true;
     buzz('error');
+    sfx('error');
     for (const i of cells) exploding.add(i);
     if (!calm())
       el.animate(
@@ -445,6 +450,8 @@ export const Mine: Game = (() => {
     const msg = `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
     setTimeout(
       () => {
+        const delayLose = calm();
+        if (!delayLose && !$('#mine').hidden) sfx('lose');
         result(
           false,
           'ドカン…',
@@ -454,6 +461,8 @@ export const Mine: Game = (() => {
             ['新しい盤面', start, 'primary'],
           ],
         );
+        // 「視差効果を減らす」設定で、直前の error が即カットされないよう lose 音だけ少し遅らせる
+        if (delayLose) sfxAfterResult($('#mine'), 'lose', 300);
       },
       calm() ? 0 : 500,
     );
@@ -467,6 +476,7 @@ export const Mine: Game = (() => {
     for (const m of mines) if (st[m] === HIDDEN) st[m] = FLAG;
     store.clear('mine');
     buzz(CLEAR);
+    sfx('clear');
     const c = streak.won('mine', false),
       got = items.claim(false);
     setLv(level.get() + 1, false);
@@ -499,6 +509,7 @@ export const Mine: Game = (() => {
     if (h.kind === 'flag') {
       st[h.i] = DEFUSED;
       buzz(TAP);
+      sfx('tap');
       pulseHint(h.i);
     } else {
       if (st[h.i] === FLAG) st[h.i] = HIDDEN; // 誤旗を外して安全マスを開く
@@ -569,6 +580,7 @@ export const Mine: Game = (() => {
       if (nextFlag !== flagMode) {
         setFlagMode(nextFlag);
         buzz(TAP);
+        sfx('tap');
       }
     };
   }

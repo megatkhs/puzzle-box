@@ -1,4 +1,4 @@
-import { $, buzz, flash, go, kv, preloadFaces, store, TAP } from './ui.ts';
+import { $, buzz, flash, go, kv, preloadFaces, sfx, store, TAP } from './ui.ts';
 
 // ── タイトル画面とゲーム切り替えのハーフモーダル ──
 // 起動したら、最後に遊んだゲームのタイトル画面を開く。左上の「ほかのゲーム」からシートを出して別のゲームに切り替える
@@ -27,13 +27,16 @@ const screen = $('#title'),
 
 // ── 初めてタイトル画面に来たとき（一度だけ） ──
 // まっさらな人：「遊びたいゲームを選んでください」とシートを開き、閉じたら左上の「ほかのゲーム」を吹き出しで知らせる
-// 前の版で遊んでいた人：「ホーム画面が新しくなりました」と吹き出しで知らせる
+// 前の版で遊んでいた人：「ホーム画面が新しくなりました」と吹き出しで知らせる（効果音追加の案内も含める）
+// 今のホーム画面で遊んでいた人：右上の「設定」を指して「音が鳴るようになりました」と吹き出しで知らせる
 // 遊んだことがあるかは、遊び方を見た・途中の盤面・連勝・最高点・アイテム・設定の保存で見る（レベルとマップは起動しただけで保存されるので見ない）
 const seen = kv('puzzle-box:seen:');
 const RECORDS = /^puzzle-box:((seen|v1|streak|best|items|treasure):|settings$)/;
-let intro: 'new' | 'upgraded' | null =
+let intro: 'new' | 'upgraded' | 'sound' | null =
   prefs.load('last') || seen.load('title')
-    ? null
+    ? seen.load('sound')
+      ? null
+      : 'sound'
     : Object.keys(localStorage).some((k) => RECORDS.test(k))
       ? 'upgraded'
       : 'new';
@@ -45,18 +48,51 @@ export function titleIntro() {
     sheet.classList.add('first');
     coachAfterSheet = true;
     openSheet();
-  } else showCoach(true, true);
+    seen.save('title', 1);
+    seen.save('sound', 1);
+  } else if (intro === 'upgraded') {
+    showCoach('upgraded');
+    seen.save('title', 1);
+    seen.save('sound', 1);
+  } else {
+    showCoach('sound');
+    seen.save('sound', 1);
+  }
   intro = null;
-  seen.save('title', 1);
 }
 let coachAfterSheet = false;
-/** 吹き出しを出す・消す。upgraded なら「ホーム画面が新しくなりました！」の見出しもつける */
-function showCoach(on: boolean, upgraded = false) {
-  coach.hidden = !on;
-  screen.classList.toggle('coaching', on);
-  $('#titleCoachHead').hidden = !upgraded;
+type CoachKind = 'games' | 'upgraded' | 'sound' | false;
+const COACH_COPY: Record<Exclude<CoachKind, false>, { head?: string; body: string; right?: boolean }> = {
+  games: { body: 'ここからほかのゲームに切り替えられます' },
+  upgraded: {
+    head: 'ホーム画面が新しくなりました！',
+    body: 'ここからほかのゲームに切り替えられます。効果音も鳴るようになりました（右上の設定で変更できます）',
+  },
+  sound: {
+    head: '音が鳴るようになりました！',
+    body: '音量やオフは右上の設定から変えられます',
+    right: true,
+  },
+};
+/** 吹き出しを出す・消す */
+function showCoach(kind: CoachKind) {
+  coach.hidden = !kind;
+  screen.classList.toggle('coaching', kind === 'games' || kind === 'upgraded');
+  screen.classList.toggle('coaching-sound', kind === 'sound');
+  if (!kind) {
+    coach.classList.remove('right');
+    return;
+  }
+  const c = COACH_COPY[kind];
+  coach.classList.toggle('right', Boolean(c.right));
+  const head = $('#titleCoachHead');
+  head.hidden = !c.head;
+  if (c.head) head.textContent = c.head;
+  $('#titleCoachBody').textContent = c.body;
 }
 $('#titleCoachOk').onclick = () => showCoach(false);
+// 設定ボタン自体の onclick（settings.ts）を上書きしないよう addEventListener で閉じる
+$('#title [data-settings]').addEventListener('click', () => showCoach(false));
 let shown: GameId = lastGame();
 
 /** タイトル画面を g のゲームで描く。anim なら切り替えの演出をつける */
@@ -80,10 +116,14 @@ export function renderTitle(g: GameId, anim = false) {
 
 start.onclick = () => {
   showCoach(false);
-  if (shown !== 'ball') return go(shown);
-  // ボムスコはマップから入る。遊びかけがあれば、マップを挟んで盤面まで進める（← でマップに戻れる）
-  go('ballmap');
-  if (store.load('ball')) go('ball');
+  if (shown !== 'ball') go(shown);
+  else {
+    // ボムスコはマップから入る。遊びかけがあれば、マップを挟んで盤面まで進める（← でマップに戻れる）
+    go('ballmap');
+    if (store.load('ball')) go('ball');
+  }
+  // 画面遷移（show() の stopAllSfx）で切られないよう、遷移のあとに鳴らす。go() は同期なのでユーザー操作の文脈は保たれる
+  sfx('tap');
 };
 
 // ── ハーフモーダル ──
@@ -115,7 +155,7 @@ sheet.addEventListener('animationend', (e) => {
 sheet.addEventListener('close', () => {
   $('#gamesTitle').textContent = 'ゲームをえらぶ';
   sheet.classList.remove('first');
-  if (coachAfterSheet && !screen.hidden) showCoach(true);
+  if (coachAfterSheet && !screen.hidden) showCoach('games');
   coachAfterSheet = false;
 });
 sheet.addEventListener('cancel', (e) => {
@@ -130,6 +170,7 @@ for (const b of sheet.querySelectorAll<HTMLElement>('[data-pick]'))
   b.onclick = () => {
     const g = b.dataset.pick as GameId;
     buzz(TAP);
+    sfx('tap');
     closeSheet();
     if (g === shown) return;
     // 再読み込みしても、選んだゲームのタイトルのままにする

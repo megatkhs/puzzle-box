@@ -12,5 +12,5 @@
     "erasableSyntaxOnly": true,
     "types": ["node", "vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["src", "check.ts", "vite.config.ts", "cloudflare.config.ts"]
+  "include": ["src", "tools", "check.ts", "vite.config.ts", "cloudflare.config.ts"]
 }

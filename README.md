@@ -53,6 +53,8 @@ pnpm format
 pnpm e2e
 ```
 
+開発サーバー起動中は、`http://localhost:5173/tools/sound-preview/` で開発用の効果音試聴ツールを開けます（本番ビルドには含まれません）。
+
 > `e2e/lib/nav.cjs` の `launch()` は Linux の既定パスにある Chrome / Chromium を優先的に探し、見つからない環境では Playwright 同梱版 Chromium にフォールバックします。同梱版を使う場合は、初回に `pnpm exec playwright install chromium` を実行してください。
 
 ## ディレクトリ構成
@@ -65,6 +67,8 @@ pnpm e2e
 ├── icons.cjs             # PWA アイコン生成スクリプト
 ├── index.html            # 画面マークアップ
 ├── public/               # PWA マニフェスト・ライセンス表記
+├── tools/                # 開発用ツール（本番ビルドには含まれない）
+│   └── sound-preview/    # 効果音・ハプティクス試聴ツール
 ├── vite.config.ts        # Vite・PWA・ステージング切り替え設定
 └── src/
     ├── assets/           # 画像・アイコン・牌 SVG
@@ -74,6 +78,7 @@ pnpm e2e
     ├── items.ts          # お助けアイテム管理
     ├── main.ts           # 画面遷移・ポーズシート・Service Worker 更新確認
     ├── settings.ts       # 設定シート
+    ├── sound.ts          # 効果音エンジン・サウンドパック定義
     ├── style.css         # スタイル
     ├── title.ts          # タイトル画面・ゲーム切り替えシート
     ├── tutor.ts          # 練習盤面の案内・進捗管理

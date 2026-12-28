@@ -578,6 +578,10 @@ header h2 {
   .open-fx {
     animation: none !important;
   }
+  /* animation を止めると lid-open の終点に届かず蓋が閉じたままになるため、開いた状態を直接指定する */
+  .open-fx .lid {
+    transform: translate(-6px, -26px) rotate(-28deg);
+  }
 }
 #bang .stage {
   padding: 0;
@@ -782,11 +786,12 @@ header .other-games {
   height: 18px;
   fill: var(--accent);
 }
-/* 前の版から更新した人への案内：左上のボタンを光らせ、その下から吹き出しで知らせる */
+/* 前の版から更新した人への案内：左上のボタンまたは右上の設定ボタンを光らせ、その下から吹き出しで知らせる */
 #title {
   position: relative;
 }
-#title.coaching .other-games {
+#title.coaching .other-games,
+#title.coaching-sound [data-settings] {
   animation: beckon 1.2s ease-in-out infinite;
 }
 .coach {
@@ -805,6 +810,10 @@ header .other-games {
   box-shadow: 0 8px 24px #0004;
   animation: coach-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
+.coach.right {
+  left: auto;
+  right: 12px;
+}
 .coach[hidden] {
   display: none;
 }
@@ -819,6 +828,10 @@ header .other-games {
   border-radius: 3px;
   background: var(--ink);
 } /* 左上のボタンを指す三角 */
+.coach.right::before {
+  left: auto;
+  right: 12px;
+} /* 右上の設定ボタンを指す三角 */
 .coach b {
   font-size: 15px;
 }
@@ -2430,6 +2443,18 @@ dialog .page p {
   .result,
   .result * {
     animation: none !important;
+  }
+  /* animation を止めると forwards の終点に届かず初期状態（非表示）のままになるため、表示後の状態を直接指定する */
+  .rb-band {
+    clip-path: inset(0);
+  }
+  .rb-tail {
+    opacity: 1;
+  }
+  .rb-ch,
+  .result.lose .rb-ch {
+    scale: 1;
+    opacity: 1;
   }
 }
 

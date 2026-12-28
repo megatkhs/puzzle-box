@@ -64,7 +64,7 @@
       <button class="title-help" id="titleHelp" data-help="dist">あそびかた</button>
     </div>
   </div>
-  <div class="coach" id="titleCoach" role="status" hidden><b id="titleCoachHead">ホーム画面が新しくなりました！</b><span>ここからほかのゲームに切り替えられます</span><button id="titleCoachOk" class="primary">OK</button></div>
+  <div class="coach" id="titleCoach" role="status" hidden><b id="titleCoachHead">ホーム画面が新しくなりました！</b><span id="titleCoachBody">ここからほかのゲームに切り替えられます</span><button id="titleCoachOk" class="primary">OK</button></div>
 </section>
 
 <section class="screen" id="dist" hidden>
@@ -177,6 +177,8 @@
   <div class="page">
     <h3>設定</h3>
     <h4 class="group">一般</h4>
+    <div class="setting"><div>効果音</div>
+      <div class="seg" data-key="sound"><button data-v="off">オフ</button><button data-v="low">小</button><button data-v="mid">標準</button><button data-v="high">大</button></div></div>
     <div class="setting"><div>振動</div>
       <div class="seg" data-key="haptics"><button data-v="off">オフ</button><button data-v="on">オン</button></div></div>
     <h4 class="group">BOMB BOOM BANG 専用</h4>

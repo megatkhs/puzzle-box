@@ -34,6 +34,8 @@ import {
   preloadFaces,
   result,
   setFace,
+  sfx,
+  sfxAfterResult,
   showStreaks,
   store,
   streak,
@@ -159,6 +161,7 @@ export const Bang: Game = (() => {
   // 開封：宝箱が出てきて揺れ、ふたが開いて光が差し、アイテムの名前が出る
   function openChest(it: string) {
     buzz([30, 40, 30, 40, 30, 120, 60, 200]);
+    if (!screen.hidden) sfx('prizeGold');
     const fx = div('open-fx');
     fx.innerHTML = `<div class="rays"></div>${CHEST_BIG}`;
     fx.append(giftEl([{ icon: ITEM_ICON[it], label: it === 'undo' ? '1手戻す' : 'シャッフル' }]));
@@ -385,11 +388,12 @@ export const Bang: Game = (() => {
         stuck,
       } satisfies Save);
   }
-  function check() {
+  function check(afterMatch = false) {
     if (!tray.length && !tiles.some((t) => t.alive)) {
       tut.end();
       store.clear('bang');
-      buzz(CLEAR);
+      const opening = openUntil > Date.now();
+      if (!opening) buzz(CLEAR);
       const c = streak.won('bang', false),
         rec = record();
       setLv(level.get() + 1, false);
@@ -397,6 +401,9 @@ export const Bang: Game = (() => {
       const show = () => {
         const wait = Math.max(fxUntil, openUntil) - Date.now();
         if (wait > 0) return void setTimeout(show, wait);
+        if (opening) buzz(CLEAR);
+        const delayClear = calm() && afterMatch && !opening;
+        if (!delayClear && !screen.hidden) sfx('clear');
         result(
           true,
           praise(),
@@ -406,14 +413,18 @@ export const Bang: Game = (() => {
             ['次の盤面', start, 'primary'],
           ],
         );
+        // 「視差効果を減らす」設定で、直前の match が即カットされないよう clear 音だけ少し遅らせる
+        if (delayClear) sfxAfterResult(screen, 'clear', 300);
       };
       show();
     } else if (tray.length >= TRAY) {
       buzz('error');
       const n = items.count('undo');
       // 1手戻すが残っていれば、案内は出さずに画面をそのまま使う：盤面は暗くして押せず、画面下の「1手戻す」だけが光る。「新しい盤面」は「あきらめる」に変わる
-      if (n > 0) screen.classList.add('full');
-      else defeat();
+      if (n > 0) {
+        sfx('error');
+        screen.classList.add('full');
+      } else defeat();
     }
   }
   // クリアの得点を記録して、結果に出す札を作る。全体の最高を超えたら「自己ベスト更新！」、その日の最高なら「今日のベスト更新！」
@@ -441,6 +452,8 @@ export const Bang: Game = (() => {
     const msg = !s.playing
       ? ''
       : `${s.cur ? `${s.cur}連勝でストップ` : ''}${s.cur && was > cur ? '・' : ''}${was > cur ? `Lv.${cur} に下がります` : ''}`;
+    const delayLose = calm();
+    if (!delayLose && !screen.hidden) sfx('lose');
     result(
       false,
       '敗退…',
@@ -450,11 +463,14 @@ export const Bang: Game = (() => {
         ['新しい盤面', start, 'primary'],
       ],
     );
+    // 「視差効果を減らす」設定で、直前の tap（約68ms）が即カットされないよう lose 音だけ少し遅らせる
+    if (delayLose) sfxAfterResult(screen, 'lose', 120);
   }
   function tap(t: BangTile) {
     if (busy || !t.alive) return;
     if (!bangFree(t, aliveTiles())) {
       buzz('error');
+      if (!screen.hidden) sfx('error');
       flash(t.el, 'no');
       tut.say('blocked');
       if (combo) {
@@ -477,6 +493,7 @@ export const Bang: Game = (() => {
     stack.push(t);
     const same = tray.filter((x) => x.k === t.k);
     buzz(TAP); // 押した手ごたえ。そろったときも、ぶつかる瞬間の振動とは別に、押した瞬間に返す
+    sfx('tap');
     if (same.length < MATCH) {
       update();
       fly(from);
@@ -518,23 +535,25 @@ export const Bang: Game = (() => {
       for (const a of crashAnims) a.cancel();
       // つなぐほど振動が長く強くなる（1・3・6・10 コンボで段階が上がる）
       buzz(n >= 10 ? [60, 30, 60, 30, 60, 30, 120] : n >= 6 ? [50, 30, 50, 30, 80] : n >= 3 ? [40, 30, 60] : THUD);
+      if (!screen.hidden) sfx('match', { combo: n });
       const bangAnims = bang(ghosts, hit, n, gift, got, bonus);
-      setTimeout(
-        () => {
-          for (const a of bangAnims) a.cancel();
-          for (const g of ghosts) g.remove();
-          if (gotChest) gain('chest');
-          if (gotKey) gain('key');
-        },
-        calm() ? 0 : HIT,
-      );
+      const award = () => {
+        for (const a of bangAnims) a.cancel();
+        for (const g of ghosts) g.remove();
+        if (gotChest) gain('chest');
+        if (gotKey) gain('key');
+      };
+      // calm() 時は check() より前に openUntil を確定させ、開封演出・prizeGold が結果/clear に切られないようにする
+      if (calm()) award();
+      else setTimeout(award, HIT);
     };
     if (ghosts.length) {
       ({ hit, anims: crashAnims } = crash(ghosts[0], ghosts[1], from.get(t)!));
       // setTimeout の遅延や次フレーム待ちで衝突後に一瞬止まらないよう、1フレーム手前で発火させてキレを優先する
       setTimeout(fire, Math.max(0, CRASH - 16));
-    } else setTimeout(fire, 0);
-    check();
+    } else if (calm()) fire();
+    else setTimeout(fire, 0);
+    check(true);
   }
   // トレイの牌の写し。画面上の同じ位置・大きさで body に置く（トレイを描き直しても消えない）
   function ghost(e: HTMLElement) {
@@ -778,6 +797,7 @@ export const Bang: Game = (() => {
     update();
     tutStep();
     buzz(TAP); // 戻した手ごたえ
+    sfx('tap');
   }
   // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に1回フリップし、真横になったときに新しい絵柄になる（位置は変わらない）
   function reshuffle() {
@@ -788,6 +808,7 @@ export const Bang: Game = (() => {
       t.k = ks[i];
     });
     buzz([20, 40, 20, 40, 20, 40, 50]); // ガラガラと混ざる手ごたえ
+    sfx('shuffle');
     update();
     if (calm() || !al.length) return void al.forEach((t) => setFace(t.el, t.k));
     dealAnim?.revert();
