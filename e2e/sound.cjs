@@ -376,6 +376,16 @@ const { launch, play, pause } = require('./lib/nav.cjs');
   await rp.waitForTimeout(600);
   const earlyResultShown = await rp.evaluate(() => !document.querySelector('#result').hidden);
   assert.strictEqual(earlyResultShown, false, '宝箱開封中（600ms時点）に結果画面が出てはならない');
+  const lid = await rp.evaluate(() => {
+    const el = document.querySelector('.open-fx .lid');
+    if (!el) return null;
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return { tx: m.e, ty: m.f, deg: (Math.atan2(m.b, m.a) * 180) / Math.PI };
+  });
+  assert(
+    lid && Math.abs(lid.tx + 6) < 0.5 && Math.abs(lid.ty + 26) < 0.5 && Math.abs(lid.deg + 28) < 0.5,
+    `視差効果を減らす設定で宝箱の蓋が開いた状態で表示される: ${JSON.stringify(lid)}`,
+  );
   await rp.waitForSelector('#result:not([hidden])', { timeout: 3000 });
   await rp.waitForTimeout(200);
   const chestEv = await revents();
