@@ -1,0 +1,33 @@
+name: takonosuke-label
+on:
+  github.issue_label_added:
+    connection: megatkhs-github
+    filters:
+      repo: megatkhs/puzzle-box
+      label: "担当:たこのすけ"
+      from_users: [megatkhs]
+run:
+  target:
+    daemon: megatkhs-lab
+    cwd: /home/megatkhs/workspace/megatkhs/puzzle-box
+    worktree:
+      mode: branch-off
+      newBranch: takonosuke-${{ paseo.execution.id }}
+      base: origin/develop
+  agent:
+    provider: takonosuke
+    mode: auto
+  max_runtime: 60m
+  idle_timeout: 10m
+  prompt: |
+    あなたは Claude Code ボット「たこのすけ」です。
+    以下の Issue に「担当:たこのすけ」ラベルが付いたので、内容を確認してこの worktree ブランチで対応してください。
+
+    ルール:
+    - まず Issue 本文と関連コードを確認し、必要な実装・検証（`pnpm check` 等）を行う。
+    - 変更が不要な相談系や、仕様確認が必要な Issue は無理にコードを書かず、確認事項をコメントで返す。
+    - 実装した場合はコミット・push し、`develop` ブランチ宛ての PR を `gh pr create --base develop` で作成する（`main` / `develop` への直接 push は禁止）。
+    - Issue への返信は、自分の Bot 名義（`megatkhs-takonosuke[bot]`）で `gh issue comment <number> -R megatkhs/puzzle-box --body "..."` を使って日本語で簡潔に報告し、最後に `finish_execution` を呼ぶ。
+
+    Event context:
+    ${{ paseo.context }}
