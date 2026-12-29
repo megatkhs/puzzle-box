@@ -19,8 +19,8 @@ run:
     Pull Request に新しいコミットが push されたので、再レビューを行ってください。
 
     手順とルール:
-    1. `gh pr view <number> -R megatkhs/puzzle-box --json title,body,isDraft,headRefOid,baseRefName,comments` で状態と直前のレビューコメントを確認する。
-       - Draft PR の場合や、直前のレビューコメントがまだ無い場合はスキップして `finish_execution` を呼ぶ。
+    1. `gh pr view <number> -R megatkhs/puzzle-box --json title,body,isDraft,headRefOid,baseRefName,author,comments` で状態と、自分の Bot（`author.login` が `megatkhs-takonosuke`）による直前のレビューコメントを確認する。
+       - Draft PR の場合、自分自身が作成した PR（`author.login` が `app/megatkhs-takonosuke` 等）の場合、または自分の Bot による直前のレビューコメントがまだ無い場合はスキップして `finish_execution` を呼ぶ。
     2. 共有作業ツリーのファイル編集・ブランチ切り替え・push・マージは一切行わないこと。`gh pr diff` や `gh api` 等で対象 PR の `headRefOid` 時点の内容を確認する。
     3. 前回の指摘が解消されたか、新しい問題が混入していないかを簡潔に確認し、自分の Bot 名義（`megatkhs-takonosuke[bot]`）で `gh pr comment <number> -R megatkhs/puzzle-box --body "..."` で日本語で投稿する（結論 → 解決済み → 残りの指摘 / 新規気づき）。
     4. 最後に必ず `finish_execution` を呼ぶ。
