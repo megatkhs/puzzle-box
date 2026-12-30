@@ -4,6 +4,15 @@ import { $, buzz, flash, go, kv, preloadFaces, sfx, store, TAP } from './ui.ts';
 // 起動したら、最後に遊んだゲームのタイトル画面を開く。左上の「ほかのゲーム」からシートを出して別のゲームに切り替える
 export const GAMES = ['dist', 'bang', 'ball', 'park', 'mine', 'cross', 'block'] as const;
 export type GameId = (typeof GAMES)[number];
+export const GAME_NAMES: Record<GameId, string> = {
+  dist: 'BOMB BOOM BANG',
+  bang: '雀牌BANG',
+  ball: 'ボムスコ',
+  park: 'ダイナマイト駐車場',
+  mine: 'マインスイーパー',
+  cross: 'マインクロス',
+  block: 'ブロックバスター',
+};
 const isGame = (g: unknown): g is GameId => GAMES.includes(g as GameId);
 const prefs = kv('puzzle-box:');
 
@@ -91,8 +100,9 @@ function showCoach(kind: CoachKind) {
   $('#titleCoachBody').textContent = c.body;
 }
 $('#titleCoachOk').onclick = () => showCoach(false);
-// 設定ボタン自体の onclick（settings.ts）を上書きしないよう addEventListener で閉じる
+// 設定・きろくボタン自体の onclick を上書きしないよう addEventListener で吹き出しを閉じる
 $('#title [data-settings]').addEventListener('click', () => showCoach(false));
+$('#title [data-records]')?.addEventListener('click', () => showCoach(false));
 let shown: GameId = lastGame();
 
 /** タイトル画面を g のゲームで描く。anim なら切り替えの演出をつける */

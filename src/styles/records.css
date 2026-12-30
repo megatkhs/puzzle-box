@@ -1,0 +1,323 @@
+/* ── きろく画面（#records）とタイトル画面の遷移ボタン ── */
+header .records-btn {
+  width: auto;
+  padding: 0 12px 0 10px;
+  gap: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+header .records-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: var(--accent);
+}
+/* 360px 以下の狭い画面ではヘッダーのボタンを少し詰めて1行に収める */
+@media (max-width: 360px) {
+  #title header {
+    gap: 6px;
+  }
+  #title header .other-games {
+    padding: 0 10px 0 8px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  #title header .records-btn {
+    padding: 0 9px 0 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+}
+
+#records {
+  gap: 4px;
+}
+.records-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 4px 2px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* サマリー（上部の3タイル） */
+.rec-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rec-sum-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 12px 6px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 0 #d8cfbf;
+  text-align: center;
+}
+.rec-sum-val {
+  font-family: var(--fx-font);
+  font-size: clamp(20px, 5.6vw, 26px);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.rec-sum-val small {
+  margin-left: 2px;
+  font-family: var(--ui-font);
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b6170;
+}
+.rec-sum-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b6170;
+  white-space: nowrap;
+}
+
+/* セクション見出し */
+.rec-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rec-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px;
+}
+.rec-sec-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.rec-sec-count {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* スタンプ（実績バッジ） */
+.rec-badges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 340px) {
+  .rec-badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.rec-badge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 7px 10px;
+  border-radius: 16px;
+  background: #ebe4d8;
+  color: #6b6170;
+  text-align: center;
+  border: 2px solid transparent;
+}
+.rec-badge.is-done {
+  background: #fff;
+  color: var(--ink);
+  border-color: #f0cfc5;
+  box-shadow: 0 2px 0 #d8cfbf;
+}
+.rec-badge-stamp {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ded6c8;
+  color: #8f8694;
+}
+.rec-badge.is-done .rec-badge-stamp {
+  background: #fbe8e2;
+  color: var(--accent);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 2px 0 #e6b4a6;
+  rotate: -4deg;
+}
+.rec-badge-stamp svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rec-badge-name {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.rec-badge-desc {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+  opacity: 0.82;
+}
+.rec-badge-foot {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+}
+.rec-badge-prog {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #d5cdbe;
+  overflow: hidden;
+}
+.rec-badge-prog > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.35s ease-out;
+}
+.rec-badge-meta {
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #6b6170;
+}
+.rec-badge.is-done .rec-badge-done {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+/* ゲームごとの記録カード */
+.rec-games {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 600px) {
+  .rec-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.rec-game {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 0 #d8cfbf;
+}
+.rec-game-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rec-game-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tc, #e8e0d4);
+}
+.rec-game-icon img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.rec-game-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--ink);
+  word-break: keep-all;
+}
+.rec-game-pill {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f6efe4;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rec-game-pill.is-empty {
+  color: #8f8694;
+  background: #f2ede6;
+}
+.rec-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 0;
+}
+.rec-metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: #f7f2ea;
+}
+.rec-metric dt {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b6170;
+  white-space: nowrap;
+}
+.rec-metric dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-badge-prog > i {
+    transition: none;
+  }
+}

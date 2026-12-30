@@ -18,9 +18,10 @@ import { Dist } from './games/dist.ts';
 import { Mine } from './games/mine.ts';
 import { Park } from './games/park.ts';
 import { Help } from './help.ts';
+import { renderRecords } from './records.ts';
 import { openSettings } from './settings.ts';
-import { closeSheet, gameOf, lastGame, played, renderTitle, titleIntro } from './title.ts';
-import { $, type Game, hideResult, showStreaks, stopAllSfx, store } from './ui.ts';
+import { closeSheet, GAME_NAMES, gameOf, lastGame, played, renderTitle, titleIntro } from './title.ts';
+import { $, type Game, go, hideResult, showStreaks, stopAllSfx, store } from './ui.ts';
 
 // 新しい版は待機させておき、「更新する」を押したときだけ切り替える（勝手に再読み込みしない）
 let reg: ServiceWorkerRegistration | undefined,
@@ -115,6 +116,7 @@ function show(id: string) {
     for (const x of Object.values(games)) x.sync?.();
     renderTitle(gameOf(history.state?.game ?? '') ?? lastGame());
   }
+  if (id === 'records') renderRecords();
   const g = gameOf(id);
   if (g) played(g);
   Help.close();
@@ -134,20 +136,12 @@ function show(id: string) {
   if (current) Help.firstTime(id);
 }
 // ── ポーズシート（各ゲーム盤面の左上 ⏸ から開く） ──
-const GAME_NAMES: Record<string, string> = {
-  dist: 'BOMB BOOM BANG',
-  bang: '雀牌BANG',
-  ball: 'ボムスコ',
-  park: 'ダイナマイト駐車場',
-  mine: 'マインスイーパー',
-  cross: 'マインクロス',
-  block: 'ブロックバスター',
-};
 const pauseDlg = $<HTMLDialogElement>('#pause');
 function openPause() {
   if (!current) return;
   const id = screenInHistory();
-  $('#pauseGame').textContent = GAME_NAMES[id] ?? '';
+  const g = gameOf(id);
+  $('#pauseGame').textContent = g ? GAME_NAMES[g] : '';
   $('#pauseRestart').hidden = !current.restart;
   $('#pauseHome').textContent = id === 'ball' ? 'マップへ戻る' : 'タイトルへ戻る';
   pauseDlg.showModal();
@@ -179,5 +173,11 @@ const screenInHistory = (): string => history.state?.screen ?? 'title';
 showStreaks();
 show(screenInHistory());
 document.querySelectorAll<HTMLElement>('.back').forEach((b) => (b.onclick = () => history.back()));
+document.querySelectorAll<HTMLElement>('[data-records]').forEach(
+  (b) =>
+    (b.onclick = () => {
+      if (screenInHistory() !== 'records') go('records');
+    }),
+);
 addEventListener('popstate', () => show(screenInHistory()));
 addEventListener('resize', () => current?.layout());
