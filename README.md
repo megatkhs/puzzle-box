@@ -98,7 +98,9 @@ pnpm deploy
 
 ## クレジット・ライセンス
 
-同梱しているフォント・アイコン・牌の絵柄のライセンス文は [`public/licenses/`](./public/licenses/) および [`src/assets/tiles/LICENSE.md`](./src/assets/tiles/LICENSE.md) に収録しています。
+このリポジトリのコードは [MIT License](./LICENSE) のもとで公開しています。同梱している第三者のフォント・アイコン・牌の絵柄は、それぞれのライセンスに従います。
+
+各サードパーティ素材のライセンス文は [`public/licenses/`](./public/licenses/) および [`src/assets/tiles/LICENSE.md`](./src/assets/tiles/LICENSE.md) に収録しています。
 
 - [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c)（SIL Open Font License 1.1）
 - [Baloo 2](https://fonts.google.com/specimen/Baloo+2)（SIL Open Font License 1.1）
