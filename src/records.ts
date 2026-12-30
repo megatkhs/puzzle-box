@@ -7,7 +7,7 @@ import parkIcon from './assets/menu-dynamite.png';
 import ballIcon from './assets/menu-flask.png';
 import bangIcon from './assets/menu-mahjong.png';
 import mineIcon from './assets/menu-mine.svg';
-import { readRecord } from './stats.ts';
+import { loadStats, readRecord } from './stats.ts';
 import { GAME_NAMES, GAMES, type GameId } from './title.ts';
 import { $ } from './ui.ts';
 
@@ -50,7 +50,7 @@ export const BADGES: readonly BadgeDef[] = [
   {
     id: 'try_all',
     name: 'ぜんぶあそんだ',
-    desc: '全7ゲームで達成',
+    desc: '全7ゲームでクリアか完走',
     target: GAMES.length,
     svg: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><circle cx="16.75" cy="16.75" r="3.25"/>',
     progress: (r) => GAMES.filter((id) => (id === 'block' ? r[id].games > 0 : r[id].clears > 0)).length,
@@ -206,8 +206,9 @@ function gameMetrics(id: GameId, r: GameRecord): [string, string][] {
 function gamePill(id: GameId, r: GameRecord): { text: string; empty: boolean } {
   if (id === 'block')
     return r.bestScore > 0 ? { text: `最高 ${fmt(r.bestScore)}点`, empty: false } : { text: '未プレイ', empty: true };
-  // level: / map:ball は起動するだけで 1 が保存されるため、ほかの記録も無ければ未プレイ扱い
-  const played = r.clears > 0 || r.maxLv > 1 || r.bestStreak > 0 || r.bestScore > 0 || r.free > 0;
+  // level: / map:ball は起動するだけで 1 が保存されるため、ほかの記録や stats 側の maxLv が無ければ未プレイ扱い
+  const played =
+    r.clears > 0 || r.maxLv > 1 || r.bestStreak > 0 || r.bestScore > 0 || r.free > 0 || loadStats(id).maxLv > 0;
   return played && r.maxLv > 0 ? { text: `Lv.${r.maxLv}`, empty: false } : { text: '未プレイ', empty: true };
 }
 

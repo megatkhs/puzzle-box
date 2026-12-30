@@ -39,6 +39,18 @@ const { launch } = require('./lib/nav.cjs');
   await waitVisible('#title');
   console.log('未プレイ表示・遷移・戻る OK');
 
+  // Lv.1 で一度もクリアせずに負けた場合（stats 側に maxLv: 1 だけある）は「未プレイ」にしない
+  const stats = (o) => ({ clears: 0, noMiss: 0, noItem: 0, maxLv: 0, free: 0, games: 0, sweeps: 0, cleans: 0, ...o });
+  await set('stats:mine', stats({ maxLv: 1 }));
+  await reopen();
+  await p.click('#title [data-records]');
+  await waitVisible('#records');
+  assert.strictEqual(await p.textContent('.rec-game[data-game="mine"] .rec-game-pill'), 'Lv.1');
+  assert.strictEqual(await p.locator('#recGames .rec-game-pill.is-empty').count(), 6);
+  await p.click('#records .back');
+  await waitVisible('#title');
+  console.log('Lv.1 敗退後のプレイ済み表示 OK');
+
   // 吹き出しが出ているときに「きろく」を押すと吹き出しが閉じる
   await p.evaluate(() => localStorage.removeItem('puzzle-box:seen:sound'));
   await reopen();
@@ -51,11 +63,10 @@ const { launch } = require('./lib/nav.cjs');
   console.log('吹き出しクローズ OK');
 
   // 統計データと既存保存値を読み合わせて、実績と各ゲームカードに反映する
-  const stats = (o) => ({ clears: 0, noMiss: 0, noItem: 0, maxLv: 0, free: 0, games: 0, sweeps: 0, cleans: 0, ...o });
   await set('stats:dist', stats({ clears: 4, noMiss: 3, noItem: 3, maxLv: 6 }));
   await set('streak:dist', { cur: 2, best: 6, playing: false });
   await set('stats:bang', stats({ clears: 2, noItem: 2, maxLv: 5 }));
-  await set('best:bang', { all: 1234, day: 0, date: '' });
+  await set('best:bang', { all: 12345, day: 0, date: '' });
   await set('stats:ball', stats({ clears: 2, noItem: 2 }));
   await set('map:ball', { open: 7, marks: {}, lv: 1, diff: 1 });
   await set('stats:park', stats({ clears: 1, noMiss: 1, noItem: 1, maxLv: 5 }));
@@ -98,7 +109,7 @@ const { launch } = require('./lib/nav.cjs');
 
   // 各ゲームカードの個別項目
   assert.strictEqual(await p.textContent('.rec-game[data-game="ball"] .rec-game-pill'), 'Lv.7');
-  assert.match(await p.textContent('.rec-game[data-game="bang"]'), /1,234点/);
+  assert.match(await p.textContent('.rec-game[data-game="bang"]'), /12,345点/);
   assert.match(await p.textContent('.rec-game[data-game="cross"]'), /フリークリア3回/);
   assert.strictEqual(await p.textContent('.rec-game[data-game="block"] .rec-game-pill'), '最高 4,560点');
   assert.match(await p.textContent('.rec-game[data-game="block"]'), /一掃チャンス1回/);
@@ -130,9 +141,14 @@ const { launch } = require('./lib/nav.cjs');
     await waitVisible('#records');
     const recOverflow = await p.evaluate(() => {
       const body = document.querySelector('#recordsBody');
-      return body.scrollWidth > body.clientWidth + 1;
+      if (body.scrollWidth > body.clientWidth + 1) return `recordsBody: ${body.scrollWidth} > ${body.clientWidth}`;
+      for (const m of document.querySelectorAll('#records .rec-metric')) {
+        if (m.scrollWidth > m.clientWidth + 1)
+          return `rec-metric(${m.textContent}): ${m.scrollWidth} > ${m.clientWidth}`;
+      }
+      return '';
     });
-    assert(!recOverflow, `きろく画面が横にはみ出している (${width}x${height})`);
+    assert(!recOverflow, `きろく画面が横にはみ出している (${width}x${height}): ${recOverflow}`);
   }
   console.log('レスポンシブ確認 OK');
 

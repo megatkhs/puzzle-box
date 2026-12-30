@@ -300,6 +300,13 @@ header .records-btn svg {
   border-radius: 10px;
   background: #f7f2ea;
 }
+@media (max-width: 360px) {
+  .rec-metric {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+}
 .rec-metric dt {
   margin: 0;
   font-size: 11px;
