@@ -2,6 +2,7 @@ import bombUrl from '../assets/bomb.png';
 import boomUrl from '../assets/boom.png';
 import { DIST_MAX_LV, type DistTier, distGenerate, distLevel, distLevelOf, distRate, range, rnd } from '../gen.ts';
 import { makeItems } from '../items.ts';
+import { recordClear, recordLevel } from '../stats.ts';
 import { makeTutor } from '../tutor.ts';
 import {
   $,
@@ -55,6 +56,7 @@ export const Dist: Game = (() => {
   // ミス：正解でない場所に爆弾を置くと1回。LIVES 回で失敗
   const LIVES = 3;
   let miss = 0,
+    used = false, // この盤面でアイテムを使った
     busy = false,
     curTier: DistTier | null = null;
   const wrong = new Set<number>(); // ミスの演出中のマス（爆発の絵を見せてから×にする）
@@ -64,6 +66,7 @@ export const Dist: Game = (() => {
     sol: number[];
     st: number[];
     miss?: number;
+    used?: boolean;
   }
 
   // レベル：クリアで +1、動かした盤面を捨てたり失敗したりで -1（ほかのゲームと同じ）。レベルで盤面の大きさが決まる
@@ -88,6 +91,7 @@ export const Dist: Game = (() => {
   const items = makeItems('dist', { hint: 'ヒント' }, () => ['hint']);
   function lose(draw = true) {
     if (!streak.get('dist').playing) return;
+    recordLevel('dist', level.get());
     setLv(level.get() - 1, draw);
     streak.abandoned('dist', draw);
     items.drop();
@@ -144,11 +148,13 @@ export const Dist: Game = (() => {
       must(d.reg.length === d.n * d.n && d.st.length === d.n * d.n && d.sol.length === d.n);
       ({ n, reg, sol } = d);
       miss = d.miss ?? 0;
+      used = d.used !== false; // 以前の版の保存は使ったか分からないので、アイテムなしに数えない
       build(d.st);
       tut.show();
     });
   const reset = (tier?: DistTier) => {
     miss = 0;
+    used = false;
     build(Array(n * n).fill(EMPTY), tier);
     enter();
   };
@@ -233,15 +239,17 @@ export const Dist: Game = (() => {
     prog.replaceChildren(...chips, cnt);
     prog.setAttribute('aria-label', `爆弾 ${done.size}/${n}`);
     if (won) store.clear('dist');
-    else store.save('dist', { n, reg, sol, st, miss } satisfies Save);
+    else store.save('dist', { n, reg, sol, st, miss, used } satisfies Save);
     if (checkWin && won) {
       tut.end();
+      busy = true; // 爆発の間に置き直して、もう一度クリアにならないようにする
       buzz(CLEAR);
       sfx('clear');
       const c = streak.won('dist', false);
       const got = items.claim(false);
       curTier = null;
       setLv(level.get() + 1, false);
+      recordClear('dist', { noMiss: miss === 0, noItem: !used, lv: level.get() });
       const ms = blast(); // 爆弾が順に爆発し、爆風が縦横に走る。結果は最後の爆発が始まったら重ねる
       setTimeout(
         () =>
@@ -361,6 +369,7 @@ export const Dist: Game = (() => {
     if (!rows.length || !items.use('hint')) return;
     const r = rows[rnd(rows.length)],
       j = r * n + sol[r];
+    used = true;
     st[j] = PERSON;
     sfx('tap');
     streak.played('dist');

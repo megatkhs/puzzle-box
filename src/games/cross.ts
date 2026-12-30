@@ -19,6 +19,7 @@ import {
   mineNeighbors,
 } from '../gen.ts';
 import { makeItems } from '../items.ts';
+import { recordClear, recordCount, recordLevel } from '../stats.ts';
 import { makeTutor } from '../tutor.ts';
 import {
   $,
@@ -96,6 +97,7 @@ export const Cross: Game = (() => {
     rules: CrossRules = { ...NO_RULES };
   let st: number[] = [],
     miss = 0,
+    used = false, // この盤面でアイテムを使った
     busy = false,
     over = false,
     revealedAll = false;
@@ -122,6 +124,7 @@ export const Cross: Game = (() => {
     rules: CrossRules;
     st: number[];
     miss: number;
+    used?: boolean;
   }
 
   const items = makeItems('cross', { hint: 'ヒント' }, () => ['hint']);
@@ -130,6 +133,7 @@ export const Cross: Game = (() => {
 
   function lose(draw = true) {
     if (mode !== 'level' || !streak.get('cross').playing) return;
+    recordLevel('cross', level.get());
     setLv(level.get() - 1, draw);
     streak.abandoned('cross', draw);
     items.drop();
@@ -256,6 +260,7 @@ export const Cross: Game = (() => {
       for (const j of mineFlood(n, n, counts, s)) st[j] = OPEN;
     }
     miss = 0;
+    used = false;
     busy = false;
     over = false;
     revealedAll = false;
@@ -346,6 +351,7 @@ export const Cross: Game = (() => {
       };
       st = d.st;
       miss = d.miss;
+      used = d.used !== false; // 以前の版の保存は使ったか分からないので、アイテムなしに数えない
       busy = false;
       over = false;
       revealedAll = false;
@@ -496,6 +502,7 @@ export const Cross: Game = (() => {
       rules,
       st,
       miss,
+      used,
     } satisfies Save);
   }
 
@@ -852,8 +859,10 @@ export const Cross: Game = (() => {
       const c = streak.won('cross', false),
         got = items.claim(false);
       setLv(level.get() + 1, false);
+      recordClear('cross', { noMiss: miss === 0, noItem: !used, lv: level.get() });
       lines = [`${c}連勝`, got];
     } else {
+      recordCount('cross', 'free');
       lines = [`フリー ${n}×${n}（${TIER_LABEL[curTier]}）クリア！`];
     }
     const showRes = () =>
@@ -881,6 +890,7 @@ export const Cross: Game = (() => {
     const h = crossHint(n, mines, rowCounts, colCounts, reg, regionCounts, rules, st, total);
     if (!h) return;
     if (mode === 'level' && !items.use('hint')) return;
+    used = true;
     playMark();
     showHintMsg(h.reason);
     if (h.kind === 'flag') {

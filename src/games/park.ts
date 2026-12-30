@@ -1,5 +1,6 @@
 import { DIRS, PARK_MAX_LV, parkGenerate, type Stick, stickCells, stickPath } from '../gen.ts';
 import { makeItems } from '../items.ts';
+import { recordClear, recordLevel } from '../stats.ts';
 import { makeTutor } from '../tutor.ts';
 import {
   $,
@@ -91,6 +92,7 @@ export const Park: Game = (() => {
     sticks: Stick[] = [],
     els: HTMLElement[] = [],
     miss = 0,
+    used = false, // この盤面でアイテムを使った
     flying = 0,
     gen = 0,
     over = false,
@@ -100,6 +102,7 @@ export const Park: Game = (() => {
     R: number;
     sticks: Stick[];
     miss: number;
+    used?: boolean;
   }
 
   // レベル：クリアで +1、動かした盤面を捨てたり失敗したりで -1（雀牌BANG と同じ）
@@ -110,6 +113,7 @@ export const Park: Game = (() => {
   const items = makeItems('park', { hint: 'ヒント', toss: '放り投げ' }, (turn) => [['hint', 'toss'][turn % 2]]);
   function lose(draw = true) {
     if (!streak.get('park').playing) return;
+    recordLevel('park', level.get());
     setLv(level.get() - 1, draw);
     streak.abandoned('park', draw);
     items.drop();
@@ -155,6 +159,7 @@ export const Park: Game = (() => {
       ({ C, R, sticks } = parkGenerate(level.get()));
     }
     miss = 0;
+    used = false;
     items.plan();
     mount();
     if (practice) tut.begin('start');
@@ -181,7 +186,7 @@ export const Park: Game = (() => {
           Array.isArray(d.sticks) &&
           d.sticks.length > 0,
       );
-      const used = new Set<number>();
+      const taken = new Set<number>();
       for (const s of d.sticks) {
         must(
           [s.x, s.y, s.len, s.dir].every(Number.isInteger) &&
@@ -192,12 +197,13 @@ export const Park: Game = (() => {
             (s.wd === undefined || s.wd === 1 || s.wd === 2),
         );
         for (const [x, y] of stickCells(s)) {
-          must(x >= 0 && y >= 0 && x < d.C && y < d.R && !used.has(y * d.C + x));
-          used.add(y * d.C + x);
+          must(x >= 0 && y >= 0 && x < d.C && y < d.R && !taken.has(y * d.C + x));
+          taken.add(y * d.C + x);
         }
       }
       ({ C, R, sticks } = d);
       miss = Math.min(LIVES - 1, d.miss | 0);
+      used = d.used !== false; // 以前の版の保存は使ったか分からないので、アイテムなしに数えない
       mount();
       tut.show();
     });
@@ -217,7 +223,7 @@ export const Park: Game = (() => {
     save();
   }
   const save = () => {
-    if (!over) store.save('park', { C, R, sticks, miss } satisfies Save);
+    if (!over) store.save('park', { C, R, sticks, miss, used } satisfies Save);
   };
   const lives = () => renderLives($('#parkLives'), LIVES - miss, LIVES);
   function layout() {
@@ -306,6 +312,7 @@ export const Park: Game = (() => {
   // 放り投げ：持ち上げて、回りながら画面の上へ放り投げる。上の端で爆発する
   function toss(i: number) {
     if (!items.use('toss')) return setPicking(false);
+    used = true;
     setPicking(false);
     streak.played('park');
     const e = takeOut(i),
@@ -364,6 +371,7 @@ export const Park: Game = (() => {
     const c = streak.won('park', false),
       got = items.claim(false);
     setLv(level.get() + 1, false);
+    recordClear('park', { noMiss: miss === 0, noItem: !used, lv: level.get() });
     setTimeout(
       () => {
         const delayClear = calm();
@@ -417,6 +425,8 @@ export const Park: Game = (() => {
     if (over || els.some((e) => e.classList.contains('hint'))) return;
     const i = sticks.findIndex((s) => stickPath(s, sticks, C, R).hit < 0);
     if (i < 0 || !items.use('hint')) return;
+    used = true;
+    save(); // 盤面は変わらないので、ここで残す
     setPicking(false);
     sfx('tap');
     els[i].classList.add('hint');

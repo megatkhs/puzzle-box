@@ -29,9 +29,9 @@ const screen = $('#title'),
 // まっさらな人：「遊びたいゲームを選んでください」とシートを開き、閉じたら左上の「ほかのゲーム」を吹き出しで知らせる
 // 前の版で遊んでいた人：「ホーム画面が新しくなりました」と吹き出しで知らせる（効果音追加の案内も含める）
 // 今のホーム画面で遊んでいた人：右上の「設定」を指して「音が鳴るようになりました」と吹き出しで知らせる
-// 遊んだことがあるかは、遊び方を見た・途中の盤面・連勝・最高点・アイテム・設定の保存で見る（レベルとマップは起動しただけで保存されるので見ない）
+// 遊んだことがあるかは、遊び方を見た・途中の盤面・連勝・最高点・アイテム・統計・設定の保存で見る（レベルとマップは起動しただけで保存されるので見ない）
 const seen = kv('puzzle-box:seen:');
-const RECORDS = /^puzzle-box:((seen|v1|streak|best|items|treasure):|settings$)/;
+const RECORDS = /^puzzle-box:((seen|v1|streak|best|items|treasure|stats):|settings$)/;
 let intro: 'new' | 'upgraded' | 'sound' | null =
   prefs.load('last') || seen.load('title')
     ? seen.load('sound')
