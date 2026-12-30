@@ -11,6 +11,7 @@ run:
     cwd: /home/megatkhs/workspace/megatkhs/puzzle-box
   agent:
     provider: hoshinosuke
+    model: gemini-helium-low
     mode: auto
   max_runtime: 15m
   idle_timeout: 5m

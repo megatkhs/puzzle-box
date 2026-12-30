@@ -12,6 +12,8 @@ run:
     cwd: /home/megatkhs/workspace/megatkhs/puzzle-box
   agent:
     provider: takonosuke
+    model: claude-sonnet-5-6
+    thinkingOptionId: medium
     mode: auto
   max_runtime: 30m
   idle_timeout: 5m

@@ -16,6 +16,7 @@ run:
       base: origin/develop
   agent:
     provider: hoshinosuke
+    model: gemini-helium-high
     mode: auto
   max_runtime: 60m
   idle_timeout: 20m
