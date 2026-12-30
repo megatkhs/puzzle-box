@@ -66,7 +66,7 @@ export function readRecord(id: GameId) {
   return {
     ...s,
     maxLv: Math.max(s.maxLv, count(levels.load(id)), id === 'ball' ? count(maps.load<{ open: number }>(id)?.open) : 0),
-    bestStreak: streak.get(id).best,
+    bestStreak: count(streak.get(id).best),
     bestScore: count(typeof best === 'number' ? best : best?.all),
   };
 }

@@ -104,6 +104,8 @@ const { launch, play, pause } = require('./lib/nav.cjs');
   await open('bang', bang);
   for (const n of [1, 2]) await p.click(`#bangBoard .tile:nth-child(${n})`);
   assert.deepStrictEqual(await cleared('bang'), stats({ clears: 1, noItem: 1, maxLv: 2 }));
+  await p.click('#bangShuffle'); // 結果が出る前に押しても、クリア済みの盤面を保存し直さない（開き直すと二重クリアになる）
+  assert.strictEqual(await get('v1:bang'), null);
   console.log('bang OK');
 
   // ダイナマイト駐車場

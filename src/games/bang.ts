@@ -398,6 +398,7 @@ export const Bang: Game = (() => {
   function check(afterMatch = false) {
     if (!tray.length && !tiles.some((t) => t.alive)) {
       tut.end();
+      busy = true; // 結果が出る前にシャッフルを押すと、クリア済みの盤面が保存し直され、もう一度クリアになってしまう
       store.clear('bang');
       const opening = openUntil > Date.now();
       if (!opening) buzz(CLEAR);
