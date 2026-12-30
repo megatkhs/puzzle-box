@@ -11,6 +11,7 @@ import {
 import CHEST_SVG from '../assets/tiles/Chest.svg?raw';
 import { BANG_MAX_LV, bangFree, bangGenerate, CHEST, KEY, MATCH, range, shuffle, type Tile } from '../gen.ts';
 import { makeItems } from '../items.ts';
+import { recordClear, recordLevel } from '../stats.ts';
 import { makeTutor } from '../tutor.ts';
 import {
   $,
@@ -116,6 +117,7 @@ export const Bang: Game = (() => {
   // そうでなくトレイが空になったら ×1.5。窮地はトレイの枚数ではなく盤面で決めるので、わざとためても稼げない
   // 記録はクリアしたときだけ。全体の最高と、その日の最高（日付が変わったら数え直す）
   let stuck = false; // 前の BANG のあと、窮地になったことがあるか
+  let used = false; // この盤面でアイテムを使った
   let score = 0,
     shown = 0,
     countAnim: JSAnimation | null = null,
@@ -182,6 +184,7 @@ export const Bang: Game = (() => {
   // 負け（動かした盤面を捨てた・満杯で1手戻せない）：連勝が途切れ、レベルが1つ下がる。2回目以降は何もしない
   function lose(draw = true) {
     if (!streak.get('bang').playing) return;
+    recordLevel('bang', level.get());
     setLv(level.get() - 1, draw);
     streak.abandoned('bang', draw);
     items.drop();
@@ -238,6 +241,7 @@ export const Bang: Game = (() => {
     combo?: number;
     score?: number;
     stuck?: boolean;
+    used?: boolean;
   }
 
   function start() {
@@ -294,6 +298,7 @@ export const Bang: Game = (() => {
       combo = d.combo ?? 0;
       score = d.score ?? 0;
       stuck = d.stuck ?? false;
+      used = d.used !== false; // 以前の版の保存は使ったか分からないので、アイテムなしに数えない
       pending = 0;
       mount();
       tut.show();
@@ -310,6 +315,7 @@ export const Bang: Game = (() => {
     combo = 0;
     score = 0;
     stuck = false;
+    used = false;
     pending = 0;
     countAnim?.pause();
     countAnim = null;
@@ -386,6 +392,7 @@ export const Bang: Game = (() => {
         combo,
         score,
         stuck,
+        used,
       } satisfies Save);
   }
   function check(afterMatch = false) {
@@ -397,6 +404,7 @@ export const Bang: Game = (() => {
       const c = streak.won('bang', false),
         rec = record();
       setLv(level.get() + 1, false);
+      recordClear('bang', { noItem: !used, lv: level.get() });
       // 最後の BANG や宝箱の開封を見終わってから結果を出す（開封は BANG のあとで始まるので、出す直前に確かめ直す）
       const show = () => {
         const wait = Math.max(fxUntil, openUntil) - Date.now();
@@ -791,6 +799,7 @@ export const Bang: Game = (() => {
   function undo() {
     if (busy) return;
     if (!stack.length || !items.use('undo')) return;
+    used = true;
     const t = stack.pop()!;
     tray.splice(tray.indexOf(t), 1);
     t.alive = true;
@@ -802,6 +811,7 @@ export const Bang: Game = (() => {
   // シャッフル：絵柄だけを混ぜ直す。パイは左上から順に1回フリップし、真横になったときに新しい絵柄になる（位置は変わらない）
   function reshuffle() {
     if (busy || !items.use('shuffle')) return;
+    used = true;
     const al = aliveTiles(),
       ks = shuffle(al.map((t) => t.k));
     al.forEach((t, i) => {

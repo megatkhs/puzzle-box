@@ -22,6 +22,7 @@ import {
   blockWipe,
   range,
 } from '../gen.ts';
+import { recordCount } from '../stats.ts';
 import { makeTutor } from '../tutor.ts';
 import {
   $,
@@ -811,6 +812,7 @@ export const Block: Game = (() => {
     if (clean) {
       earn(CLEAN);
       save();
+      recordCount('block', 'cleans');
     }
     await sleep(clean ? ms * 0.6 : ms + 80);
     if (my !== run) return;
@@ -851,6 +853,7 @@ export const Block: Game = (() => {
     if (chance || tray.every((p) => !p) || tray.some((p) => p && blockSpots(grid, p).length)) return;
     over = locked = true;
     store.clear('block');
+    recordCount('block', 'games');
     void finish(ms);
   }
   async function finish(ms: number) {
@@ -1212,6 +1215,7 @@ export const Block: Game = (() => {
     sound('tense');
     // 途中で閉じても引き直せないよう、待つ前に「決まったあと」を保存しておく
     saveDecided(after, size, lined.length, swept);
+    if (swept) recordCount('block', 'sweeps');
     await sleep(620);
     if (my !== run) return;
     screen.classList.remove('tense');

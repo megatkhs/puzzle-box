@@ -16,6 +16,7 @@ import {
   topRun,
 } from '../gen.ts';
 import { makeItems } from '../items.ts';
+import { recordClear } from '../stats.ts';
 import { makeTutor } from '../tutor.ts';
 import {
   $,
@@ -477,6 +478,7 @@ export const Ball: Game & { map(): void } = (() => {
   function win() {
     const practice = tut.on;
     tut.end();
+    busy = true; // 結果が出る前にアイテムを使って、もう一度クリアにならないようにする
     store.clear('ball');
     buzz(CLEAR);
     const delayClear = calm();
@@ -489,6 +491,7 @@ export const Ball: Game & { map(): void } = (() => {
     prog.marks[`${lv}:${recDiff}`] = Math.max(mark(lv, recDiff), used ? 1 : 2);
     if (opened) prog.open++;
     saveProg();
+    recordClear('ball', { noItem: !used });
     const next = lv + 1,
       nextDiff = canPlay(next, diff) ? diff : HARD; // ゲキムズが出ていないレベルへは、むずかしいで進む
     if (!calm())

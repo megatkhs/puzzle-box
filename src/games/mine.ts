@@ -4,6 +4,7 @@ import digUrl from '../assets/icons/dig.svg';
 import flagUrl from '../assets/icons/flag.svg';
 import { MINE_MAX_LV, mineCounts, mineFlood, mineGenerate, mineHint, mineLevel, mineNeighbors, range } from '../gen.ts';
 import { makeItems } from '../items.ts';
+import { recordClear, recordLevel } from '../stats.ts';
 import { makeTutor } from '../tutor.ts';
 import {
   $,
@@ -60,6 +61,7 @@ export const Mine: Game = (() => {
     counts: number[] = [];
   let st: number[] = [],
     miss = 0,
+    used = false, // この盤面でアイテムを使った
     busy = false,
     over = false,
     revealedAll = false;
@@ -75,6 +77,7 @@ export const Mine: Game = (() => {
     mines: number[];
     st: number[];
     miss: number;
+    used?: boolean;
   }
 
   const items = makeItems('mine', { hint: 'ヒント' }, () => ['hint']);
@@ -82,6 +85,7 @@ export const Mine: Game = (() => {
   const rc = (i: number): [number, number] => [(i / cols) | 0, i % cols];
   function lose(draw = true) {
     if (!streak.get('mine').playing) return;
+    recordLevel('mine', level.get());
     setLv(level.get() - 1, draw);
     streak.abandoned('mine', draw);
     items.drop();
@@ -140,6 +144,7 @@ export const Mine: Game = (() => {
       for (const i of mineFlood(cols, rows, counts, first)) st[i] = OPEN;
     } else tut.end();
     miss = 0;
+    used = false;
     busy = false;
     over = false;
     revealedAll = false;
@@ -184,6 +189,7 @@ export const Mine: Game = (() => {
       counts = first === -1 ? [] : mineCounts(cols, rows, mines);
       st = d.st;
       miss = d.miss;
+      used = d.used !== false; // 以前の版の保存は使ったか分からないので、アイテムなしに数えない
       busy = false;
       over = false;
       revealedAll = false;
@@ -224,7 +230,7 @@ export const Mine: Game = (() => {
   }
 
   function save() {
-    if (!over) store.save('mine', { lv: level.get(), cols, rows, total, first, mines, st, miss } satisfies Save);
+    if (!over) store.save('mine', { lv: level.get(), cols, rows, total, first, mines, st, miss, used } satisfies Save);
   }
 
   function setFlagMode(on: boolean) {
@@ -480,6 +486,7 @@ export const Mine: Game = (() => {
     const c = streak.won('mine', false),
       got = items.claim(false);
     setLv(level.get() + 1, false);
+    recordClear('mine', { noMiss: miss === 0, noItem: !used, lv: level.get() });
     render();
     const lines = [`${c}連勝`, got];
     setTimeout(
@@ -497,6 +504,7 @@ export const Mine: Game = (() => {
     if (over || busy) return;
     if (first === -1) {
       if (!items.use('hint')) return;
+      used = true;
       const center = (rows >> 1) * cols + (cols >> 1);
       ensureBoard(center);
       if (st[center] === FLAG) st[center] = HIDDEN; // 初手前に立てた旗を外して中央を開く
@@ -505,6 +513,7 @@ export const Mine: Game = (() => {
     }
     const h = mineHint(cols, rows, mines, st, total);
     if (!h || !items.use('hint')) return;
+    used = true;
     streak.played('mine');
     if (h.kind === 'flag') {
       st[h.i] = DEFUSED;
