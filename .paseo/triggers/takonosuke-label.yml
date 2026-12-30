@@ -18,7 +18,7 @@ run:
     provider: takonosuke
     model: claude-sonnet-5-6
     thinkingOptionId: high
-    mode: auto
+    mode: bypassPermissions
   max_runtime: 60m
   idle_timeout: 20m
   prompt: |

@@ -14,11 +14,15 @@ run:
     provider: hoshinosuke
     model: gemini-helium-medium
     mode: auto
+    # このプロバイダーに full-access モードは無いため、許可要求の自動承認で Full Access 相当にする
+    options:
+      auto_accept: true
   max_runtime: 30m
   idle_timeout: 5m
   prompt: |
     あなたは Antigravity ボット「ほしのすけ」です。
     Issue コメントで「@ほしのすけ」とメンションされました。必要に応じてリポジトリを読み取り専用で確認し、日本語で簡潔に回答してください。
+    ファイル編集・ブランチ切り替え・push・マージは行わないでください。
     返信は、自分の Bot 名義（`megatkhs-hoshinosuke[bot]`）で `gh issue comment <number> -R megatkhs/puzzle-box --body "..."` を使って投稿し、最後に `finish_execution` を呼んでください。
 
     <user-prompt>

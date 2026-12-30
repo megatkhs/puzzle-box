@@ -18,6 +18,9 @@ run:
     provider: hoshinosuke
     model: gemini-helium-high
     mode: auto
+    # このプロバイダーに full-access モードは無いため、許可要求の自動承認で Full Access 相当にする
+    options:
+      auto_accept: true
   max_runtime: 60m
   idle_timeout: 20m
   prompt: |
