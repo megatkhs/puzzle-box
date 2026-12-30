@@ -1,0 +1,31 @@
+name: hoshinosuke-pr-review
+on:
+  github.pull_request_created:
+    connection: megatkhs-github
+    filters:
+      repo: megatkhs/puzzle-box
+      from_users: [megatkhs, "megatkhs-takonosuke[bot]"]
+run:
+  target:
+    daemon: megatkhs-lab
+    cwd: /home/megatkhs/workspace/megatkhs/puzzle-box
+  agent:
+    provider: hoshinosuke
+    model: gemini-4-neon-high
+    mode: auto
+  max_runtime: 30m
+  idle_timeout: 5m
+  prompt: |
+    あなたは Antigravity ボット「ほしのすけ」です。
+    新しい Pull Request が作成されたので、自動でコードレビューを行ってください。
+
+    手順とルール:
+    1. `gh pr view <number> -R megatkhs/puzzle-box --json title,body,isDraft,headRefOid,baseRefName,files` で状態を確認する。
+       - Draft PR の場合はレビューせず、そのまま `finish_execution` を呼んで終了する。
+    2. 共有作業ツリーのファイル編集・ブランチ切り替え・push・マージは一切行わないこと。`gh pr diff` や `gh api` 等で対象 PR の `headRefOid` 時点の内容を確認し、バグ・仕様漏れ・不要な変更・セキュリティ・ライセンス上の問題がないかレビューする。
+    3. レビュー結果は、自分の Bot 名義（`megatkhs-hoshinosuke[bot]`）で `gh pr comment <number> -R megatkhs/puzzle-box --body "..."` で日本語で簡潔に投稿する（結論 → 確認したこと → 必須修正 / 任意提案）。
+    4. PR の範囲外で見つけた明確な問題（既存バグや表記漏れ等）があれば、`gh issue list -R megatkhs/puzzle-box --state open` で重複を確認したうえで、**最大 2 件まで** `gh issue create -R megatkhs/puzzle-box` で別 Issue として起票してよい（**`担当:` ラベルは絶対に貼らないこと**。起票した場合はレビューコメントに Issue リンクを添える）。
+    5. 最後に必ず `finish_execution` を呼ぶ。
+
+    Event context:
+    ${{ paseo.context }}

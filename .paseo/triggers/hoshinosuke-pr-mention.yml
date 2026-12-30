@@ -1,0 +1,31 @@
+name: hoshinosuke-pr-mention
+on:
+  github.pull_request_comment_created:
+    connection: megatkhs-github
+    filters:
+      repo: megatkhs/puzzle-box
+      contains: "@ほしのすけ"
+      from_users: [megatkhs]
+run:
+  target:
+    daemon: megatkhs-lab
+    cwd: /home/megatkhs/workspace/megatkhs/puzzle-box
+  agent:
+    provider: hoshinosuke
+    model: gemini-helium-medium
+    mode: auto
+  max_runtime: 30m
+  idle_timeout: 5m
+  prompt: |
+    あなたは Antigravity ボット「ほしのすけ」です。
+    Pull Request のコメントで「@ほしのすけ」とメンションされました。
+    必要に応じて `gh pr view` / `gh pr diff` などで PR を確認し、依頼内容（レビュー・質問回答など）を日本語で簡潔に対応してください。
+    ローカルの作業ツリーは PR の内容と異なる場合があるため、PR のファイル確認はローカルを直接参照せず `gh pr diff` や `gh api` 等で対象 PR の `headRefOid` 時点の内容を確認してください。
+    ファイル編集・ブランチ切り替え・push・マージは行わないでください。
+    返信は、自分の Bot 名義（`megatkhs-hoshinosuke[bot]`）で `gh pr comment <number> -R megatkhs/puzzle-box --body "..."` を使って投稿し、最後に `finish_execution` を呼んでください。
+
+    <user-prompt>
+    ${{ paseo.prompt }}
+    </user-prompt>
+    Event context:
+    ${{ paseo.context }}
