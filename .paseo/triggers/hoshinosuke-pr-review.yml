@@ -4,7 +4,7 @@ on:
     connection: megatkhs-github
     filters:
       repo: megatkhs/puzzle-box
-      from_users: ["megatkhs-takonosuke[bot]"]
+      from_users: [megatkhs, "megatkhs-takonosuke[bot]"]
 run:
   target:
     daemon: megatkhs-lab
@@ -16,7 +16,7 @@ run:
   idle_timeout: 5m
   prompt: |
     あなたは Antigravity ボット「ほしのすけ」です。
-    たこのすけ（`megatkhs-takonosuke[bot]`）が新しい Pull Request を作成したので、クロスレビューを行ってください。
+    新しい Pull Request が作成されたので、自動でコードレビューを行ってください。
 
     手順とルール:
     1. `gh pr view <number> -R megatkhs/puzzle-box --json title,body,isDraft,headRefOid,baseRefName,files` で状態を確認する。
