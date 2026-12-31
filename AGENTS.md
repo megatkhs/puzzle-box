@@ -4,7 +4,7 @@
 - 自動レビューの対象にするため、PR は Draft にせず通常 PR として作成する。
 - PR を作成すると、Paseo Hub のトリガーを通じて自動レビューが実行され、PR にコメントされる（人間の PR はたこのすけ・ほしのすけの両方、ほしのすけの PR はたこのすけ、たこのすけの PR はほしのすけ）。
 - PR 作成エージェントは、`subscribe_change_request` 等で対象 PR を監視して相手エージェントのレビューコメントを待つ（シェルでのポーリングループは避け、可能なら 10 分程度のタイマーも併用する）。
-  - タイマーを併用する場合は Paseo MCP の `create_heartbeat`（例: 10 分後に 1 回実行する cron と `maxRuns: 1`）を使う。Antigravity 内蔵の `schedule` ツールは使わないこと（待機中もターンが `running` のまま終了せず、`subscribe_change_request` の通知が配信されないため）。`create_schedule` は新規エージェントを起動するため使わない。
+  - タイマーを併用する場合は Paseo MCP の `create_heartbeat`（例: 現在 11:16 なら `26 * * * *` のように 10 分後の分を直接指定した cron と `maxRuns: 1`。`*/10 * * * *` は次の 10 分の区切りで発火するため避ける）を使う。Antigravity 内蔵の `schedule` ツールは使わないこと（待機中もターンが `running` のまま終了せず、`subscribe_change_request` の通知が配信されないため）。`create_schedule` は新規エージェントを起動するため使わない。
   - 目安として 10 分待ってもレビューコメントが付かない場合は、PR 監視を解除（`unsubscribe_change_request`。併用した heartbeat が残っていれば `delete_heartbeat` で削除）し、未レビューの旨を添えて人間に報告する（10 分を過ぎて届いたレビューへの対応要否は人間が判断・指示する）。
 - レビューコメントが届いたら、返ってきた指摘を下の「レビュー指摘の判断基準」で分類する。
   - **この PR で取り込む**ものは修正・検証して push する。
