@@ -15,7 +15,7 @@
 
 <!-- タイトル画面。起動すると最後に遊んだゲームのタイトルが開く。左上の「ほかのゲーム」からハーフモーダルでゲームを切り替える -->
 <section class="screen" id="title">
-  <header><button class="other-games" id="gamesOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>ほかのゲーム</button><span class="spacer"></span><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
+  <header><button class="other-games" id="gamesOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>ほかのゲーム</button><span class="spacer"></span><button class="records-btn" data-records aria-label="きろく"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3a4 4 0 0 1-3.4 3.95A5.01 5.01 0 0 1 13 15.9V18h3v2H8v-2h3v-2.1a5.01 5.01 0 0 1-3.6-2.95A4 4 0 0 1 4 9V6h3V4Zm0 4H6v1a2 2 0 0 0 1 1.73V8Zm11 0h-1v2.73A2 2 0 0 0 18 9V8Z"/></svg>きろく</button><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
   <div class="title-body">
     <div class="title-card" data-game="dist" hidden>
       <div class="title-art"><img src="/src/assets/bomb.png" alt=""></div>
@@ -122,6 +122,21 @@
   <div class="stage"><div class="bk-top"><div class="bk-line"><div class="bk-score-box"><span class="bk-score-label">スコア</span><div class="bk-score" id="blockScore" aria-label="得点">0</div></div><div class="bk-badges"><div class="bk-combo" id="blockCombo" data-tier="0"><span class="bk-combo-text">コンボ<b>0</b></span><span class="bk-guard" id="blockGuard" hidden></span></div><span class="bk-twice" id="blockTwice" hidden></span></div></div><div class="bk-meter"><div class="bk-pips" id="blockPips" role="img"></div><div class="bk-note" id="blockNote" role="status"></div></div></div><div class="bk-board" id="blockBoard"></div></div>
   <div class="bk-tray" id="blockTray"></div>
   <div class="bk-spin" id="blockSpin" hidden><div class="bk-wheel-box" id="blockWheelBox"><div class="bk-wheel-rays" aria-hidden="true"></div><div class="bk-wheel-shadow" aria-hidden="true"></div><div class="bk-wheel-tilt" id="blockWheelTilt"><div class="bk-wheel-body"><div class="bk-wheel" id="blockWheel"></div><div class="bk-dim" id="blockDim"></div><div class="bk-gloss" aria-hidden="true"></div><div class="bk-hub" aria-hidden="true"></div></div></div><div class="bk-pin" id="blockPin"></div><div class="bk-won" id="blockWon"></div></div><div class="bk-prize" id="blockPrize" role="status"></div></div>
+</section>
+
+<section class="screen" id="records" hidden>
+  <header><button class="back" aria-label="戻る">←</button><div class="title"><h2>きろく</h2></div><button class="icon" data-settings aria-label="設定"><svg viewBox="0 0 24 24" class="gear"><path fill-rule="evenodd" d="M19.30 9.25 22.25 9.71 22.25 14.29 19.30 14.75 19.10 15.22 20.87 17.63 17.63 20.87 15.22 19.10 14.75 19.30 14.29 22.25 9.71 22.25 9.25 19.30 8.78 19.10 6.37 20.87 3.13 17.63 4.90 15.22 4.70 14.75 1.75 14.29 1.75 9.71 4.70 9.25 4.90 8.78 3.13 6.37 6.37 3.13 8.78 4.90 9.25 4.70 9.71 1.75 14.29 1.75 14.75 4.70 15.22 4.90 17.63 3.13 20.87 6.37 19.10 8.78ZM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z"/></svg></button></header>
+  <div class="records-body" id="recordsBody">
+    <div class="rec-summary" id="recSummary" aria-label="全体の記録"></div>
+    <section class="rec-sec" aria-labelledby="recBadgesTitle">
+      <div class="rec-sec-head"><h3 id="recBadgesTitle">スタンプ</h3><span class="rec-sec-count" id="recBadgeCount"></span></div>
+      <div class="rec-badges" id="recBadges"></div>
+    </section>
+    <section class="rec-sec" aria-labelledby="recGamesTitle">
+      <div class="rec-sec-head"><h3 id="recGamesTitle">ゲームごとの記録</h3></div>
+      <div class="rec-games" id="recGames"></div>
+    </section>
+  </div>
 </section>
 
 <div id="update" class="toast" hidden><span>更新があります</span><button id="updateLater">あとで</button><button id="updateOk" class="primary">更新する</button></div>

@@ -77,10 +77,12 @@ pnpm e2e
     ├── help/             # 各ゲームの遊び方・Tips・デモ（src/help.ts から制御）
     ├── items.ts          # お助けアイテム管理
     ├── main.ts           # 画面遷移・ポーズシート・Service Worker 更新確認
+    ├── records.ts        # 「きろく」画面・実績スタンプ導出
     ├── settings.ts       # 設定シート
     ├── sound.ts          # 効果音エンジン・サウンドパック定義
     ├── stats.ts          # プレイ統計の保存・読み込み
     ├── style.css         # スタイル
+    ├── styles/           # 画面別の分割スタイル（records.css など）
     ├── title.ts          # タイトル画面・ゲーム切り替えシート
     ├── tutor.ts          # 練習盤面の案内・進捗管理
     └── ui.ts             # 共通 UI ヘルパー・保存・連勝・レベル・ハート描画
