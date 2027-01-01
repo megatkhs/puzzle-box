@@ -17,7 +17,7 @@ const root = document.getElementById('app');
 if (!root) throw new Error('#app が見つかりません');
 
 const state: ProtoState = {
-  progress: 0.14,
+  progress: 0.08,
   reached: DEFAULT_REACHED,
   blurEnabled: true,
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -29,6 +29,7 @@ const state: ProtoState = {
 let syncScroll = true;
 let progress2d = state.progress;
 let progress3d = state.progress;
+let lastScrolled: '2d' | '3d' = '3d';
 let layout: 'split' | '2d' | '3d' = 'split';
 
 const wrap = el('div', 'ss-wrap');
@@ -99,6 +100,13 @@ const syncBtn = el('button', 'ss-toggle', 'スクロール同期');
 syncBtn.type = 'button';
 syncBtn.onclick = () => {
   syncScroll = !syncScroll;
+  if (syncScroll) {
+    // 同期をオンに戻したときは直近に動かした側の位置へ揃える
+    const target = lastScrolled === '2d' ? progress2d : progress3d;
+    state.progress = target;
+    progress2d = target;
+    progress3d = target;
+  }
   syncUi();
 };
 
@@ -137,7 +145,7 @@ const note = el('div', 'ss-note');
 const noteText = el(
   'span',
   '',
-  '画面をドラッグ／ホイールするか、上の「進み」スライダーで比較できます（本番ビルドには含まれません）。',
+  'ドラッグ／ホイール／「進み」スライダーで比較できます。FPS は「A案 2D」「B案 3D」単独表示で比べると各案の負荷差が見やすくなります（本番ビルド対象外）。',
 );
 const toast = el('span', 'ss-toast');
 toast.hidden = true;
@@ -200,7 +208,7 @@ tableWrap.innerHTML = `<table>
     <tr><td>ミニチュア感・かわいさ</td><td>絵本・フラットイラスト寄り。奥行きは層のズレと縮小のみ。</td><td>緩いRの地平線へ曲がる道と立体影で「おもちゃ箱をのぞく」感が強い。</td></tr>
     <tr><td>初回ロードサイズ</td><td>追加依存 0 KB（DOM+SVG のみ）。</td><td>素の WebGL なら追加依存 0 KB（*Three.js 採用時は gzip 約150KB〜）。</td></tr>
     <tr><td>スマホ描画・発熱</td><td>非常に軽い。ただし blur フィルタ面積が大きいと多少注意。</td><td>ローポリ数千頂点以内なら軽快。視差軽減時は静止フレーム描画で省電力。</td></tr>
-    <tr><td>番号の読みやすさ・タップ判定</td><td>DOM ボタン直配置でくっきり・44px以上のタップ枠を確保。</td><td>3D 座標を投影した DOM オーバーレイで番号の鮮明さとタップ性を両立。</td></tr>
+    <tr><td>番号の読みやすさ・タップ判定</td><td>DOM ボタン直配置でくっきり・全幅で 44px 以上のタップ枠を維持（内側円盤のみ縮小）。</td><td>投影 DOM オーバーレイで鮮明さと 44px 以上のタップ枠を両立（奥すぎるノードは誤タップ防止で無効化）。</td></tr>
     <tr><td>視差効果を減らす対応</td><td>雲ドリフト・ひよこ揺れ・ノード弾み・視差ズレを停止。</td><td>ひよこ跳ね・ノード弾みを停止し、rAF ループも止めて省電力。</td></tr>
     <tr><td>アセット制作コスト</td><td>SVG/イラスト制作が直感的。20ステージ背景の差し替えも容易。</td><td>ローポリ図形はプログラム生成でかわいい。複雑なおもちゃを増やす場合は要設計。</td></tr>
   </tbody>
@@ -224,6 +232,7 @@ const view2d = createView2D(
   p2d.phone,
   (id) => handleSelect(id, '2D'),
   (p) => {
+    lastScrolled = '2d';
     progress2d = p;
     if (syncScroll) {
       progress3d = p;
@@ -237,6 +246,7 @@ const view3d = createView3D(
   p3d.phone,
   (id) => handleSelect(id, '3D'),
   (p) => {
+    lastScrolled = '3d';
     progress3d = p;
     if (syncScroll) {
       progress2d = p;
@@ -255,7 +265,8 @@ function syncUi(): void {
   motionBtn.classList.toggle('on', state.reducedMotion);
   hitBtn.classList.toggle('on', state.showHitboxes);
 
-  const sliderPct = Math.round((syncScroll ? state.progress : progress3d) * 100);
+  const sliderVal = syncScroll ? state.progress : lastScrolled === '2d' ? progress2d : progress3d;
+  const sliderPct = Math.round(sliderVal * 100);
   slider.value = String(sliderPct);
   pct.textContent = `${sliderPct}%`;
 
@@ -268,13 +279,14 @@ function syncUi(): void {
   p3d.stagePill.textContent = `到達 ${state.reached}/${STAGE_COUNT}`;
   advanceBtn.textContent = `到達 ${state.reached} → +1`;
 
-  view2d.update({ ...state, progress: progress2d });
-  view3d.update({ ...state, progress: progress3d });
+  // 非表示側の描画・rAF を止めて、単独表示時の FPS 計測に他方の負荷を混ぜない
+  view2d.update({ ...state, progress: progress2d }, layout !== '3d');
+  view3d.update({ ...state, progress: progress3d }, layout !== '2d');
 }
 
 setInterval(() => {
-  p2d.fpsVal.textContent = state.reducedMotion ? '静止' : `${view2d.getFps()}`;
-  p3d.fpsVal.textContent = state.reducedMotion ? '静止' : `${view3d.getFps()}`;
+  p2d.fpsVal.textContent = layout === '3d' ? '非表示' : state.reducedMotion ? '静止' : `${view2d.getFps()}`;
+  p3d.fpsVal.textContent = layout === '2d' ? '非表示' : state.reducedMotion ? '静止' : `${view3d.getFps()}`;
 }, 600);
 
 syncUi();

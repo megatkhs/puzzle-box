@@ -11,7 +11,7 @@ import {
 } from './data.ts';
 
 export interface ViewHandle {
-  update(state: ProtoState): void;
+  update(state: ProtoState, active?: boolean): void;
   getFps(): number;
   dispose(): void;
 }
@@ -265,6 +265,7 @@ export function createView2D(
   container.append(root);
 
   let currentState: ProtoState | null = null;
+  let isActive = true;
   let rafId = 0;
   let disposed = false;
   let fpsSmooth = 60;
@@ -277,7 +278,7 @@ export function createView2D(
     const height = container.clientHeight || 500;
     const pxPerZ = height / 6.9; // 画面内に見える奥行き幅
     const pxPerX = width / 6.8;
-    const baseScrollZ = currentState.progress * 9.8;
+    const baseScrollZ = currentState.progress * 11.2 - 0.35;
     const reduced = currentState.reducedMotion;
 
     const toScreen = (x: number, z: number, parallax = 1): { sx: number; sy: number; scale: number } => {
@@ -322,13 +323,14 @@ export function createView2D(
       item.node.style.opacity = p.sy < -120 || p.sy > height + 160 ? '0' : '1';
     }
 
-    // ステージノード
+    // ステージノード（ボタン本体は 44px 以上を保ち、内側の円盤のみ縮小）
     for (const { stage, btn } of nodeBtns) {
       syncNodeButton(btn, stage, currentState);
       const p = toScreen(stage.x, stage.z, 1);
-      const visible = p.sy > -60 && p.sy < height + 60;
-      const ns = Math.max(0.8, Math.min(1.06, p.scale * (width < 260 ? 0.86 : 1)));
-      btn.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) scale(${ns.toFixed(3)})`;
+      const visible = p.sy > -52 && p.sy < height + 52;
+      const ns = Math.max(0.78, Math.min(1.04, p.scale * (width < 260 ? 0.86 : 1)));
+      btn.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0)`;
+      btn.style.setProperty('--node-scale', ns.toFixed(3));
       btn.style.opacity = visible ? '1' : '0';
       btn.style.pointerEvents = visible ? 'auto' : 'none';
       btn.style.zIndex = String(Math.round(30 - stage.z));
@@ -384,14 +386,17 @@ export function createView2D(
   ro.observe(container);
 
   function tick(now: number): void {
-    if (disposed) return;
+    if (disposed || !isActive) {
+      rafId = 0;
+      return;
+    }
     framesInWindow++;
     if (now - fpsWindowStart >= 500) {
       fpsSmooth = Math.round((framesInWindow * 1000) / (now - fpsWindowStart));
       framesInWindow = 0;
       fpsWindowStart = now;
     }
-    if (currentState && !currentState.reducedMotion) {
+    if (currentState && !currentState.reducedMotion && isActive) {
       rafId = requestAnimationFrame(tick);
     } else {
       rafId = 0;
@@ -399,8 +404,16 @@ export function createView2D(
   }
 
   return {
-    update(state: ProtoState): void {
+    update(state: ProtoState, active = true): void {
       currentState = state;
+      isActive = active;
+      if (!active) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        return;
+      }
       layout();
       if (!state.reducedMotion && !rafId) {
         fpsWindowStart = performance.now();
@@ -412,7 +425,7 @@ export function createView2D(
       }
     },
     getFps(): number {
-      return currentState?.reducedMotion ? 0 : fpsSmooth;
+      return !isActive || currentState?.reducedMotion ? 0 : fpsSmooth;
     },
     dispose(): void {
       disposed = true;

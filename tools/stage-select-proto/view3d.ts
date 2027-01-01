@@ -428,7 +428,25 @@ function buildGroundAndRoad(): MeshBuilder {
 function perspective(fovRad: number, aspect: number, near: number, far: number): Mat4 {
   const f = 1 / Math.tan(fovRad * 0.5);
   const nf = 1 / (near - far);
-  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+  // カメラが +Z 向きのため X を反転して右を +X（A案と同じ左右配置）にする。あわせて gl.frontFace(gl.CW) を使用
+  return new Float32Array([
+    -f / aspect,
+    0,
+    0,
+    0,
+    0,
+    f,
+    0,
+    0,
+    0,
+    0,
+    (far + near) * nf,
+    -1,
+    0,
+    0,
+    2 * far * near * nf,
+    0,
+  ]);
 }
 
 function lookAt(eye: Vec3, target: Vec3, up: Vec3): Mat4 {
@@ -500,7 +518,8 @@ void main() {
   float dz = pos.z - uFocusZ;
   pos.y -= uCurve * dz * dz;
   vec3 n = aNorm;
-  n.y += 2.0 * uCurve * dz * 0.25;
+  // y = -uCurve * dz^2 の傾きに合わせて法線の Z 成分を補正する
+  n.z += 2.0 * uCurve * dz;
   vNorm = normalize(n);
   vCol = aCol;
   vDist = pos.z - uFocusZ;
@@ -626,6 +645,7 @@ export function createView3D(
 
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
+  gl.frontFace(gl.CW); // perspective の X 反転に合わせて表面判定を反転
   gl.clearColor(0, 0, 0, 0);
 
   const groundMesh = uploadMesh(gl, buildGroundAndRoad());
@@ -651,6 +671,7 @@ export function createView3D(
   }
 
   let currentState: ProtoState | null = null;
+  let isActive = true;
   let rafId = 0;
   let disposed = false;
   let fpsSmooth = 60;
@@ -671,15 +692,16 @@ export function createView3D(
   }
 
   function render(now: number): void {
-    if (!currentState || disposed) return;
+    if (!currentState || !isActive || disposed) return;
     resize();
 
     const width = container.clientWidth || 300;
     const height = container.clientHeight || 500;
-    const focusZ = 2.6 + currentState.progress * 9.8;
+    // progress=0 でステージ1が画面下部に見やすく収まるよう開始位置を手前に広げる
+    const focusZ = 1.2 + currentState.progress * 11.2;
     const curve = CURVE_VALUES[currentState.curve].value;
 
-    const camX = Math.sin(currentState.progress * Math.PI * 1.1) * 0.25;
+    const camX = Math.sin(currentState.progress * Math.PI * 1.1) * 0.22;
     const eye: Vec3 = [camX, 4.35, focusZ - 6.35];
     const target: Vec3 = [0, 0.35, focusZ + 3.2];
     const proj = perspective((44 * Math.PI) / 180, width / height, 0.4, 48);
@@ -711,26 +733,33 @@ export function createView3D(
     }
 
     // DOM オーバーレイのステージノードを同じ湾曲＋VP行列で投影
+    // タップ枠（ボタン本体）は 44px 以上を保ちつつ、内側の円盤のみ遠近スケールを適用する
     for (const { stage, btn } of nodeBtns) {
       syncNodeButton(btn, stage, currentState);
       const dz = stage.z - focusZ;
       const curvedY = 0.28 - curve * dz * dz;
       const pt = projectPoint(vp, [stage.x, curvedY, stage.z], width, height);
       const inRange = dz > -5.3 && dz < 11.2 && pt.w > 0.6 && pt.y > -50 && pt.y < height + 50;
-      const scale = Math.max(0.58, Math.min(1.12, (7.6 / Math.max(pt.w, 1.5)) * (width < 260 ? 0.88 : 1)));
-      const fadeFar = dz > 7.5 ? Math.max(0, 1 - (dz - 7.5) / 3.7) : 1;
+      const scale = Math.max(0.56, Math.min(1.08, (7.4 / Math.max(pt.w, 1.5)) * (width < 260 ? 0.86 : 1)));
+      const fadeFar = dz > 7.2 ? Math.max(0, 1 - (dz - 7.2) / 3.8) : 1;
       const fadeNear = dz < -3.8 ? Math.max(0, 1 - (-3.8 - dz) / 1.5) : 1;
       const opacity = inRange ? Math.min(fadeFar, fadeNear) : 0;
+      // 遠くで縮んで重なりやすいノードは誤タップ防止のため非アクティブにする
+      const tappable = inRange && dz <= 6.8 && opacity > 0.25;
 
-      btn.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+      btn.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0)`;
+      btn.style.setProperty('--node-scale', scale.toFixed(3));
       btn.style.opacity = opacity.toFixed(3);
-      btn.style.pointerEvents = opacity > 0.2 ? 'auto' : 'none';
+      btn.style.pointerEvents = tappable ? 'auto' : 'none';
       btn.style.zIndex = String(Math.round(300 - pt.w * 10));
     }
   }
 
   function tick(now: number): void {
-    if (disposed) return;
+    if (disposed || !isActive) {
+      rafId = 0;
+      return;
+    }
     framesInWindow++;
     if (now - fpsWindowStart >= 500) {
       fpsSmooth = Math.round((framesInWindow * 1000) / (now - fpsWindowStart));
@@ -738,7 +767,7 @@ export function createView3D(
       fpsWindowStart = now;
     }
     render(now);
-    if (currentState && !currentState.reducedMotion) {
+    if (currentState && !currentState.reducedMotion && isActive) {
       rafId = requestAnimationFrame(tick);
     } else {
       rafId = 0;
@@ -793,8 +822,16 @@ export function createView3D(
   ro.observe(container);
 
   return {
-    update(state: ProtoState): void {
+    update(state: ProtoState, active = true): void {
       currentState = state;
+      isActive = active;
+      if (!active) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        return;
+      }
       render(performance.now());
       if (!state.reducedMotion && !rafId) {
         fpsWindowStart = performance.now();
@@ -806,7 +843,7 @@ export function createView3D(
       }
     },
     getFps(): number {
-      return currentState?.reducedMotion ? 0 : fpsSmooth;
+      return !isActive || currentState?.reducedMotion ? 0 : fpsSmooth;
     },
     dispose(): void {
       disposed = true;
