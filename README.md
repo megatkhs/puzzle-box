@@ -53,7 +53,7 @@ pnpm format
 pnpm e2e
 ```
 
-開発サーバー起動中は、`http://localhost:5173/tools/sound-preview/` で開発用の効果音試聴ツールを開けます（本番ビルドには含まれません）。
+開発サーバー起動中は、`http://localhost:5173/tools/sound-preview/` で開発用の効果音試聴ツール、`http://localhost:5173/tools/stage-select-proto/` でステージセレクトの 2D / 3D 比較試作を開けます（どちらも本番ビルドには含まれません）。
 
 > `e2e/lib/nav.cjs` の `launch()` は Linux の既定パスにある Chrome / Chromium を優先的に探し、見つからない環境では Playwright 同梱版 Chromium にフォールバックします。同梱版を使う場合は、初回に `pnpm exec playwright install chromium` を実行してください。
 
@@ -68,7 +68,8 @@ pnpm e2e
 ├── index.html            # 画面マークアップ
 ├── public/               # PWA マニフェスト・ライセンス表記
 ├── tools/                # 開発用ツール（本番ビルドには含まれない）
-│   └── sound-preview/    # 効果音・ハプティクス試聴ツール
+│   ├── sound-preview/    # 効果音・ハプティクス試聴ツール
+│   └── stage-select-proto/ # ステージセレクトの 2D vs 3D 比較試作
 ├── vite.config.ts        # Vite・PWA・ステージング切り替え設定
 └── src/
     ├── assets/           # 画像・アイコン・牌 SVG
